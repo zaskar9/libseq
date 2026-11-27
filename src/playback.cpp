@@ -676,10 +676,10 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     playing_ = true; // the timer plays the events from the start on
     if (!recording && !loop_ && next_ == items_.size()) {
         // nothing at or after the start (an empty sequence, a start past the end): the playback
-        // ends in the start call, with its stop output, and SeqIdle reports the end (suite ports2)
+        // has ended already. It still runs until SeqIdle takes note and sends the stop output
+        // (suite ports2, with SeqIdle in the same millisecond; state matrix, "ended", without)
         ended_ = true;
-        stopOutput(seq_->param(qp::kZeroControllers) != 0);
-        stopSent_ = true;
+        atEnd_ = true;
     }
     return true;
 }
@@ -851,6 +851,14 @@ void Player::schedule() {
         }
         if (content >= stop || content == kNever) {
             // the end, or the auto-stop time, whose events do not play
+            if (content == kNever && !stopAt_) {
+                // nothing is left to play: the playback has ended, wherever its clock is (a start
+                // past the end ends at the first run). The clock runs on until SeqIdle sees it.
+                clicks(e);
+                ended_ = true;
+                atEnd_ = true;
+                break;
+            }
             const Tick end = content == kNever ? lastTick() : stopTick_;
             clicks(end == stopTick_ && stopAt_ ? std::min(e, stopTick_ - 1) : std::min(e, end));
             if (end <= e) {
@@ -876,10 +884,12 @@ void Player::schedule() {
         }
         ++next_;
     }
-    if (ended_) {
+    const auto clk = static_cast<Tick>(clockTicks());
+    if (ended_ && (!atEnd_ || stopAt_)) {
         return;
     }
-    const auto clk = static_cast<Tick>(clockTicks());
+    // (a playback that has reached its end plays nothing more, but its clock runs on until SeqIdle
+    // or a stop takes note: Now goes on in whole MIDI clocks; state matrix, "ended")
     if (played) {
         seq_->now = last;
     } else if (position() >= 0 && at() >= seq_->now + clk) {

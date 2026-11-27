@@ -408,9 +408,14 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
 - The engine does not stop by itself at the end: `SeqIdle()` notices the end, returns 1 and the
   stop output (All Notes Off) goes out [probe]. The stop output goes to every output port,
   whichever ports the streams play on (1.01, two ports: suite `ports2`).
-- A start with nothing at or after the start position (an empty sequence, a start past the end)
-  ends in the start call: the Song Position and the stop output go out at once, `SeqIdle` then
-  reports the end and `SeqPlayStop` returns 0 (1.01: suite `ports2`).
+- A playback has ended when nothing is left to play: no event ahead and no note sounding from
+  it. Where its clock is does not matter. A start with nothing at or after the start position (an
+  empty sequence, a start inside the last note, a start past the end) has ended at once. Until
+  `SeqIdle` takes note the transport still runs: `SeqExpired` answers 0, `SeqPlayStart` 0, and
+  Now moves on with the clock, in whole MIDI clocks, past the end. `SeqIdle` then sends the stop
+  output and returns 1, and `SeqPlayStop` after it returns 0. A `SeqPlayStop` before it stops as
+  any other. The suites that call `SeqIdle` every millisecond had made this look as if the start
+  call itself ended such a playback (1.01: suite `ended`, and `ports2`).
 - The start call sends the Song Position Pointer, the streams' patch, volume and pan and the
   search-back; the events at the start position go out with the timer's next run, after the call
   has returned (a string event's play message comes later still, from `SeqIdle`) [probe].

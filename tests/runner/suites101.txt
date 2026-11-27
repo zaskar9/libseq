@@ -3,6 +3,7 @@ preopen
 openclose
 closed
 deferred
+ended
 sysxport
 enumcb
 repkey

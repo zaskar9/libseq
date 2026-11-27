@@ -320,7 +320,8 @@ uint16_t SeqRecordStop(void);
  *  stream, whose handle goes there; kept with a stream there, the two are merged into a new one.
  *  reserved has no effect found (the programs pass 0). See ttsseq-api.md. */
 uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t reserved, HSTREAM* stream);
-/** 111: 1 while stopped, 0 while playing. */
+/** 111: 1 while stopped, 0 while the transport runs: also for a playback that has nothing left to
+ *  play, until SeqIdle has taken note of its end. */
 uint16_t SeqExpired(void);
 /** 112: Now to 0. */
 uint32_t SeqRewind(HSEQ seq);
