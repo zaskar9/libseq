@@ -4,11 +4,15 @@
 // from playing the engine test songs through the probe (the play_* suites): the order of what goes
 // out at a tick, the note-off queue, the start and stop output, loops and the metronome.
 //  - Start: the Song Position Pointer (parameter 4), then the patch, volume and pan of every
-//    audible stream with events, in track order; then, with search-back (parameter 1), for every
-//    audible stream that still has events at or after the start, the last patch, pitch wheel,
-//    modulation (1), sustain (64) and volume (7) before it, in that order.
-//  - At one tick: the note-offs due first, then the streams in track order, each in stored order;
-//    sysex after the channel messages.
+//    audible stream with events, in the order of the streams' handles; then, with search-back
+//    (parameter 1), for every audible stream that still has events at or after the start, the
+//    last patch, pitch wheel, modulation (1), sustain (64) and volume (7) before it, in that order.
+//  - The streams are read as the playback goes. The start lists them, in the order of their
+//    handles, and each has the index of its next event; the events and the streams' parameters
+//    are read when their time comes, so what a program changes during a playback counts (suite
+//    playedit). The playback goes in steps: where something plays, and else every MIDI clock.
+//  - At one step: the note-offs due first, then the streams in turn, each all that is due, in
+//    stored order. Sysex banks and string events wait for SeqIdle.
 //  - A note-on for a key that is sounding on the same port and channel first ends it; a note-off
 //    for a key that is not sounding is dropped, so the first end due for a key ends it.
 //  - Stop and the end: for each channel the sounding notes' ends in key order and All Notes Off
@@ -17,9 +21,10 @@
 //    moves before tick 0 does not play.
 //  - Timing (found in virtual time; clock.hpp has the clock, docs/ttsseq-api.md "Timing" the
 //    experiments behind each rule): the engine's timer runs every TimerPeriod milliseconds. At a
-//    run the clock first moves on by the whole ticks since the last run; then the sync input of
-//    the run is taken (MIDI clock, time code), then what is due goes out (events up to the clock,
-//    the metronome, the count-in), and then the run's channel input (thru and the take).
+//    run the clock counts the ticks since the last run one by one, and each tick does its work
+//    (the MIDI Clock, the playback's steps, the metronome); then the sync input of the run is
+//    taken (MIDI clock, time code), then the count-in and what follows the sync input, and then
+//    the run's channel input (thru and the take).
 //  - Now is the tick of the last thing played; while nothing plays it moves on in whole MIDI
 //    clocks, also past the end until SeqIdle sees the end.
 //  - A count-in waits for the clock's next MIDI clock; its clicks fall on Now's beats, its beats
@@ -126,16 +131,17 @@ bool Player::audible(const Stream& stream) {
     return stream.param(sp::kMuted) == 0 && stream.param(sp::kArchived) == 0;
 }
 
-void Player::build() {
-    items_.clear();
+void Player::prepare() {
+    // The streams the playback takes, in their order, each with the index of its next event. The
+    // list is made at the start and stays: a stream created later does not play. The events and
+    // the stream's parameters are read when their time comes, so edits during the playback count
+    // (suite playedit).
+    voices_.clear();
     end_ = 0;
     std::vector<const Stream*> streams;
     for (const Stream* st : seq_->streams()) {
         streams.push_back(st);
     }
-    std::stable_sort(streams.begin(), streams.end(), [](const Stream* a, const Stream* b) {
-        return a->param(sp::kPosition) < b->param(sp::kPosition);
-    });
     // the end of the streams that do not loop: where endless loops stop
     Tick plainEnd = 0;
     for (const Stream* st : streams) {
@@ -145,81 +151,134 @@ void Player::build() {
         }
     }
     const std::uint16_t ppq = seq_->ppq;
-    for (std::size_t rank = 0; rank < streams.size(); ++rank) {
-        const Stream& st = *streams[rank];
-        int reps = std::max(1, static_cast<int>(st.param(sp::kLoopCount)));
+    for (const Stream* stream : streams) {
+        const Stream& st = *stream;
+        Voice v;
+        v.stream = st.handle();
+        v.reps = std::max(1, static_cast<int>(st.param(sp::kLoopCount)));
         const std::int64_t offset = st.param(sp::kTimePlus);
         // a loop repeats the stream rounded up to whole measures
         const Tick length = st.duration();
-        const Tick period = reps > 1 && length > 0 ? nextMeasureStart(seq_->meterMap, length - 1, ppq) : 0;
-        Tick clip = kNever;
-        if (reps == kLoopForever) {
-            reps = 1;
-            if (period > 0 && static_cast<std::int64_t>(plainEnd) > offset) {
-                clip = plainEnd;
-                reps = static_cast<int>((static_cast<std::int64_t>(plainEnd) - offset + period - 1) / period);
+        v.period = v.reps > 1 && length > 0 ? nextMeasureStart(seq_->meterMap, length - 1, ppq) : 0;
+        if (v.reps == kLoopForever) {
+            v.reps = 1;
+            if (v.period > 0 && static_cast<std::int64_t>(plainEnd) > offset) {
+                v.clip = plainEnd;
+                v.reps = static_cast<int>((static_cast<std::int64_t>(plainEnd) - offset + v.period - 1) / v.period);
             }
         }
-        const int forced = st.param(sp::kChannel);
-        const int port = st.param(sp::kPort);
-        const int keyPlus = st.param(sp::kKeyPlus);
-        const int velPlus = st.param(sp::kVelPlus);
-        int index = 0;
-        for (int rep = 0; rep < reps; ++rep) {
-            const std::int64_t shift = offset + static_cast<std::int64_t>(rep) * period;
-            for (std::size_t i = 0; i < st.events().size(); ++i) {
-                const Event& e = st.events()[i];
+        // the last tick anything happens, as the stream is now
+        for (int rep = 0; rep < v.reps; ++rep) {
+            const std::int64_t shift = offset + static_cast<std::int64_t>(rep) * v.period;
+            for (const Event& e : st.events()) {
                 const std::int64_t at = static_cast<std::int64_t>(e.time) + shift;
-                ++index;
-                if (at < 0 || static_cast<Tick>(at) >= clip) {
-                    continue; // 1.01 drops an event that Time+ moves before tick 0
-                }
-                Item it;
-                it.tick = static_cast<Tick>(at);
-                it.rank = static_cast<int>(rank);
-                it.audible = audible(st);
-                it.index = index;
-                it.port = port;
-                const unsigned kind = e.status & 0xf0U;
-                const auto status = static_cast<std::uint8_t>(forced >= 0 && e.status >= 0x80 && e.status < 0xf0
-                                                                  ? kind | (static_cast<unsigned>(forced) & 0xfU)
-                                                                  : e.status);
-                if (e.status < 0x80) {
-                    it.kind = Kind::String;
-                    it.stream = st.handle();
-                    it.event = i;
-                } else if (e.status == 0xf0) {
-                    it.kind = Kind::Sysex;
-                    it.bank = e.data1;
-                } else if (kind == 0x90) {
-                    it.kind = Kind::Note;
-                    it.size = 3;
-                    it.data = {status, foldKey(e.data1 + keyPlus),
-                               static_cast<std::uint8_t>(std::clamp(e.data2 + velPlus, 1, 127))};
-                    it.off = it.tick + std::max<Tick>(1, e.duration);
-                    it.off = std::min(it.off, clip);
-                } else if (kind == 0xa0) {
-                    it.size = 3;
-                    it.data = {status, foldKey(e.data1 + keyPlus), byte(e.data2)};
-                } else if (kind == 0xc0 || kind == 0xd0) {
-                    it.size = 2;
-                    it.data = {status, byte(e.data1), 0};
-                } else if (kind >= 0x80 && kind < 0xf0) {
-                    it.size = 3;
-                    it.data = {status, byte(e.data1), byte(e.data2)};
-                } else {
+                if (at < 0 || static_cast<Tick>(at) >= v.clip || e.status >= 0xf1) {
                     continue;
                 }
-                end_ = std::max(end_, it.kind == Kind::Note ? it.off : it.tick);
-                items_.push_back(it);
+                const auto tick = static_cast<Tick>(at);
+                const bool note = e.status >= 0x90 && e.status < 0xa0;
+                end_ = std::max(end_, note ? std::min(tick + std::max<Tick>(1, e.duration), v.clip) : tick);
             }
         }
+        voices_.push_back(v);
     }
-    std::stable_sort(items_.begin(), items_.end(), [](const Item& a, const Item& b) {
-        const bool sa = a.kind == Kind::Sysex;
-        const bool sb = b.kind == Kind::Sysex;
-        return std::tie(a.tick, sa, a.rank, a.index) < std::tie(b.tick, sb, b.rank, b.index);
-    });
+}
+
+Tick Player::due(const Voice& v) const {
+    const Stream* st = seq_->stream(v.stream);
+    if (st == nullptr || v.index >= st->events().size()) {
+        return kNever;
+    }
+    const std::int64_t at = static_cast<std::int64_t>(st->events()[v.index].time) + st->param(sp::kTimePlus) + v.shift;
+    if (at >= static_cast<std::int64_t>(v.clip)) {
+        return kNever;
+    }
+    return static_cast<Tick>(std::max<std::int64_t>(at, 0));
+}
+
+Tick Player::nextDue() const {
+    Tick next = offs_.empty() ? kNever : offs_.top().tick;
+    for (const Voice& v : voices_) {
+        next = std::min(next, due(v));
+    }
+    return next;
+}
+
+void Player::seek(const Tick tick) {
+    // Where each stream goes on from a tick: after its last event before the tick, by index (so
+    // in a stream that is not sorted, earlier events behind that one are left out, and later
+    // ones before it play late). A loop begins in the pass the tick falls in.
+    for (Voice& v : voices_) {
+        const Stream* st = seq_->stream(v.stream);
+        v.index = 0;
+        v.shift = 0;
+        v.repsLeft = v.reps - 1;
+        if (st == nullptr) {
+            continue;
+        }
+        const std::int64_t offset = st->param(sp::kTimePlus);
+        if (v.period > 0 && static_cast<std::int64_t>(tick) > offset) {
+            const auto pass = std::min<std::int64_t>((static_cast<std::int64_t>(tick) - offset) / v.period, v.reps - 1);
+            v.shift = pass * static_cast<std::int64_t>(v.period);
+            v.repsLeft = v.reps - 1 - static_cast<int>(pass);
+        }
+        const auto& events = st->events();
+        for (std::size_t i = events.size(); i > 0; --i) {
+            if (static_cast<std::int64_t>(events[i - 1].time) + offset + v.shift < static_cast<std::int64_t>(tick)) {
+                v.index = i;
+                break;
+            }
+        }
+        if (v.index == events.size() && v.repsLeft > 0) {
+            v.index = 0;
+            v.shift += v.period;
+            --v.repsLeft;
+        }
+    }
+}
+
+void Player::play(Voice& v, const Tick now) {
+    const Stream& st = *seq_->stream(v.stream);
+    const Event e = st.events()[v.index];
+    // on to the next event; past the last one a loop starts its next pass at once
+    ++v.index;
+    if (v.index == st.events().size() && v.repsLeft > 0) {
+        v.index = 0;
+        v.shift += v.period;
+        --v.repsLeft;
+    }
+    if (!audible(st)) {
+        return;
+    }
+    // the stream's parameters as they are now; a port past the last one comes round again (two
+    // ports: 2 is the first, 255 the second), where the stream's patch, volume and pan go nowhere
+    const int forced = st.param(sp::kChannel);
+    const int ports = engine_->platform() != nullptr ? engine_->platform()->outputPorts() : 0;
+    const int port = ports > 0 ? st.param(sp::kPort) % ports : -1;
+    const int keyPlus = st.param(sp::kKeyPlus);
+    const int velPlus = st.param(sp::kVelPlus);
+    const unsigned kind = e.status & 0xf0U;
+    const auto status = static_cast<std::uint8_t>(
+        forced >= 0 && e.status >= 0x80 && e.status < 0xf0 ? kind | (static_cast<unsigned>(forced) & 0xfU) : e.status);
+    if (e.status < 0x80) {
+        // a string event: only one whose kind plays takes a place in the ring
+        if (engine_->playsStringEvent(e)) {
+            defer({false, -1, e});
+        }
+    } else if (e.status == 0xf0) {
+        defer({true, e.data1, {}});
+    } else if (kind == 0x90) {
+        // a note ends its duration after the tick it plays at, also when it plays late
+        const Tick off = std::min(now + std::max<Tick>(1, e.duration), v.clip);
+        noteOn(port, status, foldKey(e.data1 + keyPlus),
+               static_cast<std::uint8_t>(std::clamp(e.data2 + velPlus, 1, 127)), off);
+    } else if (kind == 0xa0) {
+        send(port, {status, foldKey(e.data1 + keyPlus), byte(e.data2)});
+    } else if (kind == 0xc0 || kind == 0xd0) {
+        send(port, {status, byte(e.data1)});
+    } else if (kind >= 0x80 && kind < 0xf0) {
+        send(port, {status, byte(e.data1), byte(e.data2)});
+    }
 }
 
 // ---- time
@@ -297,44 +356,18 @@ void Player::send(const int port, const std::initializer_list<std::uint8_t> byte
     engine_->send(port, std::span<const std::uint8_t>(bytes.begin(), bytes.size()));
 }
 
-void Player::noteOn(const Item& it) {
-    if (!engine_->notes_.insert(Engine::NoteKey{it.port, it.data[0] & 0x0f, it.data[1]}).second) {
-        send(it.port, {it.data[0], it.data[1], 0}); // the key is sounding: it ends first
+void Player::noteOn(const int port, const std::uint8_t status, const std::uint8_t key, const std::uint8_t velocity,
+                    const Tick off) {
+    if (!engine_->notes_.insert(Engine::NoteKey{port, status & 0x0f, key}).second) {
+        send(port, {status, key, 0}); // the key is sounding: it ends first
     }
-    send(it.port, {it.data[0], it.data[1], it.data[2]});
-    offs_.push({it.off, it.port, it.data[0], it.data[1]});
+    send(port, {status, key, velocity});
+    offs_.push({off, port, status, key});
 }
 
 void Player::noteOff(const Off& off) {
     if (engine_->notes_.erase({off.port, off.status & 0x0f, off.key}) > 0) {
         send(off.port, {off.status, off.key, 0});
-    }
-}
-
-void Player::emit(const Item& it) {
-    switch (it.kind) {
-    case Kind::Note:
-        noteOn(it);
-        break;
-    case Kind::Short:
-        if (it.size == 2) {
-            send(it.port, {it.data[0], it.data[1]});
-        } else {
-            send(it.port, {it.data[0], it.data[1], it.data[2]});
-        }
-        break;
-    case Kind::Sysex:
-        defer({true, it.bank, {}});
-        break;
-    case Kind::String:
-        // only an event whose kind plays takes a place in the ring
-        if (const Stream* st = seq_->stream(it.stream); st != nullptr && it.event < st->events().size()) {
-            const Event& e = st->events()[it.event];
-            if (engine_->playsStringEvent(e)) {
-                defer({false, -1, e});
-            }
-        }
-        break;
     }
 }
 
@@ -366,54 +399,63 @@ void Player::deliver() {
 }
 
 void Player::searchBack(const Tick start) {
-    std::vector<const Stream*> streams;
-    for (const Stream* st : seq_->streams()) {
-        streams.push_back(st);
-    }
-    std::stable_sort(streams.begin(), streams.end(), [](const Stream* a, const Stream* b) {
-        return a->param(sp::kPosition) < b->param(sp::kPosition);
-    });
-    for (std::size_t rank = 0; rank < streams.size(); ++rank) {
-        if (!audible(*streams[rank])) {
-            continue;
-        }
-        const int r = static_cast<int>(rank);
-        const bool continues =
-            std::any_of(items_.begin(), items_.end(), [&](const Item& it) { return it.rank == r && it.tick >= start; });
-        if (!continues) {
-            continue;
+    for (const Voice& v : voices_) {
+        const Stream* st = seq_->stream(v.stream);
+        if (st == nullptr || !audible(*st) || due(v) == kNever) {
+            continue; // only an audible stream that still has events at or after the start
         }
         // the patch, wheel, controllers 1, 64 and 7: the latest of each before the start, per channel
-        std::map<std::pair<int, std::uint8_t>, std::array<const Item*, 5>> latest;
-        for (const Item& it : items_) {
-            if (it.tick >= start) {
-                break;
-            }
-            if (it.rank != r || it.kind != Kind::Short) {
-                continue;
-            }
-            const unsigned kind = it.data[0] & 0xf0U;
-            int slot = -1;
-            if (kind == 0xc0) {
-                slot = 0;
-            } else if (kind == 0xe0) {
-                slot = 1;
-            } else if (kind == 0xb0 && it.data[1] == 1) {
-                slot = 2;
-            } else if (kind == 0xb0 && it.data[1] == 64) {
-                slot = 3;
-            } else if (kind == 0xb0 && it.data[1] == 7) {
-                slot = 4;
-            }
-            if (slot >= 0) {
-                auto& slots = latest[{it.port, static_cast<std::uint8_t>(it.data[0] & 0x0fU)}];
-                slots.at(static_cast<std::size_t>(slot)) = &it;
+        struct Found {
+            std::int64_t at = -1;
+            std::uint8_t size = 0;
+            std::array<std::uint8_t, 3> data{};
+        };
+        const int forced = st->param(sp::kChannel);
+        const int port = st->param(sp::kPort);
+        const std::int64_t offset = st->param(sp::kTimePlus);
+        std::map<std::pair<int, std::uint8_t>, std::array<Found, 5>> latest;
+        for (int rep = 0; rep < v.reps; ++rep) {
+            const std::int64_t shift = offset + static_cast<std::int64_t>(rep) * v.period;
+            for (const Event& e : st->events()) {
+                const std::int64_t at = static_cast<std::int64_t>(e.time) + shift;
+                if (at < 0 || at >= static_cast<std::int64_t>(start) || at >= static_cast<std::int64_t>(v.clip)) {
+                    continue;
+                }
+                const unsigned kind = e.status & 0xf0U;
+                int slot = -1;
+                if (kind == 0xc0) {
+                    slot = 0;
+                } else if (kind == 0xe0) {
+                    slot = 1;
+                } else if (kind == 0xb0 && byte(e.data1) == 1) {
+                    slot = 2;
+                } else if (kind == 0xb0 && byte(e.data1) == 64) {
+                    slot = 3;
+                } else if (kind == 0xb0 && byte(e.data1) == 7) {
+                    slot = 4;
+                }
+                if (slot < 0) {
+                    continue;
+                }
+                const auto status =
+                    static_cast<std::uint8_t>(forced >= 0 ? kind | (static_cast<unsigned>(forced) & 0xfU) : e.status);
+                Found& f = latest[{port, static_cast<std::uint8_t>(status & 0x0fU)}].at(static_cast<std::size_t>(slot));
+                if (at >= f.at) {
+                    f.at = at;
+                    f.size = kind == 0xc0 ? 2 : 3;
+                    f.data = {status, byte(e.data1), kind == 0xc0 ? std::uint8_t{0} : byte(e.data2)};
+                }
             }
         }
         for (const auto& [key, slots] : latest) {
-            for (const Item* it : slots) {
-                if (it != nullptr) {
-                    emit(*it);
+            for (const Found& f : slots) {
+                if (f.at < 0) {
+                    continue;
+                }
+                if (f.size == 2) {
+                    send(port, {f.data[0], f.data[1]});
+                } else {
+                    send(port, {f.data[0], f.data[1], f.data[2]});
                 }
             }
         }
@@ -617,7 +659,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     }
     seq_->now = tick;
     seq_->setParam(qp::kNowJumped, 1);
-    build();
+    prepare();
     // the auto-shuttle, when the start lies before its stop
     loop_ = false;
     stopAt_ = false;
@@ -655,9 +697,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         countIn_ = false;
     }
     recordTick_ = tick;
-    next_ = static_cast<std::size_t>(
-        std::lower_bound(items_.begin(), items_.end(), tick, [](const Item& it, Tick t) { return it.tick < t; }) -
-        items_.begin());
+    seek(tick);
+    stepNext_ = tick;
     clickTick_ = beatAtOrAfter(seq_->meterMap, tick, ppq).first;
     clickOn_ = false;
     ended_ = false;
@@ -671,9 +712,6 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     for (const Stream* st : seq_->streams()) {
         streams.push_back(st);
     }
-    std::stable_sort(streams.begin(), streams.end(), [](const Stream* a, const Stream* b) {
-        return a->param(sp::kPosition) < b->param(sp::kPosition);
-    });
     for (const Stream* st : streams) {
         if (!st->events().empty() && audible(*st)) {
             for (const int p : {sp::kPatch, sp::kVolume, sp::kPan}) {
@@ -709,7 +747,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     }
     tempoSeek(tick);
     playing_ = true; // the timer plays the events from the start on
-    if (!recording && !loop_ && next_ == items_.size()) {
+    if (!recording && !loop_ && nextDue() == kNever) {
         // nothing at or after the start (an empty sequence, a start past the end): the playback
         // has ended already. It still runs until SeqIdle takes note and sends the stop output
         // (suite ports2, with SeqIdle in the same millisecond; state matrix, "ended", without)
@@ -724,9 +762,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
 void Player::go(const Tick from) {
     waiting_ = false;
     seq_->now = from;
-    next_ = static_cast<std::size_t>(
-        std::lower_bound(items_.begin(), items_.end(), from, [](const Item& it, Tick t) { return it.tick < t; }) -
-        items_.begin());
+    seek(from);
+    stepNext_ = from;
     clickTick_ = beatAtOrAfter(seq_->meterMap, from, seq_->ppq).first;
     spanTick_ = from;
     clocks_ = 0;
@@ -799,41 +836,43 @@ void Player::follow(const Tick tick, const double deadline, const bool first, co
     deadline_ = deadline;
 }
 
-/// MIDI clock: each clock plays the ticks of its span, ppq / 24 of them; Now is then the tick of
-/// the last thing it played (a note's end too), or else ppq / 24 more than before, but the first
-/// clock after Start or Continue does not move it (suite sync).
+/// MIDI clock: each clock plays the ticks of its span, ppq / 24 of them, in the playback's steps;
+/// Now is then the tick of the last thing it played (a note's end too), or else ppq / 24 more than
+/// before, but the first clock after Start or Continue does not move it (suite sync).
 void Player::scheduleClock() {
     const Tick span = std::max<Tick>(seq_->ppq / 24U, 1);
     for (; clocks_ > 0 && !ended_; --clocks_) {
         const Tick end = spanTick_ + span;
-        bool played = false;
-        Tick last = 0;
-        for (;;) {
-            const Tick itemTick = next_ < items_.size() ? items_[next_].tick : kNever;
-            const Tick offTick = offs_.empty() ? kNever : offs_.top().tick;
-            const Tick content = std::min(itemTick, offTick);
-            if (content >= end) {
-                break;
-            }
-            played = true;
-            last = content;
-            if (offTick <= itemTick) {
-                noteOff(offs_.pop());
-                continue;
-            }
-            if (items_[next_].audible) {
-                emit(items_[next_]);
-            }
-            ++next_;
+        while (stepNext_ < end) {
+            step(stepNext_, false);
         }
-        if (played) {
-            seq_->now = last;
-        } else if (!firstClock_) {
-            seq_->now += span;
-        }
-        firstClock_ = false;
         spanTick_ = end;
     }
+}
+
+/// A step of the playback, at tick `now`. The playback does nothing between its steps. At a step
+/// Now is the step's tick; the notes whose end has come end; the tempo map is followed; then every
+/// stream in turn plays the events that are due, by its index. Then the next step is set: one MIDI
+/// clock of the sequence on, or sooner when something is known to come sooner. What changes
+/// after that (an event inserted, a Time+ set, Now set) is found at that step, not before (the
+/// DLL's step counter, watched; suites playtempo, playedit).
+void Player::step(const Tick now, const bool metronome) {
+    if (metronome && !ended_) {
+        clicks(now);
+    }
+    seq_->now = now;
+    while (!offs_.empty() && offs_.top().tick <= now) {
+        noteOff(offs_.pop());
+    }
+    tempoStep(now);
+    for (Voice& v : voices_) {
+        while (due(v) <= now) {
+            play(v, now);
+        }
+    }
+    const Tick clk = std::max<Tick>(seq_->ppq / 24U, 1);
+    const Tick next = std::min(nextDue(), tempoKnown_);
+    stepNext_ = next > now && next - now < clk ? next : now + clk;
 }
 
 Tick Player::limit() const noexcept {
@@ -845,32 +884,26 @@ Tick Player::limit() const noexcept {
     return stopAt_ ? std::min(stopTick_, end) : end;
 }
 
-/// The timer's run while playing: everything up to the clock goes out, in time order with the
-/// metronome. Now is the time of the last thing played; while nothing plays it moves on in whole
-/// MIDI clocks from there.
+/// The playback up to the clock: its steps, in time order with the metronome, and where it goes no
+/// further (the auto-shuttle's wrap, the auto-stop time, the end).
 void Player::schedule() {
     const auto at = [this]() { return static_cast<Tick>(std::max<std::int64_t>(position(), 0)); };
-    bool played = false;
-    Tick last = 0;
-    while (!ended_) {
-        const Tick e = position() < 0 ? 0 : at();
-        const Tick itemTick = next_ < items_.size() ? items_[next_].tick : kNever;
-        const Tick offTick = offs_.empty() ? kNever : offs_.top().tick;
-        const Tick content = std::min(itemTick, offTick);
+    for (;;) {
+        if (ended_ && (!atEnd_ || stopAt_)) {
+            break;
+        }
         if (position() < 0) {
             break;
         }
-        if (tempoKnown_ <= e && tempoKnown_ <= content && tempoKnown_ < limit()) {
-            // a tempo change the last step knew of: a step of its own, at its tick
-            clicks(tempoKnown_);
-            played = true;
-            last = tempoKnown_;
-            tempoStep(tempoKnown_);
-            continue;
-        }
+        const Tick e = at();
+        const Tick content = nextDue();
         if (loop_ && content >= loopThru_) {
             // the auto-shuttle: at its stop, on at its rewind time without a stop
             if (e < loopThru_) {
+                if (stepNext_ <= e) {
+                    step(stepNext_, true);
+                    continue;
+                }
                 clicks(e);
                 break;
             }
@@ -882,64 +915,48 @@ void Player::schedule() {
             seq_->setParam(qp::kNowJumped, 1);
             seq_->now = loopFrom_;
             tempoSeek(loopFrom_);
-            next_ = static_cast<std::size_t>(std::lower_bound(items_.begin(), items_.end(), loopFrom_,
-                                                              [](const Item& it, Tick t) { return it.tick < t; }) -
-                                             items_.begin());
+            seek(loopFrom_);
+            stepNext_ = loopFrom_;
             clickTick_ = beatAtOrAfter(seq_->meterMap, loopFrom_, seq_->ppq).first;
             continue;
         }
         const Tick stop = stopAt_ ? stopTick_ : kNever;
-        if ((recording_ || drive_ == Drive::Code) && content == kNever && !stopAt_) {
-            clicks(e);
-            break;
-        }
-        if (content >= stop || content == kNever) {
+        const bool playsOn = (recording_ || drive_ == Drive::Code) && !stopAt_;
+        if ((!playsOn || content != kNever) && (content >= stop || content == kNever)) {
             // the end, or the auto-stop time, whose events do not play
             if (content == kNever && !stopAt_) {
                 // nothing is left to play: the playback has ended, wherever its clock is (a start
-                // past the end ends at the first run). The clock runs on until SeqIdle sees it.
-                clicks(e);
-                ended_ = true;
-                atEnd_ = true;
-                break;
+                // past the end ends at the first run). It steps on until SeqIdle sees it, and
+                // plays again when something comes to be there to play.
+                if (!ended_) {
+                    clicks(e);
+                    ended_ = true;
+                    atEnd_ = true;
+                }
+            } else {
+                const Tick end = content == kNever ? lastTick() : stopTick_;
+                clicks(end == stopTick_ && stopAt_ ? std::min(e, stopTick_ - 1) : std::min(e, end));
+                if (end <= e) {
+                    ended_ = true;
+                    atEnd_ = true;
+                    seq_->now = end;
+                }
+                return;
             }
-            const Tick end = content == kNever ? lastTick() : stopTick_;
-            clicks(end == stopTick_ && stopAt_ ? std::min(e, stopTick_ - 1) : std::min(e, end));
-            if (end <= e) {
-                ended_ = true;
-                atEnd_ = true;
-                seq_->now = end;
-            }
-            return;
+        } else if (ended_) {
+            ended_ = false; // (it had ended, and something is there to play again)
+            atEnd_ = false;
         }
-        if (content > e) {
-            clicks(std::min(e, limit()));
+        if (stepNext_ > e) {
+            if (!ended_) {
+                clicks(std::min(e, limit()));
+            }
             break;
         }
-        clicks(content);
-        played = true;
-        last = content;
-        if (offTick <= itemTick) {
-            noteOff(offs_.pop());
-            continue;
-        }
-        if (items_[next_].audible) {
-            emit(items_[next_]);
-        }
-        ++next_;
+        step(stepNext_, true);
     }
-    const Tick clk = std::max<Tick>(seq_->ppq / 24U, 1); // the sequence's MIDI clock, as in play()
     if (ended_ && (!atEnd_ || stopAt_)) {
         return;
-    }
-    // (a playback that has reached its end plays nothing more, but its clock runs on until SeqIdle
-    // or a stop takes note: Now goes on in whole MIDI clocks; state matrix, "ended")
-    if (played) {
-        seq_->now = last;
-        tempoStep(last);
-    } else if (position() >= 0 && at() >= seq_->now + clk) {
-        seq_->now += (at() - seq_->now) / clk * clk;
-        tempoStep(seq_->now);
     }
     if (drive_ == Drive::Code && codeLast_ >= 0) {
         // on from the last quarter frame of the run, with its fraction of a tick
@@ -1016,7 +1033,7 @@ void Player::tick() {
     if (!playing_ || countIn_ || drive_ != Drive::Timer || seq_ == nullptr || engine_->platform() == nullptr) {
         return;
     }
-    if (!ended_) {
+    if (!ended_ || (atEnd_ && !stopAt_)) {
         schedule();
     } else if (atEnd_) {
         pastEnd();
@@ -1039,7 +1056,11 @@ void Player::pastEnd() {
 
 void Player::timer() {
     if (playing_ && ended_ && atEnd_ && seq_ != nullptr) {
-        pastEnd();
+        if (!stopAt_ && drive_ == Drive::Timer && engine_->platform() != nullptr) {
+            schedule();
+        } else {
+            pastEnd();
+        }
         return;
     }
     if (!playing_ || ended_ || seq_ == nullptr || engine_->platform() == nullptr) {
@@ -1088,15 +1109,14 @@ std::uint16_t Player::idle() {
 }
 
 void Player::jump(const Tick tick) {
-    silence();
-    clock_.setValue(static_cast<std::int64_t>(tick));
-    next_ = static_cast<std::size_t>(
-        std::lower_bound(items_.begin(), items_.end(), tick, [](const Item& it, Tick t) { return it.tick < t; }) -
-        items_.begin());
+    // Now is set during the playback: only the position moves. The streams keep their indexes and
+    // the next step comes when it was due, so what is behind the new position plays late at that
+    // step, and what was played is not played again (suite playedit).
+    const std::int64_t into = position() - static_cast<std::int64_t>(seq_->now);
+    clock_.setValue(static_cast<std::int64_t>(tick) + into - base_);
+    stepNext_ = tick + (stepNext_ - seq_->now);
     clickTick_ = beatAtOrAfter(seq_->meterMap, tick, seq_->ppq).first;
     seq_->now = tick;
-    tempoSeek(tick);
-    schedule();
 }
 
 bool Player::stop() {

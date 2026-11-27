@@ -147,7 +147,7 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 43 | `SEQSETSTREAMNAME` | `SeqSetStreamName` | `Stream::setName` |
 | 44 | `SEQGETSTREAMNAME` | `SeqGetStreamName` | `Stream::name` |
 | 45 | `SEQGETMAXPPQ` | `SeqGetMaxPPQ` | `kMaxPpq` |
-| 46 | `SEQSETPPQ` | `SeqSetPPQ` | `Sequence::setPpq` |
+| 46 | `SEQSETPPQ` | `SeqSetPPQ` | `Engine::setPpq`, `Sequence::setPpq` |
 | 47 | `SEQRESCALETIME` | `SeqRescaleTime` | `rescaleTime` |
 | 48 | `SEQGETPPQ` | `SeqGetPPQ` |  |
 | 49 | `SEQGETMINTEMPO` | `SeqGetMinTempo` | `kMinTempo` |

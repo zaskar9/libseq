@@ -460,8 +460,7 @@ uint16_t SeqGetMaxPPQ(void) {
 }
 
 uint32_t SeqSetPPQ(const HSEQ seq, const uint16_t ppq) {
-    Sequence* s = sequence(seq);
-    return s != nullptr && s->setPpq(ppq) ? 1 : 0;
+    return engine().setPpq(seq, ppq) ? 1 : 0;
 }
 
 uint32_t SeqRescaleTime(const uint32_t time, const uint16_t fromPpq, const uint16_t toPpq) {

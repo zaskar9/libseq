@@ -174,7 +174,9 @@ uint32_t SeqDisplaceLater(HSTREAM stream, uint32_t from, uint32_t amount);
 /** 39: sorts by time (Shell's sort, which is not stable); the length. */
 uint32_t SeqTemporalSort(HSTREAM stream);
 /** 40: a patch, volume or pan also goes out at once, on the stream's channel and port. While the
- *  transport runs, parameters 8, 9 and 11 of the playing sequence's streams are refused (0). */
+ *  transport runs, parameters 8, 9 and 11 of the playing sequence's streams are refused (0). Mute,
+ *  Key+, Vel+, Time+, the channel and the port are read when an event plays: set during a
+ *  playback, they count from the next event on. */
 uint16_t SeqSetStreamParam(HSTREAM stream, uint16_t param, int32_t value);
 /** 41. */
 int32_t SeqGetStreamParam(HSTREAM stream, uint16_t param);
@@ -187,7 +189,8 @@ uint16_t SeqSetStreamName(HSTREAM stream, const char* name);
 uint16_t SeqGetStreamName(HSTREAM stream, char* buffer, uint16_t size);
 /** 45: 480. */
 uint16_t SeqGetMaxPPQ(void);
-/** 46: scales the sequence's times. The engine's clock keeps the ppq it took at SeqSetPlayingSeq. */
+/** 46: scales the sequence's times, and Now: 24 to 480 in steps of 24, 0 for anything else (the
+ *  DLL also takes 0). The engine's clock keeps the ppq it took at SeqSetPlayingSeq. */
 uint32_t SeqSetPPQ(HSEQ seq, uint16_t ppq);
 /** 47: the time in the other resolution. */
 uint32_t SeqRescaleTime(uint32_t time, uint16_t fromPpq, uint16_t toPpq);
@@ -334,7 +337,8 @@ uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t reserved, HSTREAM* s
 uint16_t SeqExpired(void);
 /** 112: Now to 0. */
 uint32_t SeqRewind(HSEQ seq);
-/** 113: moves Now; while playing, the playback goes on from there. Returns the tick. */
+/** 113: moves Now. While playing only the position moves: the streams go on where they are, and
+ *  what is then behind the position plays at the playback's next step. Returns the tick. */
 uint32_t SeqSetNow(HSEQ seq, uint32_t tick);
 uint32_t SeqGetNow(HSEQ seq);
 uint32_t SeqGetEnd(HSEQ seq);

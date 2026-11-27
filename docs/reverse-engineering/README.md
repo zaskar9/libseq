@@ -669,6 +669,40 @@ the state matrix agree too; 38 are left. The remaining ones that edit a playing 
 cause in the streams: libseq makes a list of all events at the start, and the DLL reads its
 streams as it goes.
 
+### 29. A playback reads its streams as it goes (2026-11-27)
+
+The last chapter ended with a guess: libseq makes a list of all events when a playback starts,
+and the DLL probably reads its streams as it goes. The first probe settled it by accident. A
+new stream is muted. The probe forgot to unmute it and heard nothing, so the next script
+unmuted a stream in the middle of a playback. The DLL played on from there. libseq stayed
+silent.
+
+Two dozen small scripts followed, each a playback of twelve notes with one thing changed in
+the middle. They need no look inside; the notes say it all:
+
+- Mute, Key+, Vel+, Time+, the channel and the port are read when an event plays.
+- The playback keeps an index into each stream. Insert an event at the front and the last one
+  plays again. Delete one and the next is skipped. A stream that is not sorted plays in the
+  order it is stored in.
+- What is late plays at the next step: the step of chapter 28, one MIDI clock on or sooner.
+- The streams play in the order of their handles. libseq had sorted them by track, as its
+  forerunner did. In every file the two orders are the same.
+- A start goes on in each stream after its last event before the start tick. For a sorted
+  stream that is what one expects. For an unsorted one it can leave everything out.
+- `SeqSetNow` during a playback moves the position and nothing else. libseq had ended the
+  notes and looked up where to go on. The DLL plays everything it now finds behind it at the
+  next step, and after a jump back it waits until it comes to its index again.
+- A stream on a port that is not there plays on the ports round again. Its patch and volume go
+  nowhere.
+- `SeqSetPPQ` takes only multiples of 24, and it rescales Now too.
+- A playback that has nothing left steps on until `SeqIdle` is called, and plays an event that
+  is appended meanwhile.
+
+So the list of events went, and with it most of the old player's inner loop. libseq now keeps
+an index per stream and reads the stream at every step. All 81 suites passed with the new
+player at the first build; the old rules had been right for playbacks nobody edits. The new suites `playedit` (1,132 messages) and `playports` hold the
+rest. Eleven more exceptions left the state matrix.
+
 ## In this folder
 
 | File | Content |

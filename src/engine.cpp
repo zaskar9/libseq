@@ -359,7 +359,8 @@ Stream& Sequence::clone(const Stream& source, const bool copyParams) {
 }
 
 bool Sequence::setPpq(const std::uint16_t newPpq) {
-    if (newPpq == 0 || newPpq > kMaxPpq) {
+    // 24 to 480 in steps of 24. (1.01 also takes 0, and then divides by it; libseq refuses.)
+    if (newPpq == 0 || newPpq > kMaxPpq || newPpq % 24 != 0) {
         return false;
     }
     for (const auto& [id, s] : streams_) {
@@ -369,6 +370,7 @@ bool Sequence::setPpq(const std::uint16_t newPpq) {
         }
     }
     tempoMap.rescale(ppq, newPpq);
+    now = rescaleTime(now, ppq, newPpq);
     ppq = newPpq;
     return true;
 }
@@ -778,6 +780,25 @@ Tick Sequence::end() const noexcept {
         }
     }
     return end;
+}
+
+bool Engine::setPpq(const SeqHandle seq, const std::uint16_t ppq) {
+    Sequence* s = sequence(seq);
+    if (s == nullptr) {
+        return false;
+    }
+    const Tick was = s->now;
+    if (!s->setPpq(ppq)) {
+        return false;
+    }
+    if (player_->playing() && player_->sequence() == s) {
+        // during its playback Now is rescaled like the events, and the playback goes on from
+        // there: its clock, its next step and the notes sounding keep their ticks
+        const Tick now = s->now;
+        s->now = was;
+        player_->jump(now);
+    }
+    return true;
 }
 
 Tick Engine::setNow(const SeqHandle seq, const Tick tick) {

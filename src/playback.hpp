@@ -87,7 +87,7 @@ public:
     void advance(std::uint32_t now);
     /// The rest of the timer run: what is due plays.
     void timer();
-    /// Now jumps while playing: the sounding notes end, and the playback goes on from `tick`.
+    /// Now is set while playing: the position moves, and nothing else.
     void jump(Tick tick);
     /// SeqIdle: 1 once after the playback ended by itself (the stop output goes out then).
     std::uint16_t idle();
@@ -98,22 +98,15 @@ public:
     void forget(const Sequence& sequence) noexcept;
 
 private:
-    enum class Kind : std::uint8_t { Note, Short, Sysex, String };
-    /// One thing to play: a note (its end goes to the note-off queue when it plays), another
-    /// channel message, a sysex bank, or a string event.
-    struct Item {
-        Tick tick = 0;
-        Kind kind = Kind::Short;
-        int rank = 0;        // the stream's place in track order
-        bool audible = true; // false for a muted or archived stream
-        int index = 0;       // the event's place in its stream, counting repetitions
-        int port = 0;
-        std::uint8_t size = 0;
-        std::array<std::uint8_t, 3> data{};
-        Tick off = 0;            // Note
-        int bank = -1;           // Sysex: the bank's number
-        StreamHandle stream = 0; // String
-        std::size_t event = 0;   // String: the event's index in its stream
+    /// A stream in a playback: the index of its next event, and where it is in its loop.
+    struct Voice {
+        StreamHandle stream = 0;
+        std::size_t index = 0;  // the next event; edits of the stream do not move it
+        std::int64_t shift = 0; // the ticks this pass of a loop is moved by
+        int reps = 1;           // the passes of the loop, as the start found them
+        int repsLeft = 0;       // passes still to come after this one
+        Tick period = 0;        // a loop's period: the stream's length at the start, in whole measures
+        Tick clip = std::numeric_limits<Tick>::max(); // an endless loop: where it stops
     };
     struct Off {
         Tick tick = 0;
@@ -136,7 +129,6 @@ private:
         std::vector<Off> heap_;
     };
 
-    void build();
     /// The playback position: the clock, plus a take's start after its count-in.
     [[nodiscard]] std::int64_t position() const noexcept { return clock_.value() + base_; }
     /// The sequence the clock follows, the clock's units a millisecond, and the size of a tick.
@@ -158,7 +150,12 @@ private:
     /// Where the playback goes no further: the loop's stop, the auto-stop time or the end.
     [[nodiscard]] Tick limit() const noexcept;
     void schedule();
-    void emit(const Item& item);
+    void step(Tick now, bool metronome);
+    void prepare();
+    void seek(Tick tick);
+    void play(Voice& voice, Tick now);
+    [[nodiscard]] Tick due(const Voice& voice) const; // the tick of a stream's next event
+    [[nodiscard]] Tick nextDue() const;               // of the next event or note end of all
     /// What waits for SeqIdle. 1.01's timer does not send sysex banks and does not call the
     /// procedures of string events: it puts a copy of the event into a ring of 64, and SeqIdle
     /// takes them out while a playback runs. Nothing else empties the ring, not a stop, not the
@@ -171,7 +168,7 @@ private:
     };
     void defer(const Deferred& d);
     void deliver();
-    void noteOn(const Item& item);
+    void noteOn(int port, std::uint8_t status, std::uint8_t key, std::uint8_t velocity, Tick off);
     void noteOff(const Off& off);
     void searchBack(Tick start);
     void stopOutput(bool zeroControllers);
@@ -192,13 +189,13 @@ private:
     std::int64_t countInBegin_ = 0;  // the MIDI clock the count-in began at
     std::int64_t countInOff_ = 0;    // the MIDI clock its click ends at
     std::int64_t pOffset_ = 0;       // the position counter: the clock plus this
-    std::size_t next_ = 0;
-    std::vector<Item> items_;
+    std::vector<Voice> voices_;
     std::array<Deferred, 64> ring_{};
     std::size_t ringIn_ = 0;
     std::size_t ringOut_ = 0;
     OffHeap offs_;
     Tick end_ = 0;          // the last tick anything happens, the ends of notes included
+    Tick stepNext_ = 0;     // the tick of the playback's next step
     Tick clickTick_ = 0;    // the metronome's next beat
     Tick clickOffTick_ = 0; // the metronome: when the click sounding ends
     unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one

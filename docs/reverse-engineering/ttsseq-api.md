@@ -337,7 +337,9 @@ settle single points [probe]. libseq 1.1.0 follows all of it.
   "1.01", 0x100 is "0.00".
 - **Odds and ends.** `SeqGetTempo` returns the tempo in AX and leaves the tick's high word in DX.
   Results carry the key as a byte (0x00FD), not sign-extended. `SeqSetPPQ` scales event times,
-  note durations and tempo entry ticks, rounding down like `SeqRescaleTime`. A file with a meter
+  note durations, tempo entry ticks and Now, rounding down like `SeqRescaleTime`. It takes 24
+  to 480 in steps of 24 and returns 0 for anything else (suite `playedit`). The DLL also takes
+  0, which leaves a sequence it then divides by; libseq refuses 0. A file with a meter
   chunk and a meter/key chunk is read from the meter/key chunk; its measures count from 1.
   `SeqSwapTempoMaps` and `SeqSwapMeterMaps` return 0.
 - **Not the clock's.** A sequence's tempo map, tempo ratios and ppq are what the calls above read
@@ -640,12 +642,13 @@ order at the same milliseconds (Timing, below). The rules:
 
 - Start: the Song Position Pointer (with parameter 4, after rounding the start down to a MIDI
   beat); the patch, volume and pan of every stream that is not muted or archived and has events,
-  in track order; then, with search-back (parameter 1), for each such stream that still has events
+  in the order of the streams' handles (not of their tracks, parameter 11); then, with search-back (parameter 1), for each such stream that still has events
   at or after the start, its last patch, pitch wheel, modulation (1), sustain (64) and volume (7)
   before the start, in that order.
-- At one tick: the ends of notes that are due first, then the streams in track order, each in
-  stored order; sysex banks after the channel messages. The note ends wait in a binary heap,
-  which decides the order of ends that come together.
+- At one tick: the ends of notes that are due first, then the streams in the order of their
+  handles, each in stored order. Sysex banks and string events wait for `SeqIdle`. The note ends
+  wait in a binary heap, which decides the order of ends that come together.
+- The streams are read while they play, not copied at the start (Timing, Playback).
 - A note-on for a key that is sounding on the same port and channel first ends it; an end for a
   key that is not sounding is dropped.
 - Key+ beyond 0 to 127 folds by octaves (unlike the MIDI file writer); Vel+ keeps 1 to 127; an
@@ -661,7 +664,9 @@ order at the same milliseconds (Timing, below). The rules:
 - Stop and the end: for each channel of each port in use the sounding notes' ends in key order and
   All Notes Off (123); with parameter 2, then pitch wheel centre, modulation 0, sustain 0 and
   controller 121 on every channel.
-- Ports that do not exist get nothing.
+- A stream's events on a port past the last one go to the ports round again (with two ports,
+  port 2 is the first and 255 the second; suite `playports`). The stream's patch, volume and pan
+  for such a port go nowhere, and so do the metronome and `SeqTxMidiMsg`.
 
 The engine's timer runs every 10 ms (`TimerPeriod`) and sends what has become due; when exactly
 is under "Timing" below. (On the host's clock the DLL's timer came up to about 30 ms late now and
@@ -846,6 +851,32 @@ that a sysex event goes out a little after its time. libseq keeps the ring as it
     the index: the tempo lasts until the index moves on.
   - Past the end, until `SeqIdle` reports it, the steps and the index go on (state matrix,
     "ended").
+- The playback reads its streams as it goes [probe, virtual time; suites `playedit`,
+  `playports`]. The start lists the sequence's streams, in the order of their handles, and
+  keeps for each the index of its next event. A stream made after the start does not play.
+  - An event is read when its time comes, with the stream's parameters as they are then: mute,
+    Key+, Vel+, Time+, channel and port. A note's end keeps the key, channel and port it began
+    with. The loop count and the loop's period are those of the start (setting the loop count,
+    archived or the track is refused while the transport runs).
+  - The index is a number, and edits do not move it. An event inserted before it makes the
+    event before the index play again; one deleted before it makes the next one be skipped. An
+    event inserted ahead plays in its place.
+  - A stream plays in its stored order. In a stream that is not sorted an event with an earlier
+    time than the one before it plays late, at the same step.
+  - At a step every stream in turn plays all that is due. What is behind the position plays at
+    the next step, whatever made it late: a Time+ set, Now set forward, an event inserted. A
+    note played late ends its duration after the tick it was played at.
+  - A start, and the auto-shuttle's wrap, go on in each stream from after its last event before
+    the start tick, by index. A loop goes on in the pass the tick falls in. The next pass begins
+    at once when the index passes the last event; when a delete leaves the index at the end,
+    no further pass comes.
+  - `SeqSetNow` and `SeqRewind` during a playback move the position and nothing else. No note
+    ends in the call, no index moves, nothing plays again; the next step comes when it was due.
+  - `SeqSetPPQ` during a playback rescales the events and Now. The clock keeps its ppq (The
+    clock), the notes sounding keep their end ticks, and the steps are the new ppq / 24 from
+    the next one on.
+  - After the last event the playback steps on until `SeqIdle` takes note of the end. An event
+    appended meanwhile plays.
 - The auto-shuttle wraps at its stop: E goes back by the loop's length and one tick more, keeping
   the rest, and the events after the rewind time play in the same run (E3_SHTL).
 - `SeqClose` sends nothing itself. The All Sound Off and sustain off on every channel seen before

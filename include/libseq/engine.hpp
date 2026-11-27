@@ -212,7 +212,6 @@ public:
 
     [[nodiscard]] std::int32_t param(int p) const noexcept;
     bool setParam(int p, std::int32_t value) noexcept;
-
     /// The streams in the order of their ids.
     [[nodiscard]] std::vector<Stream*> streams() const;
     [[nodiscard]] Stream* stream(StreamHandle handle) const noexcept;
@@ -353,6 +352,9 @@ public:
     /// tempo, at once and whatever the tick: the tempo of the clock while stopped (and of the MIDI
     /// Clock it sends), and of a playback that runs until its map's next tempo change.
     void tempoSet(SeqHandle seq, std::uint16_t tempo);
+    /// SeqSetPPQ: the sequence's times, and Now, in the new resolution (Sequence::setPpq); a
+    /// playback of it goes on from the rescaled Now.
+    bool setPpq(SeqHandle seq, std::uint16_t ppq);
     /// SeqSelectTempoRatio and a Cakewalk load: the ratio selected, of whatever sequence, is the
     /// tempo ratio of the engine's clock from now on (64 is 1.0).
     void ratioSelected(std::uint16_t ratio);

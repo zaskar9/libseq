@@ -22,19 +22,8 @@ closedplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set 
 ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 #
 # Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
-play 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
-record 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
-closedplay 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
-ended 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
-play 019 SEQSETNOW # open: the DLL ends the sounding notes at a later timer run, not in the call
-record 019 SEQSETNOW # open: the DLL ends the sounding notes at a later timer run, not in the call
-play 024 SEQREWIND # open: the DLL sets Now and plays nothing again
-record 024 SEQREWIND # open: the DLL sets Now and plays nothing again
-closedplay 024 SEQREWIND # open: the DLL sets Now and plays nothing again
-play 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
-record 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
-ended 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
-ended 057 SEQINSERTRANGE # open: as SeqInsEvt
+record 019 SEQSETNOW # open: the metronome clicks again after Now is set; the DLL keeps its beat
+record 024 SEQREWIND # open: the metronome clicks again after Now is set; the DLL keeps its beat
 play 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 record 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 closedplay 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)

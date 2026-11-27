@@ -114,8 +114,7 @@ std::uint16_t SharedEngine::ppq(const SeqHandle seq) const {
 }
 
 bool SharedEngine::setPpq(const SeqHandle seq, const std::uint16_t ppq) const {
-    Sequence* s = engine_->sequence(seq);
-    return s != nullptr && s->setPpq(ppq);
+    return engine_->setPpq(seq, ppq);
 }
 
 Tick SharedEngine::now(const SeqHandle seq) const {
