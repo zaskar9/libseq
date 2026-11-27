@@ -1,0 +1,63 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_TMPO.WRK",0000,null,0000,0000) -> 0001
+SEQSETPLAYINGSEQ(0001) -> 0001
+SEQSETSEQPARAM(0001,0006,d:00000001) -> 0001
+== stopped after SeqOpen: 100 bpm, though the map of the playing sequence begins with 120
+== SeqSetTempo on the playing sequence sets it, whatever the tick: 240 bpm, 30 bpm, 250 bpm
+SEQSETTEMPO(0001,d:00000f00,5dc0) -> 0001
+SEQSETTEMPO(0001,d:00000f00,0bb8) -> 0001
+SEQSETTEMPO(0001,d:00000f00,61a8) -> 0001
+== SeqInsTempo, SeqDelTempo and SeqRecalcTempoMap do not
+SEQINSTEMPO(0001,d:00000f10,2710) -> 0001
+SEQDELTEMPO(0001,d:00000f10) -> 0001
+SEQRECALCTEMPOMAP(0001) -> 0004
+== SeqClearTempoMap does: 80 bpm
+SEQCLEARTEMPOMAP(0001,1f40) -> 0001
+== another sequence: neither
+SEQCREATESEQ(0000,0000) -> 0002
+SEQSETTEMPO(0002,d:00000000,61a8) -> 0001
+SEQCLEARTEMPOMAP(0002,2ee0) -> 0001
+== SeqSetPlayingSeq keeps it
+SEQSETSEQPARAM(0002,0006,d:00000001) -> 0001
+SEQSETPLAYINGSEQ(0002) -> 0001
+== a Cakewalk load keeps it
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_TMPO.WRK",0000,null,0000,0000) -> 0003
+== a MIDI file load keeps it
+SEQSETTEMPO(0002,d:00000000,3a98) -> 0001
+SEQSAVEMIDIFILE(0003,"C:\PROBE\ORC\OUT\RT.MID",d:00000000) -> 0001
+SEQLOADMIDIFILE("C:\PROBE\ORC\OUT\RT.MID",0000) -> 0004
+== a start sets it to the tempo at the start position: sequence 3 from tick 240, 120 bpm
+SEQSETPLAYINGSEQ(0003) -> 0001
+SEQSETSEQPARAM(0003,0006,d:00000001) -> 0001
+SEQSETNOW(0003,d:000000f0) -> 000000f0
+SEQPLAYSTART(null) -> 0001
+SEQGETNOW(0003) -> 0000011d
+== SeqSetTempo on another sequence during the playback: nothing
+SEQSETTEMPO(0001,d:00000000,0bb8) -> 0001
+SEQGETNOW(0003) -> 00000136
+== on the one that plays, for a tick far away: 30 bpm at once
+SEQSETTEMPO(0003,d:00000f00,0bb8) -> 0001
+SEQGETNOW(0003) -> 0000014f
+== 250 bpm, until the playback comes to the map's next tempo (60 bpm at 480), then on through the map
+SEQSETTEMPO(0003,d:00000f00,61a8) -> 0001
+SEQGETNOW(0003) -> 000002ad
+SEQGETNOW(0003) -> 000006fe
+SEQPLAYSTOP() -> 0001
+== stopped: the tempo the playback came to
+== a playback to its end: the same
+SEQSETNOW(0003,d:00000618) -> 00000618
+SEQPLAYSTART(null) -> 0001
+SEQIDLE() -> 0001
+== SeqClose: 100 bpm; SeqOpen when the ports open: 100 bpm; a second SeqOpen: nothing
+SEQSETTEMPO(0003,d:00000000,3a98) -> 0001
+SEQCLOSE() -> 0001
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_TMPO.WRK",0000,null,0000,0000) -> 0001
+SEQSETPLAYINGSEQ(0001) -> 0001
+SEQSETSEQPARAM(0001,0006,d:00000001) -> 0001
+SEQSETTEMPO(0001,d:00000000,3a98) -> 0001
+SEQOPEN(0000,0000) -> 0001
+SEQSETTEMPO(0001,d:00000000,3a98) -> 0001
+SEQOPEN(0000,0000) -> 0001
+SEQCLOSE() -> 0001
+SEQCLOSE() -> 0001

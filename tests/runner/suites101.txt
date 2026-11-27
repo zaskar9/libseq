@@ -71,3 +71,7 @@ misc
 options1
 options2
 ports
+syncout
+syncplay
+runtempo
+clockreg

@@ -5,14 +5,15 @@
 // gives the same output to the millisecond every time. Each rule below reproduces the DLL in
 // every case tried (ttsseq-api.md, Timing, lists the cases and what each rule rules out).
 //
-// The engine keeps one tick counter, at the tempo of the sequence where it stands: the playback
-// position while playing, a free-running clock while stopped. It starts at 0 at the first
-// SeqOpen and carries over SeqClose and the next SeqOpen. At every timer run it adds the whole
-// ticks the time since the last run makes, and keeps the rest. When its timer starts (at SeqOpen,
-// SeqSetPlayingSeq and every load), the next run counts from one tick before that moment; a stop
-// counts on from one tick before the last run (unless no run came since the start), a playback
-// start from the last run itself, the end of a count-in from one tick before it, at -1. Its MIDI
-// clocks (ppq / 24 ticks) begin the count-in and set its clicks, and 2.10 sends them out.
+// The engine keeps one tick counter: the playback position while playing, a free-running clock
+// while stopped. It starts at 0 at the first SeqOpen and carries over SeqClose and the next
+// SeqOpen. At every timer run it counts the ticks the time since the last run makes, one by one,
+// and keeps the rest. Its tempo, tempo ratio and ppq are the engine's own, not a sequence's
+// (Player). When its timer starts (at SeqOpen, SeqSetPlayingSeq and every Cakewalk load), the
+// next run counts a tick at once and counts on from that moment; so does the run after a stop
+// (unless no run came since the start) and after the end of a count-in, at -1. A playback start
+// counts from the last run itself. Its MIDI clocks (ppq / 24 ticks) begin the count-in and set
+// its clicks; the MIDI Clock of the sync output has a counter of its own (Player::tick).
 #pragma once
 
 #include <cstdint>
@@ -26,43 +27,61 @@ public:
     /// at a tempo the microseconds of its quarter note (rounded, TempoMap::usPerQuarter) * 64.
 
     [[nodiscard]] std::int64_t value() const noexcept { return value_; }
-    void setValue(std::int64_t v) noexcept { value_ = v; }
 
-    /// A timer run at `now`: `tickAt(t)` is the size of tick t, `nextChange(t)` the next tick
-    /// where the size changes after t (-1 for none).
-    template <class TickAt, class NextChange>
-    void run(std::uint32_t now, std::int64_t perMs, TickAt tickAt, NextChange nextChange) noexcept {
+    /// A timer run at `now`. The ticks are counted one by one: `onTick()` after each, where the
+    /// engine does what the tick brings (it may set the tempo, and the value), then `tickSize()`
+    /// for the size of the tick that begins there. A tick keeps the size it began with: a tempo
+    /// set while it runs counts from the next tick on (the DLL's tick counters and time
+    /// accumulators, watched run by run; suites syncout, runtempo).
+    template <class TickSize, class OnTick>
+    void run(std::uint32_t now, std::int64_t perMs, TickSize tickSize, OnTick onTick) {
         rest_ += static_cast<std::int64_t>(now - last_) * perMs;
         last_ = now;
+        if (first_) {
+            first_ = false;
+            ++value_;
+            onTick();
+        }
         for (;;) {
-            const std::int64_t size = tickAt(value_);
-            const std::int64_t n = rest_ / size;
-            const std::int64_t change = nextChange(value_);
-            if (change < 0 || value_ + n < change) {
-                rest_ -= n * size;
-                value_ += n;
+            if (size_ == 0) {
+                size_ = tickSize();
+            }
+            if (rest_ < size_) {
                 return;
             }
-            rest_ -= (change - value_) * size; // up to the change, the rest at its tick size
-            value_ = change;
+            rest_ -= size_;
+            ++value_;
+            size_ = 0;
+            onTick();
         }
     }
-    /// Counting on from one tick (of size `size`) before `at` (a timer start, a stop at its last
-    /// run, the end of a count-in): the rest so far is dropped.
-    void tickBefore(std::uint32_t at, std::int64_t size) noexcept {
+    void setValue(std::int64_t v) noexcept {
+        value_ = v;
+        size_ = 0;
+    }
+    /// Counting on from one tick before `at` (a timer start, a stop at its last run, the end of a
+    /// count-in): the rest so far is dropped, and the next run counts a tick at once, whatever
+    /// the tempo is by then.
+    void tickBefore(std::uint32_t at) noexcept {
         last_ = at;
-        rest_ = size;
+        rest_ = 0;
+        size_ = 0;
+        first_ = true;
     }
     /// Counting on from `at` exactly (a playback start, at the last run), with `rest` units of
     /// the next tick gone by already.
     void from(std::uint32_t at, std::int64_t rest = 0) noexcept {
         last_ = at;
         rest_ = rest;
+        size_ = 0;
+        first_ = false;
     }
 
 private:
     std::int64_t value_ = 0;
     std::int64_t rest_ = 0;
+    std::int64_t size_ = 0; // of the tick that is running; 0: not begun
+    bool first_ = false;    // the next run counts a tick at once
     std::uint32_t last_ = 0;
 };
 

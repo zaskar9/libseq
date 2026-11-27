@@ -487,6 +487,7 @@ uint16_t SeqClearTempoMap(const HSEQ seq, const uint16_t tempo) {
         return 0;
     }
     s->tempoMap.clear(tempo);
+    engine().tempoSet(seq, tempo);
     return 1;
 }
 
@@ -525,6 +526,7 @@ uint16_t SeqSetTempo(const HSEQ seq, const uint32_t tick, const uint16_t tempo) 
         return 0;
     }
     s->tempoMap.set(tick, tempo);
+    engine().tempoSet(seq, tempo);
     return 1;
 }
 
@@ -709,6 +711,7 @@ uint16_t SeqSelectTempoRatio(const HSEQ seq, const uint16_t index) {
         return 0;
     }
     s->tempoRatio = index;
+    engine().ratioSelected(s->tempoRatios.at(index));
     return 1;
 }
 

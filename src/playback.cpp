@@ -230,30 +230,44 @@ const Sequence* Player::followed() const {
 }
 
 std::int64_t Player::perMs() const {
-    const Sequence* s = followed();
-    if (s == nullptr) {
-        return 1000LL * 120 * 64;
-    }
-    const std::uint16_t ratio = s->tempoRatio < s->tempoRatios.size() ? s->tempoRatios.at(s->tempoRatio) : 64;
-    return 1000LL * s->ppq * (ratio > 0 ? ratio : 64);
+    // the clock's own ppq and tempo ratio, not those of a sequence (setClockPpq, setRatio)
+    return 1000LL * clockPpq_ * (ratio_ > 0 ? ratio_ : 64);
 }
 
-std::int64_t Player::tickSize(const std::int64_t tick) const {
+std::int64_t Player::tickSize() const {
     // a tick: the microseconds of a quarter note at the tempo there, rounded as the tempo map
-    // does (so 70 bpm runs a little slow); 100 bpm without a sequence
+    // does (so 70 bpm runs a little slow).
+    // While stopped the clock runs at the running tempo, which is the engine's, not a sequence's:
+    // 100 bpm after SeqOpen and SeqClose, the tempo of SeqSetTempo and SeqClearTempoMap on the
+    // playing sequence, the tempo a playback stopped at. A playback takes its tempo from the map,
+    // except where the running tempo was set during it: that lasts until the map's next tempo
+    // change (suites openclose, syncout, runtempo).
     const Sequence* s = followed();
-    if (s == nullptr) {
-        return TempoMap::usPerQuarter(10000) * 64;
+    if (s == nullptr || !playing_ || (held_ && clock_.value() < heldTo_)) {
+        return TempoMap::usPerQuarter(runningTempo_) * 64;
     }
-    if (held_ && playing_ && tick < heldTo_) {
-        return TempoMap::usPerQuarter(10000) * 64;
-    }
-    const Tick at = playing_ ? static_cast<Tick>(std::max<std::int64_t>(tick + base_, 0)) : s->now;
+    const Tick at = static_cast<Tick>(std::max<std::int64_t>(clock_.value() + base_, 0));
     return TempoMap::usPerQuarter(s->tempoMap.tempoAt(at)) * 64;
 }
 
+void Player::setRunningTempo(const std::uint16_t tempo) {
+    runningTempo_ = tempo;
+    held_ = playing_ && seq_ != nullptr;
+    if (held_) {
+        const TempoMap& m = seq_->tempoMap;
+        const std::size_t i = m.indexAt(static_cast<Tick>(std::max<std::int64_t>(clock_.value() + base_, 0))) + 1;
+        heldTo_ = i < m.size() ? static_cast<std::int64_t>(m.entries()[i].tick) - base_
+                               : std::numeric_limits<std::int64_t>::max();
+    }
+}
+
+bool Player::syncOut() const {
+    const Sequence* s = followed();
+    return s != nullptr && s->param(qp::kSendSync) != 0;
+}
+
 void Player::tickBefore(const std::uint32_t at) {
-    clock_.tickBefore(at, tickSize(clock_.value()));
+    clock_.tickBefore(at);
 }
 
 void Player::timerStarted(const std::uint32_t now) {
@@ -262,8 +276,7 @@ void Player::timerStarted(const std::uint32_t now) {
 }
 
 std::int64_t Player::clockTicks() const {
-    const Sequence* s = seq_ != nullptr && playing_ ? seq_ : engine_->sequence(engine_->playingSeq());
-    return std::max<std::int64_t>((s != nullptr ? s->ppq : 120) / 24, 1);
+    return std::max<std::int64_t>(clockPpq_ / 24, 1);
 }
 
 void Player::send(const int port, const std::initializer_list<std::uint8_t> bytes) {
@@ -398,6 +411,9 @@ void Player::searchBack(const Tick start) {
 }
 
 void Player::stopOutput(const bool zeroControllers) {
+    if (syncOut()) {
+        send(engine_->syncPort(), {0xfc}); // MIDI Stop, before the notes end
+    }
     // every output port, whichever the streams use (two ports, a stream on either: suite ports)
     std::set<int> ports;
     const int outputs = engine_->platform() != nullptr ? engine_->platform()->outputPorts() : 0;
@@ -658,6 +674,11 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     if (seq_->param(qp::kSearchBack) != 0) {
         searchBack(tick);
     }
+    if (syncOut()) {
+        // MIDI Start from tick 0, Continue from anywhere else (parameter 5 does not change it),
+        // after the Song Position and what the streams send at a start
+        send(engine_->syncPort(), {static_cast<std::uint8_t>(tick == 0 ? 0xfa : 0xfb)});
+    }
     ranSince_ = false;
     atEnd_ = false;
     stopSent_ = false;
@@ -671,8 +692,13 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         clock_.setValue(static_cast<std::int64_t>(tick));
         clock_.from(lastRunMs_);
         pOffset_ = 0; // (the next run compares its MIDI clock with the last run's, before the start)
+        // the first run after the start begins with a tick that does not move the position: it
+        // brings the MIDI Clock counter from 1 to 0, and plays what is at the start
+        syncDown_ = 1;
+        arm_ = true;
     }
     held_ = false;
+    runningTempo_ = seq_->tempoMap.tempoAt(tick);
     playing_ = true; // the timer plays the events from the start on
     if (!recording && !loop_ && next_ == items_.size()) {
         // nothing at or after the start (an empty sequence, a start past the end): the playback
@@ -704,6 +730,7 @@ void Player::go(const Tick from) {
     pOffset_ = 0;
     ended_ = false;
     held_ = false;
+    runningTempo_ = seq_->tempoMap.tempoAt(from);
     playing_ = true;
 }
 
@@ -884,7 +911,7 @@ void Player::schedule() {
         }
         ++next_;
     }
-    const auto clk = static_cast<Tick>(clockTicks());
+    const Tick clk = std::max<Tick>(seq_->ppq / 24U, 1); // the sequence's MIDI clock, as in play()
     if (ended_ && (!atEnd_ || stopAt_)) {
         return;
     }
@@ -898,7 +925,7 @@ void Player::schedule() {
     if (drive_ == Drive::Code && codeLast_ >= 0) {
         // on from the last quarter frame of the run, with its fraction of a tick
         const auto whole = static_cast<std::int64_t>(std::floor(codeLast_ + 1e-9));
-        const auto size = tickSize(whole);
+        const auto size = tickSize();
         const double part = std::max(codeLast_ - static_cast<double>(whole), 0.0);
         clock_.setValue(whole);
         clock_.from(lastRunMs_, static_cast<std::int64_t>(part * static_cast<double>(size)));
@@ -923,15 +950,11 @@ void Player::opened(const std::uint32_t now) {
         pStarted_ = false;
         pOffset_ = 0;
     }
-    // the ports open during a playback (it was started while they were closed): the clock's rate
-    // is the one of no sequence, 100 bpm, until the tempo map changes it (suite openclose)
-    held_ = playing_ && seq_ != nullptr;
-    if (held_) {
-        const TempoMap& m = seq_->tempoMap;
-        const std::size_t i = m.indexAt(static_cast<Tick>(std::max<std::int64_t>(clock_.value() + base_, 0))) + 1;
-        heldTo_ = i < m.size() ? static_cast<std::int64_t>(m.entries()[i].tick) - base_
-                               : std::numeric_limits<std::int64_t>::max();
-    }
+    // the running tempo is 100 bpm again; a playback that runs (started while the ports were
+    // closed) follows it until the tempo map changes it (suite openclose)
+    setRunningTempo(kDefaultTempo);
+    ratio_ = kDefaultRatio;
+    clockPpq_ = kDefaultPpq;
     tickBefore(now);
     lastRunMs_ = now;
 }
@@ -944,19 +967,14 @@ void Player::created() noexcept {
 }
 
 void Player::advance(const std::uint32_t now) {
-    // while playing the clock is the position and goes through the tempo map; while stopped (and
-    // counting in) it runs at the tempo at Now
-    const bool map = playing_ && seq_ != nullptr && drive_ == Drive::Timer && !countIn_;
-    clock_.run(
-        now, perMs(), [this](const std::int64_t t) { return tickSize(t); },
-        [this, map](const std::int64_t t) -> std::int64_t {
-            if (!map) {
-                return -1;
-            }
-            const TempoMap& m = seq_->tempoMap;
-            const std::size_t i = m.indexAt(static_cast<Tick>(std::max<std::int64_t>(t + base_, 0))) + 1;
-            return i < m.size() ? static_cast<std::int64_t>(m.entries()[i].tick) - base_ : -1;
-        });
+    // The clock counts its ticks one by one, at the running tempo, stopped or playing, and each
+    // tick does its work at once: within a run the MIDI Clocks and what a playback plays go out
+    // in tick order.
+    if (arm_) {
+        arm_ = false;
+        tick();
+    }
+    clock_.run(now, perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
     lastRunMs_ = now;
     ranSince_ = true;
     const std::int64_t index = floorDiv(clock_.value(), clockTicks());
@@ -964,13 +982,40 @@ void Player::advance(const std::uint32_t now) {
     lastIndex_ = index;
 }
 
+void Player::tick() {
+    // The MIDI Clock of the sync output: a counter of its own, the clock's ppq / 24 ticks long,
+    // that every tick counts down, stopped or playing, sync output on or off. At 0 it starts
+    // again and, with parameter 6 of the playing sequence set, a MIDI Clock goes out. It begins
+    // at 0, so the first tick sends one; a playback start sets it to 1 (the DLL's counter,
+    // watched run by run; suite syncout).
+    if (--syncDown_ <= 0) {
+        syncDown_ += clockTicks();
+        if (syncOut()) {
+            send(engine_->syncPort(), {0xf8});
+        }
+    }
+    if (!playing_ || countIn_ || drive_ != Drive::Timer || seq_ == nullptr || engine_->platform() == nullptr) {
+        return;
+    }
+    if (!ended_) {
+        schedule();
+    } else if (atEnd_) {
+        pastEnd();
+    }
+}
+
+void Player::pastEnd() {
+    // past the end, until SeqIdle sees it, Now moves on in whole MIDI clocks (state matrix,
+    // "ended")
+    const auto clk = static_cast<std::int64_t>(std::max<Tick>(seq_->ppq / 24U, 1));
+    if (position() >= static_cast<std::int64_t>(seq_->now) + clk) {
+        seq_->now += static_cast<Tick>((position() - static_cast<std::int64_t>(seq_->now)) / clk * clk);
+    }
+}
+
 void Player::timer() {
     if (playing_ && ended_ && atEnd_ && seq_ != nullptr) {
-        // past the end, until SeqIdle sees it, Now moves on in whole MIDI clocks
-        const auto clk = clockTicks();
-        if (position() >= static_cast<std::int64_t>(seq_->now) + clk) {
-            seq_->now += static_cast<Tick>((position() - static_cast<std::int64_t>(seq_->now)) / clk * clk);
-        }
+        pastEnd();
         return;
     }
     if (!playing_ || ended_ || seq_ == nullptr || engine_->platform() == nullptr) {
@@ -1005,6 +1050,10 @@ std::uint16_t Player::idle() {
     if (!playing_ || !ended_) {
         return 0;
     }
+    // the running tempo stays where the playback was, as at a stop
+    if (!held_ || clock_.value() >= heldTo_) {
+        runningTempo_ = seq_->tempoMap.tempoAt(static_cast<Tick>(std::max<std::int64_t>(position(), 0)));
+    }
     playing_ = false;
     ended_ = false;
     if (!stopSent_) {
@@ -1032,6 +1081,10 @@ void Player::jump(const Tick tick) {
 bool Player::stop() {
     if (!playing_) {
         return false;
+    }
+    // the running tempo stays where the playback was
+    if (!held_ || clock_.value() >= heldTo_) {
+        runningTempo_ = seq_->tempoMap.tempoAt(static_cast<Tick>(std::max<std::int64_t>(position(), 0)));
     }
     playing_ = false;
     ended_ = false;

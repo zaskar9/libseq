@@ -51,6 +51,11 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   `tools/ttsprobe/watch/survey.py` makes the table `state/changes-101.md` of it: per function,
   the bytes its calls changed. 68 of the 70 suites give the same output under watch as without;
   `punch` and `sync` depend on real time and shift.
+- **Single bytes between timer runs** (2026-11-27). `peek OFFSET LEN` in a script that waits
+  10 ms at a time shows what one timer run does to a byte. The clock's state was named this
+  way: its tempo, ratio and ppq, its two time accumulators and three down-counters
+  (`state/clock-101.md`). Each meaning was then checked from outside, by MIDI output that
+  libseq has to reproduce.
 - **Limits of the snapshots.** They show the data segment only, not the memory blocks that hold
   the events. They show what a call changes, not what it reads. They cover the calls the suites
   make. And a byte that changes says where a state lives, not what it means: the meaning still
@@ -159,7 +164,8 @@ parts of it. C4 also touches every function, but only where it returns.
 
 Status: open (approved 2026-11-27). The half "which states it changes" has a first table from
 the snapshots, `state/changes-101.md`. Of the 154 functions the suites call, 90 changed nothing in
-the data segment in any call. The states behind the bytes are not named yet. The half "which
+the data segment in any call. Of the states behind the bytes, the clock's are named
+(`state/clock-101.md`); the others are not yet. The half "which
 states it tests" has the state matrix as its first answer: the DLL's answers are in
 `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in which
 libseq still differs. Access records would show the states the matrix does not know.

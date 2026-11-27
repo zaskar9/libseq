@@ -152,13 +152,13 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 48 | `SEQGETPPQ` | `SeqGetPPQ` |  |
 | 49 | `SEQGETMINTEMPO` | `SeqGetMinTempo` | `kMinTempo` |
 | 50 | `SEQGETMAXTEMPO` | `SeqGetMaxTempo` | `kMaxTempo` |
-| 51 | `SEQCLEARTEMPOMAP` | `SeqClearTempoMap` | `TempoMap::clear` |
+| 51 | `SEQCLEARTEMPOMAP` | `SeqClearTempoMap` | `TempoMap::clear`, `Engine::tempoSet` |
 | 52 | `SEQRECALCTEMPOMAP` | `SeqRecalcTempoMap` | `TempoMap::recalc` |
 | 53 | `SEQGETTEMPOMAPLEN` | `SeqGetTempoMapLen` | `TempoMap::size` |
 | 54 | `SEQTEMPOIXBYTICK` | `SeqTempoIxByTick` | `TempoMap::indexAt` |
 | 55 | `SEQGETTEMPOATIX` | `SeqGetTempoAtIx` | `TempoMap::entries` |
 | 56 | `SEQGETTEMPO` | `SeqGetTempo` | `TempoMap::tempoAt` |
-| 57 | `SEQSETTEMPO` | `SeqSetTempo` | `TempoMap::set` |
+| 57 | `SEQSETTEMPO` | `SeqSetTempo` | `TempoMap::set`, `Engine::tempoSet` |
 | 58 | `SEQINSTEMPO` | `SeqInsTempo` | `TempoMap::insert` |
 | 59 | `SEQDELTEMPO` | `SeqDelTempo` | `TempoMap::remove` |
 | 60 | `SEQENUMTEMPOS` | `SeqEnumTempos` | `TempoMap::enumCount` |
@@ -178,7 +178,7 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 74 | `SEQHMSFSTR2MBT` | `SeqHMSFStr2MBT` | `parseHMSF`, `Sequence::frameToTick`, `MeterMap::toMBT` |
 | 75 | `SEQGETTEMPORATIO` | `SeqGetTempoRatio` | `Sequence::tempoRatios` |
 | 76 | `SEQSETTEMPORATIO` | `SeqSetTempoRatio` | `Sequence::tempoRatios` |
-| 77 | `SEQSELECTTEMPORATIO` | `SeqSelectTempoRatio` | `Sequence::tempoRatio` |
+| 77 | `SEQSELECTTEMPORATIO` | `SeqSelectTempoRatio` | `Sequence::tempoRatio`, `Engine::ratioSelected` |
 | 78 | `SEQWHICHTEMPORATIO` | `SeqWhichTempoRatio` | `Sequence::tempoRatio` |
 | 79 | `SEQTEMPORATIO2STR` | `SeqTempoRatio2Str` | `tempoRatioString` |
 | 80 | `SEQCLEARMETERMAP` | `SeqClearMeterMap` | `MeterMap::clear` |

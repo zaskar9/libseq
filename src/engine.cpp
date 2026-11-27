@@ -741,6 +741,9 @@ bool Engine::setPlayingSeq(const SeqHandle seq) {
     current_ = seq;
     restartTimer(); // 1.01 starts its timer again (timeKillEvent, timeSetEvent)
     const Sequence* s = sequence(seq);
+    if (s != nullptr) {
+        player_->setClockPpq(s->ppq); // the clock takes its ppq here, and only here
+    }
     for (int p = qp::kThruMode; p <= qp::kLocalOnPort; ++p) {
         thru_[static_cast<std::size_t>(p - qp::kThruMode)] = s != nullptr ? s->param(p) : 0;
     }
@@ -868,6 +871,9 @@ void Engine::close() {
     if (--openCount_ != 0) {
         return;
     }
+    // the clock's tempo is 100 bpm again and its ratio 1.0, when the ports close (suite runtempo)
+    player_->setRunningTempo(Player::kDefaultTempo);
+    player_->setRatio(Player::kDefaultRatio);
     // 1.01 sends nothing itself here: it resets its output ports (midiOutReset), and what goes out
     // then is the driver's (Wine's sends All Sound Off and sustain off on every channel). The
     // notes on stay in the engine's table.
@@ -935,6 +941,16 @@ void Engine::freeStringEvent(Event& event) {
 void Engine::freeStringEvents(Stream& stream) {
     for (Event& e : stream.events()) {
         freeStringEvent(e);
+    }
+}
+
+void Engine::ratioSelected(const std::uint16_t ratio) {
+    player_->setRatio(ratio);
+}
+
+void Engine::tempoSet(const SeqHandle seq, const std::uint16_t tempo) {
+    if (seq == current_) {
+        player_->setRunningTempo(tempo);
     }
 }
 

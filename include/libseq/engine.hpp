@@ -58,7 +58,7 @@ inline constexpr int kZeroControllers = 2; // flag
 inline constexpr int kNowJumped = 3;       // flag the engine sets when Now is set or jumps
 inline constexpr int kSendSpp = 4;         // flag
 inline constexpr int kUseContinue = 5;     // flag
-inline constexpr int kSendSync = 6;        // flag
+inline constexpr int kSendSync = 6;        // flag: MIDI sync output (Clock, Start or Continue, Stop)
 inline constexpr int kThruMode = 7;        // signed 8 bits: 0 none, 1 manual, 2 auto
 inline constexpr int kThruPort = 8;        // signed 8 bits
 inline constexpr int kThruChannel = 9;     // signed 8 bits, -1 = as received
@@ -349,6 +349,13 @@ public:
     /// when it fails.
     StreamHandle mergeStreams(SeqHandle seq, StreamHandle a, StreamHandle b, bool destroyB, Tick offset);
 
+    /// SeqSetTempo and SeqClearTempoMap on the playing sequence also set the engine's running
+    /// tempo, at once and whatever the tick: the tempo of the clock while stopped (and of the MIDI
+    /// Clock it sends), and of a playback that runs until its map's next tempo change.
+    void tempoSet(SeqHandle seq, std::uint16_t tempo);
+    /// SeqSelectTempoRatio and a Cakewalk load: the ratio selected, of whatever sequence, is the
+    /// tempo ratio of the engine's clock from now on (64 is 1.0).
+    void ratioSelected(std::uint16_t ratio);
     /// SeqDelEvt: the event at the stream's cursor goes (Stream::erase); a string event is freed
     /// first, as when its stream goes (message 3 to its kind's procedure, unless kNoFree).
     bool deleteEvent(Stream& stream);

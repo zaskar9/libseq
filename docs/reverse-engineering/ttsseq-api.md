@@ -140,7 +140,7 @@ three versions:
 | 3 | "Now jumped": a flag the engine sets when Now is set or jumps (below); no effect found | | yes | yes | yes |
 | 4 | send MIDI Song Position Pointer | VARS 18 | yes | yes | yes |
 | 5 | use Continue (0 = "Start, never Continue") | VARS 19 | yes | yes | yes |
-| 6 | transmit MIDI sync (1 only when the byte is 255). 1.01 does not load it from a file, but it has the parameter, and with it set 1.01 sends MIDI Clock, also while stopped (state matrix, 2026-11-27; not examined further yet and not in libseq) | VARS 77 | no | yes | yes |
+| 6 | transmit MIDI sync (1 only when the byte is 255). 1.01 does not load it from a file and writes 0 for it, but it has the parameter and its sync output works (MIDI sync output, under Timing) | VARS 77 | no | yes | yes |
 | 7 | MIDI thru mode: 0 none, 1 manual, 2 auto | chunk 16, byte 0 | yes | yes | yes |
 | 8 to 11 | thru mapping: port, channel (-1 = as received), Key+, Vel+ | chunk 16 | yes | yes | yes |
 | 12 | "Local On" port (-1 = none) | | yes | yes | yes |
@@ -339,6 +339,9 @@ settle single points [probe]. libseq 1.1.0 follows all of it.
   note durations and tempo entry ticks, rounding down like `SeqRescaleTime`. A file with a meter
   chunk and a meter/key chunk is read from the meter/key chunk; its measures count from 1.
   `SeqSwapTempoMaps` and `SeqSwapMeterMaps` return 0.
+- **Not the clock's.** A sequence's tempo map, tempo ratios and ppq are what the calls above read
+  and write. The engine's clock has a tempo, a ratio and a ppq of its own, and takes them from a
+  sequence only at certain calls (Timing, The clock).
 
 ## Sending MIDI directly
 
@@ -440,8 +443,8 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   created yet, or the current one destroyed) becomes it [probe, suite `thru`].
 - `SeqGetNow(seq)` is polled constantly by all three programs [trace].
 - Song Position Pointer: when playback starts, every version sends `F2` with the start position
-  in MIDI beats (tick / (ppq / 4)), before Start or Continue, also when MIDI sync is off; 1.01,
-  which has no sync output, sends only the SPP [probe, Wine's MIDI trace of `midiOutShortMsg`].
+  in MIDI beats (tick / (ppq / 4)), before Start or Continue, also when MIDI sync is off
+  [probe, Wine's MIDI trace of `midiOutShortMsg`].
   It follows the file's "Send MIDI SPP" setting (VARS 18): with that byte cleared no version
   sends it [probe].
 - With Song Position on (parameter 4), every start, playback or recording, first rounds the start
@@ -451,7 +454,9 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   why Cakewalk Apprentice 1.04 resumed 5 to 25 ticks before where it had stopped in the 86Box
   captures (`tests/data/cakewalk/engine/`): those songs send Song Position. The 86Box captures never showed an SPP because 86Box's MIDI output does not
   pass it on; midicap itself parses `F2`.
-- MIDI sync (2.10 and 3.00, parameter 6): Start or Continue, Clock also while stopped, Stop [probe].
+- MIDI sync output (parameter 6), in all three versions: Start or Continue, Clock also while
+  stopped, Stop [probe]. The files of 1.01 do not hold the parameter, so a program has to set it;
+  what 1.01 sends and when: MIDI sync output, under Timing.
 - A start call while playing returns 0 [probe].
 - `SeqExpired()` is 1 while the transport is stopped and 0 while it plays, from the moment the
   start call returns. At the end of the song, or after a Stop from outside, it turns 1 when
@@ -691,28 +696,86 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
 - The engine keeps one tick counter, E: the playback position while playing, a free running
   clock while stopped. Its timer runs every `TimerPeriod` ms (10). At each run E moves on by the
   whole ticks since the last run and keeps the rest.
-- A tick lasts the microseconds of a quarter note at the tempo there, rounded as the tempo map
+- The ticks of a run are counted one by one, and each tick does its work before the next is
+  counted: the MIDI Clock of the sync output, and in a playback what is at that tick. So within
+  a run everything goes out in tick order (suite `syncplay`), and a tempo change counts from the
+  tick after it [watch: the tick counters and the two time accumulators at 240 bpm and ratio
+  2.0, about 10 ticks a run, with a change to 30 bpm at tick 20, 23, 26 and 29].
+- A tick lasts the microseconds of a quarter note at the clock's tempo, rounded as the tempo map
   rounds them, divided by ppq: exact ticks (60,000,000 / bpm / ppq) put FURELISE 10 ms off.
-  Across a tempo change the time past the change counts at the new tick (ENG_TMPO); counting the
-  time since the last run at one tempo does not fit.
-- When the timer starts (the opening of the ports, `SeqSetPlayingSeq`, every load) the next run
-  counts from one tick before that moment, and a playback start after it counts from there (a
-  start right after a load with closed ports, suite `openclose`). Seen in 2.10's MIDI clock output, which follows E (F8 at every run
-  where E / clk grows: periods 7, 10, 13 and 20 ms, 100 and 120 bpm), and in every count-in.
+  A tick keeps the length it began with: a tempo set while it runs counts from the next tick
+  (`SeqSetTempo` from 100 to 240 bpm while stopped: the next runs count 3, 5, 5 and 4 ticks)
+  [watch].
+- **The clock's tempo, tempo ratio and ppq are the engine's own**, one of each, and not those
+  of a sequence [watch, with `peek`; suites `runtempo`, `clockreg`]:
+  - The running tempo is 100 bpm when the ports open and when they close. A start sets it to
+    the tempo at the start position, and a playback to each tempo it comes to. `SeqSetTempo`
+    and `SeqClearTempoMap` on the playing sequence set it at once, whatever the tick, stopped
+    or playing; a playback then keeps it until it comes to its map's next tempo. On another
+    sequence they do not touch it. Nor do `SeqInsTempo`, `SeqDelTempo`, `SeqRecalcTempoMap`,
+    `SeqSetPlayingSeq`, a load, a stop or the end of a playback. So the stopped clock runs at
+    the tempo the last playback came to, and after an opening at 100 bpm whatever the song's
+    tempo is. The count-ins and the 100 bpm after an opening during a playback (Open and
+    closed) are this register.
+  - The ratio is the one selected last, in whatever sequence: `SeqSelectTempoRatio`, on the
+    playing sequence or another, and a Cakewalk load, which selects the ratio of its file. It is
+    1.0 when the ports open and when they close. `SeqSetTempoRatio` changes a sequence's ratio
+    and reaches the clock only when that ratio is selected again. A MIDI file load,
+    `SeqCreateSeq`, `SeqSetPlayingSeq` and a start leave it.
+  - The ppq is that of the playing sequence as `SeqSetPlayingSeq` found it, and 120 when the
+    ports open. `SeqSetPPQ` after that does not reach the clock, nor does a start or a load. A
+    sequence played with another ppq than the clock's runs at the clock's: at 96 ppq under a
+    clock of 240, Song Position and the steps of Now go by 96, and 240 ticks make a quarter
+    note.
+  - A second `SeqOpen`, and the `SeqClose` that takes it back, leave all three [watch].
+- When the timer starts (the opening of the ports, `SeqSetPlayingSeq` with any handle, every
+  Cakewalk load that succeeds) the next run counts a tick at once, whatever the tempo is by
+  then, and counts on from that moment: "from one tick before". A playback start after it
+  counts from there (a start right after a load with closed ports, suite `openclose`). A MIDI
+  file load does not start the timer [watch: the byte that counts the timer's starts; suite
+  `clockreg`]. Seen in the MIDI Clocks of the sync output and in every count-in.
 - E starts at 0 at the first `SeqOpen` and carries over `SeqClose` and the next `SeqOpen` (a
   hundred close and open cycles at every millisecond phase; suite `countins`). Starting again at
   every `SeqOpen` puts the second cycle's first click 10 ms early.
-- A playback start sets E to the start and counts from the last run. A stop (playback or
-  recording) counts on from one tick before the last run; when no run came since the start, the
-  clock stays as the start set it. Seen through the count-ins that follow plays of 1 to 60 ms
-  (246 count-ins, and suite `countins`): with the plain rule, the click after a play of 1 ms ends
-  10 ms early.
-- Within a run: E moves on, the run's sync input is taken (MIDI clock, Start, Stop, Song
-  Position, time code), what is due goes out (events, metronome, count-in), and then the run's
-  channel messages are taken (the thru echo and the take). A click and an echo at the same run
-  come in that order (recordings from Now 0, 7 and 1000).
+- A playback start sets E to the start and counts from the last run. Its first run begins with
+  a tick that does not move the position: what is at the start plays then, also when the run
+  brings no tick of its own [watch]. A stop (playback or recording) counts on from one tick
+  before the last run; when no run came since the start, the clock stays as the start set it.
+  Seen through the count-ins that follow plays of 1 to 60 ms (246 count-ins, and suite
+  `countins`): with the plain rule, the click after a play of 1 ms ends 10 ms early.
+- Within a run: E moves on tick by tick, and with each tick what is due goes out (the MIDI
+  Clock, events, the metronome); then the run's sync input is taken (MIDI clock, Start, Stop,
+  Song Position, time code), the count-in and what follows the sync input go out, and then the
+  run's channel messages are taken (the thru echo and the take). A click and an echo at the same
+  run come in that order (recordings from Now 0, 7 and 1000).
 - Input that arrives at a millisecond is taken at the next run after it; input at the same
   millisecond as a run waits for the following one.
+
+Where the clock's state lives in the DLL's data segment, and how each byte was found:
+`state/clock-101.md`.
+
+### MIDI sync output (parameter 6)
+
+1.01 has the sync output of the later versions. It never reads the parameter from a file, so
+none of the songs turned it on, and the state matrix found it [probe, virtual time, suites
+`syncout` and `syncplay`]. With parameter 6 of the playing sequence set:
+
+- MIDI Clock (`F8`) goes to the sync port, stopped or playing. A counter of its own counts the
+  clock's ticks down, whether the parameter is set or not; at 0 it starts again at the clock's
+  ppq / 24 and a Clock goes out. It begins at 0, so the first tick of all sends one [watch].
+- A start sets the counter to 1, and its first run begins with a tick in place (The clock): a
+  Clock goes out at the first run of every playback, then every ppq / 24 ticks from there.
+- At a start come the Song Position (`F2`, with parameter 4), then what the streams send at a
+  start (patch, volume, pan, the search-back), then Start (`FA`) when the start tick is 0 and
+  Continue (`FB`) otherwise. A recording does the same. Parameter 5 ("use Continue") changes
+  nothing here. With Song Position on a start below one MIDI beat is a start at 0, so Start.
+- A stop sends Stop (`FC`) first, then ends the notes. The end of a playback sends it when
+  `SeqIdle` takes note of the end.
+- Setting or clearing the parameter, stopped or playing, only starts and stops the Clocks. A
+  stop with it cleared sends no Stop.
+- The parameter of the playing sequence counts, not that of another. With the ports closed
+  nothing goes out.
+- After a stop the Clocks go on at the tempo the playback came to (The clock).
 
 ### What waits for SeqIdle
 
@@ -944,8 +1007,8 @@ without the patch is a little less exact than 86Box's.
   program's `SaveProc` [trace].
 - `SeqSaveMidiFile(seq, name, value32)` (5 words) [trace].
 - The same song saved by each version through the probe (no callback) [probe]:
-  - 1.01 and 2.10 write the same file except VARS byte 77 (transmit MIDI sync): 1.01 writes 0, it
-    does not know the setting; 2.10 writes 254 ("off"). Without the program's callback both leave
+  - 1.01 and 2.10 write the same file except VARS byte 77 (transmit MIDI sync): 1.01 writes 0,
+    also with parameter 6 set (suite `clockreg`); 2.10 writes 254 ("off"). Without the program's callback both leave
     out the program's chunks: the string event table (22) and the comments (8).
   - 3.00 writes those itself: the comments right after VARS, then a new 6-byte chunk 28, which
     the earlier versions never write. It writes chunk 22 only when event kinds are registered
@@ -1138,7 +1201,7 @@ with which default, and when; changing one key at a time showed what each does [
 
 | Key | Default | Read | Effect |
 |---|---|---|---|
-| `SyncOutputPort` | 1 | `SeqOpen` | the port for MIDI sync output (2.10, 3.00); 1.01 sends only the Song Position Pointer of a start there (suites `ports`, `ports2`). A value outside the output ports (0, or more than there are) shows "An invalid Sync Output Port 'n' was specified. Please re-check the following list of devices to use..." and then the device dialog, in all three versions; Cancel there makes `SeqOpen` return 3 with no port open |
+| `SyncOutputPort` | 1 | `SeqOpen` | the port for MIDI sync output; with parameter 6 off, as in every file of 1.01, only the Song Position Pointer of a start goes there (suites `ports`, `ports2`, `syncout`). A value outside the output ports (0, or more than there are) shows "An invalid Sync Output Port 'n' was specified. Please re-check the following list of devices to use..." and then the device dialog, in all three versions; Cancel there makes `SeqOpen` return 3 with no port open |
 | `SendLocalOff` | 1 | `SeqOpen` | Local Control Off (CC 122 = 0) on all 16 channels when the port opens, channel by channel on every port in turn; 0 sends none, any other value counts as 1 |
 | `SendLocalOn` | 0 | `SeqClose` (2.10, 3.00) | not 0: Local Control On (CC 122 = 127) on all 16 channels when the port closes, before All Sound Off. 1.01 does not read it |
 | `ForceNoteOff` | 0 | `SeqOpen` (3.00) | not 0: the end of a note goes out as 8n kk 40 instead of 9n kk 00. The note-off the engine sends when a key that is sounding starts again stays 9n kk 00; `SeqTxMidiMsg` sends what it is given |

@@ -545,7 +545,7 @@ what libseq lacks. The first run differed in 3 of 161 sections with the ports op
   said that a start past the end "ends in the start call"; the suites behind that called
   `SeqIdle` in the same millisecond.
 - Parameter 6 of a sequence works in 1.01: with it set the engine sends MIDI Clock. MIDI sync
-  output had been counted as new in 2.10.
+  output had been counted as new in 2.10 (step 26).
 - Calls that change the playing sequence during a playback (tempo, meter, PPQ, Now, inserted
   events) act in ways libseq does not follow yet, and `SeqPlayStop` during a recording stops the
   clock while the engine still says it runs.
@@ -561,6 +561,54 @@ Two false alarms came from the matrix itself and are worth keeping in mind. A st
 for MIDI sync" hung every run, because the start call of 1.01 waits there. And one call showed a
 word that changed from state to state: it was half of a pointer the callback was given.
 
+### 26. The clock, seen through its own MIDI Clock (2026-11-27)
+
+The state matrix had left a line "parameter 6: 1.01 sends MIDI Clock". Following it up gave
+more than a missing feature. With the parameter set, 1.01 sends a MIDI Clock for every
+twenty-fourth of a quarter note that its clock counts, stopped or playing. That made the clock
+visible for the first time. Until now it had shown itself only in count-ins.
+
+The sync output itself was soon written down: Clock all the time, Song Position and then Start
+or Continue at a start, Stop at a stop (suite `syncout`). libseq sent the same messages, and
+all but six at the same millisecond. Those six took the rest of the day.
+
+Two guesses for them were wrong. "A timer start sends a Clock at its first run" and
+"`SeqSetTempo` lines the Clocks up again" each fitted the cases that prompted them and nothing
+else. So the probe's `peek` was pointed at the bytes that the survey of step 24 had shown to
+move with the clock, and scripts read them between single timer runs. This is still watching:
+no code was read. Three words turned out to be down-counters, and one of them was the MIDI
+Clock: it starts at 0, every tick takes 1 off, at 0 it starts again and a Clock goes out. A
+start sets it to 1. With that counter in libseq the six were right, and the two guesses were
+deleted.
+
+The same bytes then answered questions nobody had asked:
+
+- The tempo, the tempo ratio and the ppq of the clock are the engine's own. A sequence has a
+  tempo map, three ratios and a ppq; the clock copies from them only at certain calls. The tempo
+  comes from a start, from the tempo changes a playback passes, and from `SeqSetTempo` on the
+  playing sequence. The ratio comes from `SeqSelectTempoRatio` on any sequence and from a
+  Cakewalk load. The ppq comes from `SeqSetPlayingSeq`. The "100 bpm after an opening" of step 20
+  is the tempo register, set when the ports open.
+- A tick that has begun keeps its length when the tempo changes.
+- The clock counts its ticks one by one, and each tick does its work at once. Two time
+  accumulators show it: one for the time that has passed, one for the time the counted ticks
+  take, and a tick is counted while the second is not ahead. "One tick before", the rule that
+  the count-ins had forced in step 17 without an explanation, is simply both being 0 after a
+  timer start.
+- A MIDI file load does not start the timer again. A Cakewalk load does.
+
+One belief of mine went the other way. Early on I had written that every Cakewalk load sets
+the tempo back to 100 bpm. The register showed that a load leaves the tempo alone. What I had
+seen is explained in the next step.
+
+libseq had counted the ticks of a run in one go and then played what was due. A playback of
+FURELISE with the sync output on showed the difference: the DLL ended a note before the Clock of
+a later tick in the same run, libseq after it. libseq's clock now counts tick by tick, with the
+MIDI Clock counter and the playback's work inside each tick. Four playbacks with sync output,
+2,129 messages, agree to the millisecond and in order (suite `syncplay`), and so do the two
+suites for the registers (`runtempo`, `clockreg`). The state matrix lost 12 of its 53
+exceptions. `state/clock-101.md` lists the bytes and how each was found.
+
 ## In this folder
 
 | File | Content |
@@ -568,7 +616,7 @@ word that changed from state to state: it was half of a pointer the callback was
 | `installation-media.md` | Step 1: the files on the installation disk, the API by group, the `.WRK` format |
 | `alternatives.md` | Step 2: the questions left after step 1 and how running the program answered them |
 | `code-reading.md` | Step 21: the protocol for watching the DLL run and for reading its code, and the log of the questions asked that way |
-| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch |
+| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch. Step 26: the clock's state there, byte by byte |
 | `ttsseq-api.md` | Everything known about the engine's interface and behaviour, with the source of each statement |
 | `api-catalogue.md` | Every export of the three versions with its ordinal and argument size |
 | `signatures.md` | Call layouts and result types, as the oracle scripts use them |

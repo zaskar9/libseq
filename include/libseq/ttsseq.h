@@ -187,7 +187,7 @@ uint16_t SeqSetStreamName(HSTREAM stream, const char* name);
 uint16_t SeqGetStreamName(HSTREAM stream, char* buffer, uint16_t size);
 /** 45: 480. */
 uint16_t SeqGetMaxPPQ(void);
-/** 46. */
+/** 46: scales the sequence's times. The engine's clock keeps the ppq it took at SeqSetPlayingSeq. */
 uint32_t SeqSetPPQ(HSEQ seq, uint16_t ppq);
 /** 47: the time in the other resolution. */
 uint32_t SeqRescaleTime(uint32_t time, uint16_t fromPpq, uint16_t toPpq);
@@ -196,7 +196,7 @@ uint16_t SeqGetPPQ(HSEQ seq);
 /** 49, 50: 1000 and 25000 (10.00 and 250.00 bpm). Tempos are bpm times 100. */
 uint16_t SeqGetMinTempo(void);
 uint16_t SeqGetMaxTempo(void);
-/** 51: one entry. */
+/** 51: one entry. On the playing sequence the tempo is also the clock's, as with SeqSetTempo. */
 uint16_t SeqClearTempoMap(HSEQ seq, uint16_t tempo);
 /** 52: the number of entries. */
 uint16_t SeqRecalcTempoMap(HSEQ seq);
@@ -208,7 +208,9 @@ uint32_t SeqTempoIxByTick(HSEQ seq, uint32_t tick);
 uint32_t SeqGetTempoAtIx(HSEQ seq, uint16_t index, uint32_t* tick);
 /** 56: the tempo in effect at the tick. */
 uint16_t SeqGetTempo(HSEQ seq, uint32_t tick);
-/** 57: changes the entry in effect at the tick. */
+/** 57: changes the entry in effect at the tick. On the playing sequence the tempo is also the
+ *  engine's running tempo at once, whatever the tick: the stopped clock runs at it, and a
+ *  playback until it comes to its map's next tempo. */
 uint16_t SeqSetTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
 /** 58. */
 uint16_t SeqInsTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
@@ -245,7 +247,9 @@ char* SeqTick2HMSFStr(HSEQ seq, uint32_t tick, char* buffer);
 uint32_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes, uint16_t* seconds, uint16_t* frames);
 /** 74: returns 1. */
 uint32_t SeqHMSFStr2MBT(HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick);
-/** 75 to 78: three tempo ratios in 64ths (0x20, 0x40, 0x80 at the start), one of them selected. */
+/** 75 to 78: three tempo ratios in 64ths (0x20, 0x40, 0x80 at the start), one of them selected.
+ *  The engine's clock runs at the ratio selected last, in whatever sequence (SeqSelectTempoRatio,
+ *  a Cakewalk load); a ratio set in place counts when it is selected again. */
 uint16_t SeqGetTempoRatio(HSEQ seq, uint16_t index);
 uint16_t SeqSetTempoRatio(HSEQ seq, uint16_t index, uint16_t ratio);
 uint16_t SeqSelectTempoRatio(HSEQ seq, uint16_t index);
@@ -298,7 +302,8 @@ uint32_t SeqTickPrevMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickNextBeat(HSEQ seq, uint32_t tick);
 uint32_t SeqTickPrevBeat(HSEQ seq, uint32_t tick);
 /** 102: the sequence the transport plays (0 for none); also the one whose thru settings the input
- *  follows. 0, and nothing changes, while the transport runs. */
+ *  follows, whose parameter 6 turns the MIDI sync output on, and whose ppq the clock takes here.
+ *  0, and nothing changes, while the transport runs. */
 uint16_t SeqSetPlayingSeq(HSEQ seq);
 /** 103: kept; no effect found. */
 uint16_t SeqSetStandbySeq(HSEQ seq);
@@ -459,7 +464,7 @@ typedef struct LIBSEQPLATFORM {
     void (*opened)(void* context);
     void (*closed)(void* context);
     /** From now on call LibSeqTimer every periodMs milliseconds, the first time periodMs from now
-     *  (the ports' opening, SeqSetPlayingSeq and every load); stopTimer: no more (their closing). */
+     *  (the ports' opening, SeqSetPlayingSeq and every Cakewalk load); stopTimer: no more (their closing). */
     void (*startTimer)(void* context, unsigned periodMs);
     void (*stopTimer)(void* context);
     /** The engine waits in a loop (count-in, sync, sysex): let a little time pass. */

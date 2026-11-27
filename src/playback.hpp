@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <set>
 #include <tuple>
 #include <vector>
@@ -64,6 +65,20 @@ public:
     bool stop();
     /// SeqOpen: the timer starts; the clock starts at 0 at the first SeqOpen only.
     void opened(std::uint32_t now);
+    /// The running tempo is set (SeqSetTempo and SeqClearTempoMap on the playing sequence, the
+    /// opening and closing of the ports): the stopped clock runs at it, and a playback that runs
+    /// follows it until it comes to its map's next tempo change.
+    void setRunningTempo(std::uint16_t tempo);
+    static constexpr std::uint16_t kDefaultTempo = 10000;
+    /// The clock's tempo ratio (64 is 1.0) and ppq. The engine has one of each, as it has one
+    /// running tempo: the ratio is the one last selected in any sequence (SeqSelectTempoRatio, a
+    /// Cakewalk load), the ppq that of the playing sequence when SeqSetPlayingSeq chose it. What
+    /// a sequence's ratios or ppq become after that does not reach the clock. SeqOpen and
+    /// SeqClose set the ratio to 1.0 again, SeqOpen the ppq to 120 (suite clockreg).
+    void setRatio(std::uint16_t ratio) noexcept { ratio_ = ratio; }
+    void setClockPpq(std::uint16_t ppq) noexcept { clockPpq_ = ppq; }
+    static constexpr std::uint16_t kDefaultRatio = 64;
+    static constexpr std::uint16_t kDefaultPpq = 120;
     /// The engine's timer starts again (SeqSetPlayingSeq, a load).
     void timerStarted(std::uint32_t now);
     /// The first sequence is created: the count-in's position counter starts, one tick behind.
@@ -127,10 +142,14 @@ private:
     /// The sequence the clock follows, the clock's units a millisecond, and the size of a tick.
     [[nodiscard]] const Sequence* followed() const;
     [[nodiscard]] std::int64_t perMs() const;
-    [[nodiscard]] std::int64_t tickSize(std::int64_t tick) const;
+    [[nodiscard]] std::int64_t tickSize() const;
+    void tick();    // what one tick of the clock brings
+    void pastEnd(); // a step of a playback that has nothing left to play
     /// The clock counts on from one tick before `at`.
     void tickBefore(std::uint32_t at);
-    /// ppq / 24 ticks of the sequence the clock follows.
+    /// MIDI sync output is on: parameter 6 of the playing sequence.
+    [[nodiscard]] bool syncOut() const;
+    /// A MIDI clock of the engine's clock: its ppq / 24 ticks.
     [[nodiscard]] std::int64_t clockTicks() const;
     [[nodiscard]] static bool audible(const Stream& stream);
     [[nodiscard]] Tick lastTick() const noexcept { return end_; }
@@ -212,12 +231,20 @@ private:
     bool codeStop_ = false;   // MIDI Time Code jumped: the playback ends after this run
     bool ranSince_ = false;   // a timer run came since the start
     bool everOpened_ = false; // SeqOpen came once (the clock carries over a close and open)
-    /// A playback that was started while the ports were closed: from their opening on its clock
-    /// runs at 100 bpm, up to this clock tick, the next tempo change (suite openclose).
+    /// The running tempo was set during a playback (SeqSetTempo, an opening of the ports): the
+    /// clock runs at it up to this clock tick, the map's next tempo change (suites openclose,
+    /// runtempo).
     bool held_ = false;
     std::int64_t heldTo_ = 0;
-    bool atEnd_ = false;    // ended at the sequence's end (SeqIdle has not seen it yet)
-    bool stopSent_ = false; // ended in the start call, its stop output sent already
+    bool arm_ = false; // a playback has started: its first run begins with a tick in place
+    /// The running tempo, bpm times 100: the clock's while stopped, and a playback's where it was
+    /// set during it.
+    std::uint16_t runningTempo_ = kDefaultTempo;
+    std::uint16_t ratio_ = kDefaultRatio;
+    std::uint16_t clockPpq_ = kDefaultPpq;
+    std::int64_t syncDown_ = 0; // ticks to the next MIDI Clock of the sync output
+    bool atEnd_ = false;        // ended at the sequence's end (SeqIdle has not seen it yet)
+    bool stopSent_ = false;     // ended in the start call, its stop output sent already
 };
 
 } // namespace libseq
