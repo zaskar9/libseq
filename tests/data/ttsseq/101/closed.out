@@ -1,0 +1,49 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQGETPORTNAME(0000,@0) -> 0001
+dump 0+0:
+  31 3a 20 46 61 6b 65 20 2d 20 4d 49 44 49 20 4f
+  75 74 00 ee ee ee ee ee
+SEQCLOSE() -> 0001
+== closed: the ports have no names
+SEQGETPORTNAME(0000,@0) -> 0001
+dump 0+0:
+  31 3a 20 00 ee ee ee ee ee ee ee ee ee ee ee ee
+  ee ee ee ee ee ee ee ee
+SEQGETPORTNAME(0001,@0) -> 0001
+dump 0+0:
+  32 3a 20 00 ee ee ee ee ee ee ee ee ee ee ee ee
+  ee ee ee ee ee ee ee ee
+== closed: a load and stream parameters send nothing
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_PARM.WRK",0000,null,0000,0000) -> 0001
+SEQSETPLAYINGSEQ(0001) -> 0001
+SEQSETSTREAMPARAM(0100,0005,d:00000011) -> 0001
+SEQSETSTREAMPARAM(0100,0006,d:00000022) -> 0001
+SEQSETSTREAMPARAM(0100,000a,d:00000033) -> 0001
+== closed: sysex banks are neither sent nor received
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_SYSX.WRK",0000,null,0000,0000) -> 0002
+SEQCREATESYSXBANK(0002) -> 0202
+SEQSENDSYSXBANK(0200,0000,0000) -> 0000
+SEQSENDSYSXBANK(%1,0000,0000) -> 0000
+SEQRECEIVESYSXBANK(%1,cb4,0000,0000,0000) -> fffc
+SEQGETSYSXBANKLEN(%1) -> 00000000
+== closed: a recording with a count-in of one measure runs, and takes nothing
+SEQCREATESEQ(0000,0000) -> 0003
+SEQSETPLAYINGSEQ(0003) -> 0001
+SEQSETSEQPARAM(0003,0010,d:00000001) -> 0001
+SEQRECORDSTART(0000,0000,0000,0000,0000,cb3) -> 0001
+callback cb3(0001,----,----), repeated
+callback cb3(0001,----,----), repeated
+callback cb3(0001,----,----), repeated
+callback cb3(0001,----,----), repeated
+callback cb3(0001,----,----), repeated
+SEQGETNOW(0003) -> 00000000
+SEQGETNOW(0003) -> 0000003c
+SEQRECORDSTOP() -> 0000
+SEQRECCOUNT() -> 00000000
+== open: what was set while closed is not sent later; the next set goes out
+SEQSETPLAYINGSEQ(0001) -> 0001
+SEQOPEN(0000,0000) -> 0001
+SEQSETSTREAMPARAM(0100,0005,d:00000012) -> 0001
+SEQSENDSYSXBANK(0200,0000,0000) -> 0001
+SEQCLOSE() -> 0001

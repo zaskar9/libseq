@@ -115,6 +115,9 @@ std::int16_t Engine::receiveSysxBank(const StreamHandle bank, const SysxReceiveP
     if (s == nullptr || s->sysxBank(bank) == nullptr) {
         return 0;
     }
+    if (!portsOpen_) {
+        return -4; // no input while the ports are closed: at once, without asking the callback
+    }
     sysxReceive_ = bank;
     sysxReceived_ = 0;
     sysxFailed_ = false;
@@ -139,8 +142,8 @@ std::int16_t Engine::receiveSysxBank(const StreamHandle bank, const SysxReceiveP
 bool Engine::sendSysxBank(const StreamHandle bank) {
     Sequence* s = sequence(seqOf(bank));
     const SysxBank* b = s != nullptr ? s->sysxBank(bank) : nullptr;
-    if (b == nullptr) {
-        return false;
+    if (b == nullptr || !portsOpen_) {
+        return false; // also for every bank while the ports are closed (suite closed)
     }
     // packets of SysxSendPacketSize bytes (0: one byte), 60 ms apart: 1.01 waits on the system's
     // tick count (GetCurrentTime) between them, and the call returns after the last (virtual

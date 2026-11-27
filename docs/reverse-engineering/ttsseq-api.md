@@ -106,6 +106,12 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
 - A `SeqClose` during a playback does not stop it: the sequences are gone and `SeqExpired` still
   answers 0. When the timer runs again (the next opening) the engine crashes; so does a
   `SeqClose` at a count above 1 during a playback, at once. libseq ends the playback instead.
+- The functions that need a device answer at once while the ports are closed (suite `closed`):
+  `SeqGetPortName` gives "1: " with no name, for every port; `SeqSendSysxBank` returns 0 for
+  every bank; `SeqReceiveSysxBank` returns -4 without calling its callback. A load, a stream's
+  patch, volume and pan, and a recording with its count-in run as usual and send nothing; the
+  recording takes nothing, since the input is closed too. What was set while closed is not sent
+  when the ports open.
 - Not settled: what the calls do before the ports have opened for the first time. A sequence
   created then answers its calls, but the `SeqOpen` calls up to the first opening give its
   handle out again (question C1 in `code-reading.md`).

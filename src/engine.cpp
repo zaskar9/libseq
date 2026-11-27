@@ -713,7 +713,8 @@ int Engine::syncPort() const noexcept {
 std::string Engine::portName(const int port) const {
     // "n: device"; past the assigned ports the devices come round again (two devices: port 3 is the
     // first, port 4 the second; suite ports)
-    const int ports = platform_ != nullptr ? platform_->outputPorts() : 0;
+    // while the ports are closed the engine has no devices: "n: " (suite closed)
+    const int ports = platform_ != nullptr && portsOpen_ ? platform_->outputPorts() : 0;
     const std::string device = ports <= 0 ? std::string() : platform_->outputName(port % ports);
     return std::to_string(port + 1) + ": " + device;
 }

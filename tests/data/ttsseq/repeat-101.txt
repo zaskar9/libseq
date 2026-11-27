@@ -1,4 +1,5 @@
 ok   clone: midi: 21 messages in the same order
+ok   closed: midi: 46 messages in the same order
 ok   copypaste: midi: 30 messages in the same order
 ok   countins: midi: 5762 messages in the same order
 ok   deferred: midi: 327 messages, times within 0.0 ms
@@ -66,4 +67,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-68 of 68 suites agree
+69 of 69 suites agree

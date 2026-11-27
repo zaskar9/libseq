@@ -482,6 +482,14 @@ The other three script questions of the log were asked the same day.
 - **A key held twice while recording** (O2, suite `repkey`). It cannot happen: a note-on for a
   held key ends the held note. libseq had kept both notes and let each note-off end the later
   one, which gave the first note the wrong length.
+- **The port functions while closed** (O4, suite `closed`). Three functions answer differently
+  with the ports closed: the port names are empty, a bank is not sent (result 0) and not
+  received (result -4, at once). Everything else runs and is silent.
+
+The first version of the `closed` suite had the recording's count-in end after 290 ms with
+result 0. That was the suite, not the engine: a timed change of the callback's result, set for the
+call before, was still armed and cancelled the count-in. A surprising result is first a question
+about the script.
 
 ## In this folder
 
