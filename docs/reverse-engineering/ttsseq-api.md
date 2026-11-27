@@ -1,7 +1,7 @@
 # TTSSEQ API: what is known
 
-Black-box catalogue of the Twelve Tone sequencer engine, versions 1.01, 2.10 and 3.00. Every
-statement comes from one of five sources, named in brackets:
+Catalogue of the Twelve Tone sequencer engine, versions 1.01, 2.10 and 3.00. Every statement
+comes from one of these sources, named in brackets:
 
 - [exp] the DLL's export table;
 - [sweep] Wine's tracer measuring how many argument words a function removes from the stack when
@@ -9,7 +9,11 @@ statement comes from one of five sources, named in brackets:
 - [trace] what the demo, Cakewalk Apprentice 1.04 or Cakewalk Professional 2.00 pass and get back (`traces/`);
 - [probe] calls made with `ttsprobe` and their results;
 - [relay] Wine's relay trace of the calls the engine itself makes into Windows (MMSYSTEM, KERNEL)
-  while the probe calls it.
+  while the probe calls it;
+- [watch] the DLL watched while a probe script runs: its data before and after a call, the data
+  a call reads and writes, the code it executes (`code-reading.md`, level 2);
+- [code] the DLL's code read for a logged question (`code-reading.md`, level 3). Nothing carries
+  these two marks yet.
 
 `api-catalogue.md` lists every export with its ordinal and size per version. Sizes are in 16-bit
 words; a far pointer or a 32-bit value is two words, written high word first (as the tracer

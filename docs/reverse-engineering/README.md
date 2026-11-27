@@ -20,13 +20,19 @@ Three versions were studied:
 
 ## Ground rules
 
-- **Observation only.** The engine was examined by looking at its files, by running the Cakewalk
+- **Observation first.** The engine was examined by looking at its files, by running the Cakewalk
   programs, and by calling the DLLs through their exported functions and watching what they do.
-  Nothing was disassembled or decompiled. This is what German copyright law (§ 69d (3) UrhG, from
-  Art. 5 (3) of the EU Software Directive) allows the lawful user of a program: to observe, study
-  and test how it works while loading, running and storing it. The stricter route of § 69e UrhG
-  (decompilation for interoperability) was considered, documented as not needed
-  (`alternatives.md`), and not taken.
+  This is what German copyright law (§ 69d (3) UrhG, from Art. 5 (3) of the EU Software
+  Directive) allows the lawful user of a program: to observe, study and test how it works while
+  loading, running and storing it. Through step 20 this was the only method: nothing was
+  disassembled or decompiled, and the stricter route of § 69e UrhG (decompilation for
+  interoperability) was considered and documented as not needed (`alternatives.md`).
+- **Code only for a written question.** Since 2026-11-27 the DLL may also be watched from
+  outside while it runs (its data before and after a call, which code runs), and its code may be
+  read for specific questions that observation cannot settle, under the rules of
+  `code-reading.md`: the question is written down first, only the functions it names are read,
+  what is read becomes a description and never code in this repository, and every finding gets
+  an oracle suite. That file logs each such question and what answered it (step 21).
 - **No changes to Cakewalk's files.** The programs and DLLs ran as shipped. Where the environment
   needed adjusting, it was the environment: one byte of Wine's own ALSA driver (the manufacturer
   ID its MIDI ports report), a fake ALSA sequencer library that Wine loads instead of the real
@@ -409,12 +415,39 @@ later; four scripts found no rule that is more than a guess. And the list above 
 scripts happened to ask: it does not show that the open state has no other effect. Step 21 is
 about that.
 
+### 21. Watching and reading (2026-11-27)
+
+Step 20 showed that a library which passes every suite can still be incomplete, and in a way no
+suite would have shown: a suite answers the question it asks. Two kinds of question stay out of
+reach. One is completeness: which states does the engine have, and which functions look at
+them? The other is the negative: an argument for which no effect was found may still have one.
+
+The developer decided to keep observation as the method and to add two tools for these
+questions, in a fixed order (`code-reading.md`):
+
+1. Probe scripts, as before.
+2. Watching the DLL run: the same scripts, with the environment recording the DLL's data before
+   and after each call, the data a call reads and writes, and which parts of the code the suites
+   execute. This is still observation of the running program. Code that no suite runs marks
+   behaviour that no suite has tested.
+3. Reading the code of the functions a written question names, where the first two levels leave
+   it open.
+
+Five rules bound the third level: a written question first; only the functions it needs; a
+description comes out, never code; every finding gets an oracle suite, and the DLL's recorded
+behaviour stays the proof; and the weakness is stated, that the same assistant reads and writes.
+The file also holds the question log. It starts with four questions for more scripts, nine for
+watching or reading, and the state survey: for every exported function, which of the engine's
+states it tests and which it changes. The suites are then extended until that table is covered.
+At the time of this step nothing has been read and the tools for level 2 do not exist yet.
+
 ## In this folder
 
 | File | Content |
 |---|---|
 | `installation-media.md` | Step 1: the files on the installation disk, the API by group, the `.WRK` format |
 | `alternatives.md` | Step 2: the questions left after step 1 and how running the program answered them |
+| `code-reading.md` | Step 21: the protocol for watching the DLL run and for reading its code, and the log of the questions asked that way |
 | `ttsseq-api.md` | Everything known about the engine's interface and behaviour, with the source of each statement |
 | `api-catalogue.md` | Every export of the three versions with its ordinal and argument size |
 | `signatures.md` | Call layouts and result types, as the oracle scripts use them |

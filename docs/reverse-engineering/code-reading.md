@@ -1,0 +1,146 @@
+# Watching and reading TTSSEQ.DLL: protocol and question log
+
+Agreed on 2026-11-27. Until then the rule was observation only, and nothing was disassembled or
+decompiled (`README.md`, steps 1 to 20). This document says what is allowed since, and it logs
+every question for which the DLL was watched from inside or its code was read. "The developer"
+below is whoever is responsible for the work at hand: the maintainer, or a contributor who
+follows this protocol.
+
+## Principle
+
+libseq reproduces `TTSSEQ.DLL` from observation: its installation disks, the programs that use
+it, and calls into the DLL from scripts. That stays the method.
+
+Observation has a limit. It answers the questions we think of asking, and it cannot show that
+nothing is left. A first release 1.1.0 passed every suite and still missed behaviours of 1.01,
+because no suite had put the engine into the states that show them (`README.md`, step 20).
+
+So from 2026-11-27 there are two more ways to ask. The DLL may be watched from outside while it
+runs, which is still observation. And its code may be read, under the rules below, for specific
+questions that observation cannot settle. The code is not read as a whole.
+
+## Three levels
+
+A question goes to the lowest level that can answer it.
+
+1. **Probe scripts.** Calls into the DLL from a script, with what it returns and the MIDI it
+   sends recorded as an oracle suite. This is how libseq has been built so far.
+2. **Watching the DLL run.** The same scripts, with the environment recording what the DLL does
+   inside, without turning its code into a listing:
+   - **State snapshots**: the DLL's data before and after a call, compared. They show which state
+     a function changes.
+   - **Access records**: which of the DLL's data a call reads and writes. They show which state a
+     function tests.
+   - **Coverage**: which parts of the DLL's code the suites execute, as addresses, not as
+     instructions. Code that never runs marks behaviour that no suite has tested yet.
+   A record of the executed instructions as text would be a listing of the code. That belongs to
+   level 3.
+3. **Reading the code.** A disassembler or decompiler on the functions a question names. Only
+   for what levels 1 and 2 leave open, for example a part of a function that never runs and whose
+   trigger cannot be guessed.
+
+Levels 1 and 2 are observation of the running program. Level 3 is decompilation, and the rules
+below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, what level 3 finds
+`[code]`.
+
+## Rules
+
+1. **A written question first.** Before any code is read, the question is entered in the log
+   below, with the reason why levels 1 and 2 cannot answer it.
+2. **Only the functions the question needs.** The log entry names the exported functions that
+   may be read. Internal functions they call are read as far as the question requires, and the
+   entry is updated to say which.
+3. **Code produces a description, not an implementation.** What is read becomes a description
+   of behaviour in plain language, in `ttsseq-api.md`, marked `[code]` like the existing marks
+   `[probe]` and `[trace]`. No disassembly, no decompiled code and no transcribed code enters the
+   repository or the project notes. Working listings stay on the machine that made them and are
+   deleted when the question is closed.
+4. **Every finding gets an oracle suite.** The code says what to test. The DLL's behaviour, as
+   recorded by a suite, stays the proof. libseq is written from the description and the suite. A
+   finding that no suite can show (for example, that an argument is never read) is recorded as
+   `[code]` only, and says so.
+5. **The weakness is stated.** A strict clean room has one party read the code and another write
+   the new program. Here the same assistant does both. Rules 3 and 4 stand in for the separation.
+   The repository's documentation says this openly.
+
+## Procedure for one question
+
+1. Log entry: number, question, why observation is not enough, functions to read.
+2. The developer approves the entry (entries can be approved in groups).
+3. Level 2 first, where it applies. Then reading, with a disassembler for 16-bit NE files, and
+   Ghidra where its decompiler helps.
+4. The description goes into `ttsseq-api.md` with `[code]`.
+5. A suite is written and recorded on the DLL. If the DLL disagrees with the reading, the DLL
+   wins and the reading is corrected.
+6. libseq is changed, one commit per finding, with its suite.
+7. The log entry is closed with the date, what was found, and the suite's name.
+
+## Legal note
+
+This is information, not legal advice. The EU software directive (2009/24/EC) lets a lawful user
+observe, study and test how a program functions while running it (Article 5(3)); levels 1 and 2
+rely on that. Its Article 6, which
+Germany implements in its copyright law as well, allows decompilation without the rightholder's
+permission when it is indispensable for the interoperability of an independently created
+program. The conditions: the person holds a lawful copy; the information is not readily
+available otherwise; the acts are confined to the parts needed; and the information is not used
+for other purposes, not passed on beyond what interoperability needs, and not used to make a
+program substantially similar in its expression. The rules above
+follow that structure. Whether the conditions are met in a given case is for the developer to
+judge, if needed with advice.
+
+## Question log for 1.01
+
+Status: `proposed` until the developer approves; then `open`, `closed`. A closed entry names the
+level that answered it, what was found and the suite that shows it.
+
+### Level 1 first (no watching or reading needed yet)
+
+These were listed as open, but a probe script can probably settle them. They come before any
+reading.
+
+| No. | Question | How |
+|---|---|---|
+| O1 | Do the enumerations (`SeqEnumStreams`, `SeqEnumSysxBanks`, `SeqEnumTempos`, `SeqEnumMeters`) use their callback's result, for example to stop early? | Callbacks that return 0 and 1 |
+| O2 | When the same key is held twice while recording, which note does a note-off end? | A recording with overlapping notes of one key |
+| O3 | Sysex events of a playback go out from `SeqIdle`, not from the timer. Does one that waits survive a stop, a new start, a `SeqClose`? In which order do several go out? | Found on 2026-11-13; needs a full suite |
+| O4 | Which functions send, or refuse, while the ports are closed, as far as scripts can try them one by one? | A suite that calls each sending function after `SeqClose`. `openclose` covers `SeqTxMidiMsg` and the playback |
+
+### For levels 2 and 3
+
+Each entry starts at level 2. The column "Functions" bounds what may be read if level 3 is needed.
+
+| No. | Question | Why observation is not enough | Functions | Status |
+|---|---|---|---|---|
+| C1 | What does the engine keep as its open state, and which functions test it? | We found the count and the closed ports by accident. A script can test functions one by one, but cannot show that the list is complete. Level 1 on 2026-11-27 (suite `openclose`) found the count, the ports, the timer and the 100 bpm after an opening, and left one thing without a rule: until the ports have opened for the first time, each `SeqOpen` gives the handles of existing sequences out again (their streams too), while the playing sequence, the thru settings and the notes stay; later openings do not | `SeqOpen`, `SeqClose`; then the functions that read the same variables | open |
+| C2 | What does `SeqIdle` do, in full? | We know two duties (the end of playback, sysex events), each found by accident. Deferred work only shows when a script happens to trigger it | `SeqIdle` | open |
+| C3 | Are the arguments with no effect found really unused? `SeqCreateStream` (last two words), `SeqTempoCopy` (the double word), `SeqMeterCopy` (the word before the flag), `SeqHMSF2Frame` (last word), `SeqSortMarkers` (the double word), `SeqMergeStreams` (the third word), `SeqRecordCleanup` (the third word), `SeqSeek` (the second word), and the zeros of `SeqOpen`, `SeqCreateSeq`, `SeqSendSysxBank`, `SeqReceiveSysxBank`, `SeqLoadMidiFile`, `SeqSaveMidiFile`, `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile` | "No effect found" is all a script can say. An argument may matter only in a state we did not try | The 16 functions named, only as far as each argument is used | open |
+| C4 | Which functions return a value, and of which width? Where is a result only what a register happened to hold? | A script reads AX and DX after every call and cannot tell a result from a leftover. Three leftovers are known (`SeqGetTempo`, `SeqMeterIxByTick`, `SeqStepRecParams`) | The return paths of all exported functions | open |
+| C5 | What reads sequence parameter 3 ("Now jumped"), and what uses the standby sequence (`SeqSetStandbySeq`)? | Both are stored and read back; no effect on anything a script can see was found | `SeqSetStandbySeq`; the readers of both variables | open |
+| C6 | What tells MIDI thru mode 1 (manual) from mode 2 (auto)? | Both echo everything in every probe | The input path, where it reads parameter 7 | open |
+| C7 | What is the word that comes with code 3 in the load and save callbacks? | Its values in the probes show no pattern | `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile`, at the VARS chunk | open |
+| C8 | What does the engine do with a handle it does not hold: does any function check? | Scripts see crashes and garbage, which says nothing about the cases that happen to work | The handle lookup that the functions share | open |
+| C9 | Is the limit of MIDI Time Code after the offset exactly 4096 quarter notes, and where does it come from? | Scripts found a limit near that value; the exact rule needs many long runs | The time code path, at that comparison | open |
+
+### The state survey (S1)
+
+One question asked of every exported function: **which of the engine's states does it test,
+and which does it change?** The result is a table, one row per function, that says in which
+states each function must be tested. The suites are then extended until every row is covered.
+
+The survey starts at level 2: state snapshots and access records for every call the suites make,
+and coverage of the DLL's code by all suites together. Code is read (level 3) only where a part
+of a function never runs and no script can be found that makes it run, and then only the tests
+and assignments on that path, not the algorithms.
+
+This addresses the real problem, the behaviours we did not know to ask about. It is one
+question, but it touches all 158 functions, so it is wider than any other entry. C1 and C2 are
+parts of it. C4 also touches every function, but only where it returns.
+
+Status: open (approved 2026-11-27).
+
+## Later versions
+
+2.10 and 3.00 get their own lists when their turn comes. Known candidates: what `SeqWire`'s flag
+does; the 100 bpm after a wake; `SyncAllowRateTweak`; parameters 30 and 31 of 3.00;
+`SeqSetRecordBufferParams`.

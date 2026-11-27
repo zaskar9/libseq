@@ -3,8 +3,9 @@
 Written on 2026-10-20, when the open questions of step 1 had to be answered: either by
 decompiling parts of the program, which the law allows only when the information needed for
 interoperability cannot be obtained otherwise, or by observing the running program. This log
-records which route was tried for each question and what it gave. Its conclusion still holds:
-observation was enough, and nothing was decompiled.
+records which route was tried for each question and what it gave. Its conclusion held for the
+file formats and for the first twenty steps: observation was enough, and nothing was decompiled.
+What changed on 2026-11-27, and why, is in `code-reading.md`.
 
 Environment: Wine 9.0 (32-bit, Ubuntu 24.04 x86-64), Xvfb at 1024 × 768, xdotool for input.
 

@@ -26,10 +26,13 @@ the engine changed from one version to the next. Fixes after a release raise the
 
 ## How the engine is known
 
-Only by observation: the files on the installation disks, the programs running under Wine and in
-an emulator, and calls into the original DLLs through their exported interface. Nothing was
-disassembled or decompiled. The method, the tools and every observation they produced are part of
-this repository, so each statement about the engine can be traced to the observation behind it.
+By observation: the files on the installation disks, the programs running under Wine and in an
+emulator, and calls into the original DLLs through their exported interface. For specific
+questions that observation cannot settle, the DLL may be watched from inside while it runs, and
+its code may be read under a written protocol that logs every such question
+(`docs/reverse-engineering/code-reading.md`); no code of the DLL enters this repository. The
+method, the tools and every observation they produced are part of this repository, so each
+statement about the engine can be traced to what is behind it.
 
 ## Repository
 
