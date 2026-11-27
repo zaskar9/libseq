@@ -112,9 +112,18 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
   patch, volume and pan, and a recording with its count-in run as usual and send nothing; the
   recording takes nothing, since the input is closed too. What was set while closed is not sent
   when the ports open.
-- Not settled: what the calls do before the ports have opened for the first time. A sequence
-  created then answers its calls, but the `SeqOpen` calls up to the first opening give its
-  handle out again (question C1 in `code-reading.md`).
+- Before the first `SeqOpen` the engine answers calls, but it is not set up. The first
+  `SeqOpen` call ever clears the table of sequences, whatever the count: sequences created before
+  it are gone (their handles are given out again), with nothing freed. The thru settings, the
+  number of the playing sequence and the notes on stay [probe, suite `preopen`; watch: a byte of
+  the data segment that is 1 after loading and 0 after the first `SeqOpen`, and the places of
+  the sequences cleared in that call]. Later `SeqOpen` calls leave the sequences alone.
+- With the timer running before the ports have ever opened (a load or `SeqSetPlayingSeq` starts
+  it), sequences also vanish at a timer run [watch: their places are cleared between two calls,
+  while only time passes]. This does not happen once the ports have been open. libseq does not
+  reproduce it.
+- The engine has 8 places for sequences, one after the other in its data segment [watch]. With
+  all 8 taken, `SeqCreateSeq` and the loads crash the engine [probe]. libseq returns 0.
 
 ## Sequences and parameters
 

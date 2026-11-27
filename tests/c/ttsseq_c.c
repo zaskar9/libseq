@@ -81,6 +81,15 @@ int main(void) {
     check(sent == 1 && last[0] == 0x90 && last[1] == 60 && last[2] == 100, "the note on goes out");
     check(SeqTxMidiMsg(0, 0, 0xe0, 0, 0x40) == 0, "no pitch wheel");
 
+    /* the engine has 8 places for sequences; where TTSSEQ.DLL crashes, libseq returns 0 */
+    {
+        int i;
+        for (i = 2; i <= 8; ++i) {
+            check(SeqCreateSeq(0, 0) == i, "SeqCreateSeq up to 8");
+        }
+        check(SeqCreateSeq(0, 0) == 0, "no ninth sequence");
+    }
+
     check(SeqClose() == 1, "SeqClose");
     LibSeqUnload();
     LibSeqSetPlatform(NULL);

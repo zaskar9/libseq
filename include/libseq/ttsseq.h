@@ -84,7 +84,8 @@ typedef uint16_t (*SEQFILEPROC)(uint16_t code, uint16_t word, uint32_t value);
 
 /** 2: 0x0101. */
 uint16_t SeqGetVersion(void);
-/** 3: counts the call. When the count becomes 1 the ports open: the engine reads the options
+/** 3: counts the call. The first call ever clears the table of sequences: create sequences after
+ *  it. When the count becomes 1 the ports open: the engine reads the options
  *  (TTSSEQ.INI), starts its timer and sends Local Control Off on every channel of every port
  *  (SendLocalOff). The programs pass 0, 0. Returns 1. */
 uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
@@ -96,7 +97,9 @@ uint16_t SeqClose(void);
  *  playback runs, it also sends the sysex events and calls the string events whose time has come:
  *  the timer leaves them to this call, in a ring of 64. Call it often. */
 uint16_t SeqIdle(void);
-/** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. */
+/** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. The engine has
+ *  8 places for sequences; with all taken TTSSEQ.DLL crashes, here and in the loads, and libseq
+ *  returns 0. */
 HSEQ SeqCreateSeq(uint16_t reserved1, uint16_t reserved2);
 /** 7: 1, also for a handle that holds no sequence. */
 uint16_t SeqDestroySeq(HSEQ seq);

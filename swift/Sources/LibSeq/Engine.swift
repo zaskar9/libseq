@@ -49,7 +49,8 @@ public final class SeqEngine {
 
     // MARK: lifecycle, timer, input
 
-    /// Counts the call. The first one opens the ports: the engine reads the options, starts its
+    /// Counts the call. The first one clears the engine's sequences (create them after it) and
+    /// opens the ports: the engine reads the options, starts its
     /// timer and sends Local Control Off on every channel of every port.
     public func open() { cxx.open() }
     /// Destroys every sequence and counts down. The call that matches the first `open()` stops the

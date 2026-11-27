@@ -609,16 +609,19 @@ StreamHandle Engine::mergeStreams(const SeqHandle seq, const StreamHandle a, con
 }
 
 SeqHandle Engine::freeHandle() const {
-    for (SeqHandle h = 1; h < 256; ++h) {
+    for (SeqHandle h = 1; h <= kMaxSequences; ++h) {
         if (!sequences_.contains(h)) {
             return h;
         }
     }
-    throw Error("no free sequence handle");
+    return 0;
 }
 
 SeqHandle Engine::createSequence() {
     const SeqHandle h = freeHandle();
+    if (h == 0) {
+        return 0; // all 8 places taken: 1.01 crashes here
+    }
     sequences_.emplace(h, std::make_unique<Sequence>(h, &shared_));
     player_->created();
     if (current_ == 0) {
@@ -802,6 +805,16 @@ bool Engine::expired() const noexcept {
 }
 
 void Engine::open() {
+    if (!initialized_) {
+        // The first SeqOpen call clears the table of sequences, whatever the count: what was
+        // created before is gone, unfreed (no event procedure hears of it). The number of the
+        // playing sequence, the thru settings and the notes on stay (suite preopen).
+        initialized_ = true;
+        for (const auto& entry : sequences_) {
+            player_->forget(*entry.second);
+        }
+        sequences_.clear();
+    }
     // the count also comes back from below 0, one call at a time (suite openclose)
     if (++openCount_ != 1) {
         return;

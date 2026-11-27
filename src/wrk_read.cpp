@@ -370,6 +370,10 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
     }
     io_ = OpenFile{std::move(data), kHeader, true};
     const SeqHandle h = createSequence();
+    if (h == 0) {
+        io_ = OpenFile{};
+        return 0; // no place left for a sequence (1.01 crashes)
+    }
     Sequence& s = *sequence(h);
     Loader loader(s);
     for (const auto& [id, k] : kinds_) {

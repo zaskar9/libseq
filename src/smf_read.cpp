@@ -247,6 +247,9 @@ SeqHandle Engine::loadMidiFile(const std::filesystem::path& path) {
         return 0;
     }
     const SeqHandle h = createSequence();
+    if (h == 0) {
+        return 0; // no place left for a sequence (1.01 crashes)
+    }
     Sequence& s = *sequence(h);
     s.ppq = division;
     Loader loader(s, midiScratch_);

@@ -1,0 +1,27 @@
+load TTSSEQ.DLL -> ok
+== before the first SeqOpen
+SEQGETVERSION() -> 0101
+SEQEXPIRED() -> 0001
+SEQIDLE() -> 0000
+SEQTXMIDIMSG(0000,0000,0090,003c,0040) -> 0001
+SEQCREATESEQ(0000,0000) -> 0001
+SEQCREATESEQ(0000,0000) -> 0002
+SEQCREATESTREAM(0002,0000,0000) -> 0200
+SEQSETSEQPARAM(0001,0009,d:00000005) -> 0001
+SEQGETSEQPARAM(0001,0009) -> 00000005
+SEQSETSEQPARAM(0002,0000,d:00000001) -> 0000
+== a SeqClose first: the count is -1, and the sequences go as at every SeqClose
+SEQCLOSE() -> 0001
+SEQCREATESEQ(0000,0000) -> 0001
+SEQSETSEQPARAM(0001,0009,d:00000006) -> 0001
+== the first SeqOpen call (the count becomes 0, nothing opens): the sequence is gone
+SEQOPEN(0000,0000) -> 0001
+SEQCREATESEQ(0000,0000) -> 0001
+SEQGETSEQPARAM(0001,0009) -> ffffffff
+SEQCREATESEQ(0000,0000) -> 0002
+== the second (the ports open): the sequences stay
+SEQOPEN(0000,0000) -> 0001
+SEQCREATESEQ(0000,0000) -> 0003
+== the thru channel is the 6 set before, and the note sent before is on
+SEQTXMIDIMSG(0000,0000,0090,003c,0041) -> 0001
+SEQCLOSE() -> 0001

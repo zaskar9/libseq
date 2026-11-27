@@ -49,6 +49,7 @@ ok   play_ENG_TMPO: midi: 65 messages, times within 0.0 ms
 ok   play_FURELISE: midi: 143 messages, times within 0.0 ms
 ok   ports: midi: 75 messages, times within 0.0 ms
 ok   ports2: midi: 133 messages, times within 0.0 ms
+ok   preopen: midi: 22 messages in the same order
 ok   punch: midi: 353 messages in the same order
 ok   ranges: midi: 49 messages in the same order
 ok   record: midi: 81 messages in the same order
@@ -67,4 +68,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-69 of 69 suites agree
+70 of 70 suites agree

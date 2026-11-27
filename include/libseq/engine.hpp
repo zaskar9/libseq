@@ -323,6 +323,9 @@ inline constexpr std::uint16_t kWaiting = 5;
 class Engine {
 public:
     static constexpr std::uint16_t kVersion = 0x0101;
+    /// 1.01's table of sequences has 8 places. With all taken, SeqCreateSeq and the loads crash
+    /// the DLL; libseq returns 0.
+    static constexpr SeqHandle kMaxSequences = 8;
 
     Engine();
     ~Engine();
@@ -331,7 +334,7 @@ public:
     Engine(Engine&&) = delete;
     Engine& operator=(Engine&&) = delete;
 
-    /// A new, empty sequence with the lowest free handle.
+    /// A new, empty sequence with the lowest free handle; 0 when all kMaxSequences places are taken.
     SeqHandle createSequence();
     bool destroySequence(SeqHandle handle);
     [[nodiscard]] Sequence* sequence(SeqHandle handle) const noexcept;
@@ -356,7 +359,8 @@ public:
     /// The system the engine sends its MIDI to and takes its time from; null for none.
     void setPlatform(Platform* platform) noexcept { platform_ = platform; }
     [[nodiscard]] Platform* platform() const noexcept { return platform_; }
-    /// SeqOpen: counts the call. When the count becomes 1 the ports open: the engine reads the
+    /// SeqOpen: counts the call. The first call ever also clears the table of sequences (what was
+    /// created before it is gone). When the count becomes 1 the ports open: the engine reads the
     /// platform's options (TTSSEQ.INI), starts its timer unless it runs already, and sends Local
     /// Control Off on all 16 channels of every output port (`SendLocalOff`). Any other call only
     /// counts; the sequences, the notes on and the thru settings stay as they are.
@@ -658,8 +662,9 @@ private:
     /// The bank a sysex receive fills (0 for none) and the bytes it took so far.
     StreamHandle sysxReceive_ = 0;
     std::uint32_t sysxReceived_ = 0;
-    bool sysxFailed_ = false; // a message came in with fewer than 2 receive buffers
-    bool portsOpen_ = false;  // SeqOpen's count is 1 or more
+    bool sysxFailed_ = false;  // a message came in with fewer than 2 receive buffers
+    bool initialized_ = false; // a SeqOpen call came
+    bool portsOpen_ = false;   // SeqOpen's count is 1 or more
     bool timerRunning_ = false;
     StepRecording step_;
     std::uint32_t recCount_ = 0;
