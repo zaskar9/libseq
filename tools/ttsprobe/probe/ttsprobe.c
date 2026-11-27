@@ -2,8 +2,9 @@
  *
  *   ttsprobe SCRIPT OUTPUT
  *
- * It observes a DLL through its interface only: it loads the DLL, looks functions up by their
+ * It observes a DLL through its interface: it loads the DLL, looks functions up by their
  * exported name, calls them with the argument words the script gives, and writes what comes back.
+ * Only the commands watch, snap, diff and peek go further: they read the DLL's data segment.
  *
  * Script lines (one command each; '#' starts a comment):
  *   load NAME                 LoadLibrary(NAME); "load" again switches to another DLL
@@ -50,6 +51,14 @@
  *   cbmask HEX [merge]        callback words whose bit is set print as "----" (values that differ
  *                             from run to run, such as free memory); with "merge", repeated calls
  *                             that differ only in those words are counted as one
+ *   watch on|off              watch the DLL's own data segment: it is copied before every call and
+ *                             compared after it, and the bytes the call changed are printed as
+ *                             "data OFFSET: old -> new". This looks inside the DLL while it runs
+ *                             (level 2 of docs/reverse-engineering/code-reading.md); its output is
+ *                             not part of the oracle suites
+ *   snap / diff               copy the data segment now / print what changed since the copy (for
+ *                             changes outside a call: a sleep, the timer)
+ *   peek OFFSET LEN           hex dump of LEN bytes of the data segment at OFFSET (hex)
  *   cbyield 0|1               whether the callbacks yield (PeekMessage) before returning (default 0);
  *                             needed when the engine waits in a loop that calls the callback
  * Argument cbN (N = 0..8) is a far pointer to a callback taking N words (Pascal: it removes them);
@@ -83,6 +92,50 @@ static FILE* g_out;
 static int g_oracle = 0;
 static DWORD g_var[10];
 static WORD g_dxs = 0;
+
+/* ---- "watch": the DLL's automatic data segment, copied and compared. A DLL's instance handle is
+ * the handle of that segment, so GlobalLock gives its address and GlobalSize its size. ---- */
+static int g_watch = 0;
+static BYTE huge* g_snap = NULL;
+static DWORD g_snaplen = 0;
+
+static BYTE huge* dllData(void) {
+    return g_dll ? (BYTE huge*)GlobalLock((HGLOBAL)g_dll) : NULL;
+}
+
+static void snapData(void) {
+    BYTE huge* d = dllData();
+    DWORD i;
+    if (!d) return;
+    if (!g_snap) {
+        g_snaplen = GlobalSize((HGLOBAL)g_dll);
+        g_snap = (BYTE huge*)GlobalLock(GlobalAlloc(GMEM_FIXED, g_snaplen));
+    }
+    for (i = 0; i < g_snaplen; ++i) g_snap[i] = d[i];
+}
+
+/* the changed bytes in runs; a run goes on over up to 3 unchanged bytes, and prints 16 bytes a line */
+static void diffData(const char* indent) {
+    BYTE huge* d = dllData();
+    DWORD i = 0;
+    if (!d || !g_snap) return;
+    while (i < g_snaplen) {
+        DWORD end, last, k, at;
+        if (d[i] == g_snap[i]) { ++i; continue; }
+        last = i;
+        for (end = i + 1; end < g_snaplen && end - last <= 3; ++end)
+            if (d[end] != g_snap[end]) last = end;
+        for (at = i; at <= last; at += 16) {
+            DWORD stop = at + 16 <= last + 1 ? at + 16 : last + 1;
+            fprintf(g_out, "%sdata %04lx:", indent, at);
+            for (k = at; k < stop; ++k) fprintf(g_out, " %02x", g_snap[k]);
+            fprintf(g_out, " ->");
+            for (k = at; k < stop; ++k) fprintf(g_out, " %02x", d[k]);
+            fprintf(g_out, "\n");
+        }
+        i = last + 1;
+    }
+}
 
 /* ---- callbacks: cbN takes N words (Pascal); each call is stored and printed by flushcb() ---- */
 #define MAXCB 256
@@ -444,6 +497,23 @@ static void run(char* line) {
     } else if (strcmp(cmd, "cbret") == 0) {
         /* cbret HEX: what the callbacks return from now on (default 1) */
         g_cbret = strtoul(nexttok(&p), NULL, 16);
+    } else if (strcmp(cmd, "watch") == 0) {
+        g_watch = strcmp(nexttok(&p), "on") == 0;
+        if (g_watch) {
+            snapData();
+            fprintf(g_out, "watch: data segment of %lu bytes\n", g_snaplen);
+        }
+    } else if (strcmp(cmd, "snap") == 0) {
+        snapData();
+    } else if (strcmp(cmd, "diff") == 0) {
+        diffData("");
+    } else if (strcmp(cmd, "peek") == 0) {
+        DWORD at = strtoul(nexttok(&p), NULL, 16), len = strtoul(nexttok(&p), NULL, 0), k;
+        BYTE huge* d = dllData();
+        if (d && !g_snaplen) g_snaplen = GlobalSize((HGLOBAL)g_dll);
+        fprintf(g_out, "peek %04lx:", at);
+        for (k = at; d && k < at + len && k < g_snaplen; ++k) fprintf(g_out, " %02x", d[k]);
+        fprintf(g_out, "\n");
     } else if (strcmp(cmd, "time") == 0) {
         if (!g_oracle) fprintf(g_out, "time %lu\n", nowms());
     } else if (strcmp(cmd, "load") == 0) {
@@ -563,6 +633,7 @@ static void run(char* line) {
             return;
         }
         if (g_ndo && !g_dodepth) fprintf(g_out, ") ...\n");   /* callbacks with commands print in between */
+        if (g_watch && !g_dodepth) snapData();
         g_r = callfar(fn, n, (WORD far*)w);
         if (g_ndo && !g_dodepth) fprintf(g_out, "%s(...", name);
         if (type == 'w') fprintf(g_out, ") -> %04x\n", LOWORD(g_r));
@@ -581,6 +652,7 @@ static void run(char* line) {
                 if (!found) fprintf(g_out, ") -> ptr\n");
             }
         } else fprintf(g_out, ") -> %04x:%04x\n", HIWORD(g_r), LOWORD(g_r));
+        if (g_watch && !g_dodepth) diffData("  ");
         flushcb();
     } else {
         fprintf(g_out, "? %s\n", cmd);

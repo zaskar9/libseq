@@ -132,6 +132,21 @@ K+1: an event procedure's event, which the engine passes by address. `win` makes
 for functions that report to one (`SeqStepRecSetup`): the argument `hwnd` passes it, its messages
 print like callbacks, and `cbdo msg 0464 ...` answers them; `set` and `add` change a variable.
 
+### Watching the data segment
+
+The probe can also look inside the DLL while it runs (level 2 of
+`docs/reverse-engineering/code-reading.md`). `watch on` copies the DLL's own data segment before
+every call and compares it afterwards; the bytes the call changed print as `data OFFSET: old ->
+new` under the call. `snap` and `diff` do the same by hand, around a wait for example, and `peek
+OFFSET LEN` prints bytes of the segment. A DLL's instance handle is the handle of its data
+segment, so the probe needs nothing but `GlobalLock` and `GlobalSize` for this.
+
+`WATCH=1 oracles/mkoracles.sh VER [SUITE...]` runs suites with `watch on` and writes to
+`$TTSPROBE_WORK/watch/VER`, never to the oracle sets. `watch/survey.py $TTSPROBE_WORK/watch/VER`
+turns those outputs into the table of what each function changes
+(`docs/reverse-engineering/state/`). Suites that need the watchdog (`#! irq`) shift in time under
+watch, since the copying takes real time.
+
 `FAKESEQ_OUTPUTS=2` gives the fake a second output port, "MIDI Out 2"; the log then names the
 port of every message (`short@2 ...`). A suite asks for it with `#! outputs 2`, and with
 `#! ini FILE` for its own `TTSSEQ.INI` (from `tests/data/ttsseq/input`, put back afterwards).

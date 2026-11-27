@@ -17,13 +17,18 @@
 # the probe waits, so every run gives the same output to the millisecond. VTIME=0 runs them on the
 # host's clock through the fake MIDI port instead (fakeseq), as before.
 # OUTDIR=name writes to $TTSSEQ_DATA/name instead.
+# WATCH=1 runs the suites with the probe's "watch on" (the DLL's data segment compared around every
+# call; level 2 of docs/reverse-engineering/code-reading.md) and writes to $TTSPROBE_WORK/watch/VER,
+# never to the oracle sets: the output then has "data" lines that only the DLL can produce.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../env.sh"
 # the probe's window (step recording posts to it) needs an X display, such as Xvfb :99
 xdpyinfo > /dev/null 2>&1 || { echo "mkoracles.sh: no X display (DISPLAY=$DISPLAY); start Xvfb" >&2; exit 1; }
 ver=$1; shift
 V=$PROBE_C/V$ver; ORC=$PROBE_C/ORC
-out=$TTSSEQ_DATA/${OUTDIR:-$ver}; raw=$TTSPROBE_WORK/oracles/${OUTDIR:-$ver}; mkdir -p "$out" "$raw" "$ORC"
+out=$TTSSEQ_DATA/${OUTDIR:-$ver}; raw=$TTSPROBE_WORK/oracles/${OUTDIR:-$ver}
+[ "${WATCH:-0}" = 1 ] && { out=$TTSPROBE_WORK/watch/$ver; raw=$out/raw; }
+mkdir -p "$out" "$raw" "$ORC"
 cp "$SONGS"/*/*.WRK "$ORC"/
 suites=("$@"); [ ${#suites[@]} -eq 0 ] && suites=($(cd "$here/suites" && ls *.tpl | sed 's/\.tpl$//'))
 for s in "${suites[@]}"; do
@@ -37,6 +42,7 @@ for s in "${suites[@]}"; do
   [ -n "$ini" ] && { cp "$V/TTSSEQ.INI" "$raw/TTSSEQ.INI.saved"; cp "$INPUTS/$ini" "$V/TTSSEQ.INI"; }
   rm -rf "$ORC/OUT"; mkdir -p "$ORC/OUT"
   python3 "$here/render.py" $ver "$tpl" > "$out/$s.txt"
+  [ "${WATCH:-0}" = 1 ] && sed -i '/^load /a watch on' "$out/$s.txt"
   cp "$out/$s.txt" "$V/orc.txt"; rm -f "$V/orc.out"
   : > "$raw/$s.fake"
   if [ "${VTIME:-1}" = 1 ]; then
