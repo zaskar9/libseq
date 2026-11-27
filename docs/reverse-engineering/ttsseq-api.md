@@ -193,7 +193,7 @@ of the engine, 2.10 included.
 | `SeqGetStreamName(stream, buffer, size)` | 4 | Cakewalk Apprentice 1.04 passes size 0x81 [trace] |
 | `SeqGetStreamParam(stream, param)` | 2 | see the table below [probe] |
 | `SeqSetStreamParam(stream, param, value32)` | 4 | [trace] |
-| `SeqGetStreamAllParams(stream, buffer)` | 3 | returns 0x16 [trace] |
+| `SeqGetStreamAllParams(stream, buffer)` | 3 | returns 0x16 [trace]. The buffer's first word is the caller's size: with 22 or more the record is filled, with fewer only that word is set, to 22 (1.01, suite `allparams`; found by the state matrix, whose buffer was zero) |
 | `SeqCloneStream(seq, stream, flags)` | 3 | returns the new stream [trace] |
 | `SeqDestroyStream(stream)` | 1 | Track > Kill [trace] |
 | `SeqEnumStreams(seq, callback, value32)` | 5 | calls the program's `StreamsProc` [trace] |

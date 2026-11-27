@@ -1,0 +1,33 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_ORDR.WRK",0000,null,0000,0000) -> 0001
+SEQSETSTREAMPARAM(0100,0005,d:00000007) -> 0001
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 ee ee ee ee ee ee ee ee ee ee ee ee ee ee
+  ee ee ee ee ee ee ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 ee ee ee ee ee ee ee ee ee ee ee ee ee ee
+  ee ee ee ee ee ee ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 ee ee ee ee ee ee ee ee ee ee ee ee ee ee
+  ee ee ee ee ee ee ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 00 00 00 00 00 00 00 00 00 00 07 64 28 ee
+  00 00 00 00 01 00 ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 00 00 00 00 00 00 00 00 00 00 07 64 28 ee
+  00 00 00 00 01 00 ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 00 00 00 00 00 00 00 00 00 00 07 64 28 ee
+  00 00 00 00 01 00 ee ee ee ee
+SEQGETSTREAMALLPARAMS(0100,@0) -> 0016
+dump 0+0:
+  16 00 00 00 00 00 00 00 00 00 00 00 07 64 28 ee
+  00 00 00 00 01 00 ee ee ee ee
+SEQCLOSE() -> 0001

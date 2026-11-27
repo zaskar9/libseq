@@ -32,7 +32,7 @@ established.
 | `SeqGet/SetStreamParam(stream, param[, d value])` | d / w | |
 | `SeqGetStreamName(stream, p buffer, size)` | w | returns 1 |
 | `SeqSetStreamName(stream, p name)` | w | |
-| `SeqGetStreamAllParams(stream, p buffer)` | d | 0x16 bytes |
+| `SeqGetStreamAllParams(stream, p buffer)` | d | 0x16 bytes, when the buffer's first word is 0x16 or more |
 | `SeqSeek(stream, 0, d index)` | d | |
 | `SeqTell(stream)` | d | |
 | `SeqEos(stream)` | w | |

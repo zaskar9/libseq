@@ -177,7 +177,8 @@ uint32_t SeqTemporalSort(HSTREAM stream);
 uint16_t SeqSetStreamParam(HSTREAM stream, uint16_t param, int32_t value);
 /** 41. */
 int32_t SeqGetStreamParam(HSTREAM stream, uint16_t param);
-/** 42: writes the 22 bytes of the parameters; returns 22. */
+/** 42: the buffer's first word says how many bytes the caller has. With 22 or more the 22 bytes
+ *  of the parameters are written; with fewer only that word is set, to 22. Returns 22. */
 uint32_t SeqGetStreamAllParams(HSTREAM stream, uint8_t* buffer);
 /** 43. */
 uint16_t SeqSetStreamName(HSTREAM stream, const char* name);

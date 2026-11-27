@@ -424,8 +424,15 @@ uint32_t SeqGetStreamAllParams(const HSTREAM stream, uint8_t* buffer) {
     if (s == nullptr || buffer == nullptr) {
         return 0;
     }
+    // the record's first word is the caller's size: too small, and only the size comes back
+    constexpr unsigned kSize = 22;
+    if ((buffer[0] | (static_cast<unsigned>(buffer[1]) << 8U)) < kSize) {
+        buffer[0] = kSize;
+        buffer[1] = 0;
+        return kSize;
+    }
     s->allParams(buffer);
-    return 22;
+    return kSize;
 }
 
 uint16_t SeqSetStreamName(const HSTREAM stream, const char* name) {
