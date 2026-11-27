@@ -1379,6 +1379,12 @@ answer it alike; 3.00 too, but its `SeqGetMeterAtIx` returns the last entry inst
   removal (end included) or slide, the same placement after the first entry. When the removal
   takes the first entry, the next one becomes the first and moves to measure 1 when the map is
   recomputed, ahead of a pasted entry at measure 1.
+- **The enumerations and their callbacks** (1.01, suite `enumcb`): none of the four uses what
+  its callback returns (0, 1 and 0xFFFF give the same calls). Each step reads the sequence as it
+  is then. `SeqEnumStreams` and `SeqEnumSysxBanks` go by stream or bank number: one that the
+  callback destroys is left out, one that it creates under a higher number is visited, up to the
+  256th. `SeqEnumTempos` and `SeqEnumMeters` go by index: an entry the callback deletes is left
+  out, and entries it inserts further on are reported.
 - **The enumerations** `SeqEnumTempos` and `SeqEnumMeters` always start at the first entry. They
   report as many entries as lie from the entry in effect at `from` to the one in effect at
   `thru` (for meters: the last entry at or before the measure, counted from 1, unsigned). So

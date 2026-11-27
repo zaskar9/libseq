@@ -471,6 +471,15 @@ narrow or wrong:
 The suites `deferred` and `sysxport` record all of it. What a script cannot show is whether the
 ring is all that `SeqIdle` handles; that is question C2 of the log.
 
+### 23. Three more questions for scripts (2026-11-27)
+
+The other three script questions of the log were asked the same day.
+
+- **Enumerations** (O1, suite `enumcb`). The four enumerations do not use what their callback
+  returns. Trying that led to a callback that changes what is being enumerated: the DLL reads the
+  sequence anew at each step, by stream or bank number or by map index, so a stream the callback
+  destroys is left out and one it creates is visited. libseq had walked a copy.
+
 ## In this folder
 
 | File | Content |

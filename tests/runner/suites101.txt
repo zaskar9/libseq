@@ -2,6 +2,7 @@ lifecycle
 openclose
 deferred
 sysxport
+enumcb
 seqparams
 streamparams
 streams

@@ -2,6 +2,7 @@ ok   clone: midi: 21 messages in the same order
 ok   copypaste: midi: 30 messages in the same order
 ok   countins: midi: 5762 messages in the same order
 ok   deferred: midi: 327 messages, times within 0.0 ms
+ok   enumcb: midi: 16 messages in the same order
 ok   eventedit: midi: 19 messages in the same order
 ok   eventkinds: midi: 50 messages, times within 0.0 ms; files: 4 identical
 ok   events: midi: 23 messages in the same order
@@ -64,4 +65,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-66 of 66 suites agree
+67 of 67 suites agree

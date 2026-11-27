@@ -510,13 +510,14 @@ void Probe::call(const std::vector<std::string>& t, const std::string& cmd) {
         out_ << ") -> not implemented\n";
         return;
     }
-    const bool dots = !cbdo_.empty() && depth_ == 0; // callbacks with commands print in between
-    if (dots) {
+    // callbacks with commands print in between; the probe asks again after the call, so a call
+    // whose callback cleared the commands (cbdo -) prints without its name
+    if (!cbdo_.empty() && depth_ == 0) {
         out_ << ") ...\n";
     }
     Args a(std::move(w));
     r_ = it->second(a, *this);
-    if (dots) {
+    if (!cbdo_.empty() && depth_ == 0) {
         out_ << name << "(...";
     }
     if (type == 'w') {

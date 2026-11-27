@@ -201,8 +201,17 @@ uint32_t SeqEnumStreams(const HSEQ seq, const SEQENUMPROC proc, const uint32_t v
         return 0;
     }
     if (proc != nullptr) {
-        for (const Stream* st : s->streams()) {
-            proc(seq, st->handle(), value);
+        // by stream number, each step with the streams as they are then: the callback may destroy
+        // and create streams (suite enumcb)
+        for (unsigned id = 0; id < 256; ++id) {
+            const Sequence* now = sequence(seq);
+            const libseq::StreamHandle handle = libseq::makeStreamHandle(seq, static_cast<std::uint8_t>(id));
+            if (now == nullptr) {
+                break;
+            }
+            if (now->stream(handle) != nullptr) {
+                proc(seq, handle, value);
+            }
         }
         proc(0, 0, value);
     }
@@ -538,9 +547,13 @@ uint32_t SeqEnumTempos(const HSEQ seq, const uint32_t from, const uint32_t thru,
     }
     if (proc != nullptr) {
         // each entry's elapsed time (microseconds times the ppq, 32 bits of it), then (0, 0)
-        const std::size_t n = s->tempoMap.enumCount(from, thru);
-        for (std::size_t i = 0; i < n; ++i) {
-            proc(static_cast<std::uint32_t>(s->tempoMap.entries()[i].elapsed), value);
+        // each step reads the map as it is then: the callback may change it (suite enumcb)
+        for (std::size_t i = 0;; ++i) {
+            const Sequence* now = sequence(seq);
+            if (now == nullptr || i >= now->tempoMap.enumCount(from, thru)) {
+                break;
+            }
+            proc(static_cast<std::uint32_t>(now->tempoMap.entries()[i].elapsed), value);
         }
         proc(0, 0);
     }
@@ -775,9 +788,12 @@ uint32_t SeqEnumMeters(const HSEQ seq, const uint16_t from, const uint16_t thru,
         return 0;
     }
     if (proc != nullptr) {
-        const std::size_t n = s->meterMap.enumCount(from, thru);
-        for (std::size_t i = 0; i < n; ++i) {
-            const libseq::MeterEntry& m = s->meterMap.entries()[i];
+        for (std::size_t i = 0;; ++i) {
+            const Sequence* now = sequence(seq);
+            if (now == nullptr || i >= now->meterMap.enumCount(from, thru)) {
+                break;
+            }
+            const libseq::MeterEntry m = now->meterMap.entries()[i];
             proc(keyWord(m), m.meter(), value);
         }
         proc(0, 0, 0);
@@ -1006,8 +1022,14 @@ uint32_t SeqEnumSysxBanks(const HSEQ seq, const SEQENUMPROC proc, const uint32_t
         return 0;
     }
     if (proc != nullptr) {
-        for (const auto& entry : s->sysxBanks) {
-            proc(s->handle(), libseq::makeStreamHandle(s->handle(), entry.first), value);
+        for (unsigned id = 0; id < 256; ++id) {
+            const Sequence* now = sequence(seq);
+            if (now == nullptr) {
+                break;
+            }
+            if (now->sysxBanks.contains(static_cast<std::uint8_t>(id))) {
+                proc(seq, libseq::makeStreamHandle(seq, static_cast<std::uint8_t>(id)), value);
+            }
         }
         proc(0, 0, value);
     }

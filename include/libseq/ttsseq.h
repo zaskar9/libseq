@@ -48,13 +48,15 @@ typedef struct SEQEVENT {
 } SEQEVENT;
 
 /** SeqEnumStreams, SeqEnumSysxBanks: per stream or bank (seq, handle, value), then (0, 0, value).
- *  libseq does not use the result. */
+ *  The result is not used. The callback may destroy and create streams or banks: each step takes
+ *  them as they are then, by number. */
 typedef uint16_t (*SEQENUMPROC)(HSEQ seq, uint16_t handle, uint32_t value);
 /** SeqEnumTempos: per entry its elapsed time (microseconds times the ppq, 32 bits of it) and the
- *  value, then (0, 0). libseq does not use the result. */
+ *  value, then (0, 0). The result is not used; each step reads the map as it is then. */
 typedef uint16_t (*SEQENUMTEMPOPROC)(uint32_t elapsed, uint32_t value);
 /** SeqEnumMeters: per entry its key (the signed byte, not sign-extended: 0x00FD for 3 flats), its
- *  meter and the value, then (0, 0, 0). libseq does not use the result. */
+ *  meter and the value, then (0, 0, 0). The result is not used; each step reads the map as it is
+ *  then. */
 typedef uint16_t (*SEQENUMMETERPROC)(uint16_t key, uint16_t meter, uint32_t value);
 /** An event procedure (SeqRegisterEventKind): (message, event, length). Messages: 1 the event
  *  plays (a copy, length 0), 3 it is freed (length 0), 4 load its data from the .WRK file (length

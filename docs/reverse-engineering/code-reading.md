@@ -101,7 +101,7 @@ reading.
 
 | No. | Question | How |
 |---|---|---|
-| O1 | Do the enumerations (`SeqEnumStreams`, `SeqEnumSysxBanks`, `SeqEnumTempos`, `SeqEnumMeters`) use their callback's result, for example to stop early? | Callbacks that return 0 and 1 |
+| O1 | Do the enumerations (`SeqEnumStreams`, `SeqEnumSysxBanks`, `SeqEnumTempos`, `SeqEnumMeters`) use their callback's result, for example to stop early? | Closed 2026-11-27 at level 1: no. The result is not used, and each step reads the sequence as it is then (suite `enumcb`) |
 | O2 | When the same key is held twice while recording, which note does a note-off end? | A recording with overlapping notes of one key |
 | O3 | Sysex events of a playback go out from `SeqIdle`, not from the timer. Does one that waits survive a stop, a new start, a `SeqClose`? In which order do several go out? | Closed 2026-11-27 at level 1: a ring of 64 event copies for sysex and string events, emptied by `SeqIdle` while a playback runs, kept through everything else (`ttsseq-api.md`, What waits for SeqIdle; suites `deferred`, `sysxport`) |
 | O4 | Which functions send, or refuse, while the ports are closed, as far as scripts can try them one by one? | A suite that calls each sending function after `SeqClose`. `openclose` covers `SeqTxMidiMsg` and the playback |
