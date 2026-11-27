@@ -1,0 +1,23 @@
+# MIDI input for the repkey suite: a key held twice or three times; times in ms from SeqOpen
+# (recording starts at 800). The velocities tell the notes apart.
+# A: two note-ons, two note-offs
+1000 90 3c 10
+1100 90 3c 20
+1200 80 3c 40
+1400 80 3c 40
+# B: three and three
+1600 90 3e 10
+1700 90 3e 20
+1800 90 3e 30
+1900 80 3e 40
+2100 80 3e 40
+2300 80 3e 40
+# C: the same key on two channels
+2500 90 40 10
+2600 91 40 20
+2700 81 40 40
+2900 80 40 40
+# D: two note-ons, one note-off; the other is held when the take stops
+3100 90 41 10
+3200 90 41 20
+3300 80 41 40

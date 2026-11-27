@@ -479,6 +479,9 @@ The other three script questions of the log were asked the same day.
   returns. Trying that led to a callback that changes what is being enumerated: the DLL reads the
   sequence anew at each step, by stream or bank number or by map index, so a stream the callback
   destroys is left out and one it creates is visited. libseq had walked a copy.
+- **A key held twice while recording** (O2, suite `repkey`). It cannot happen: a note-on for a
+  held key ends the held note. libseq had kept both notes and let each note-off end the later
+  one, which gave the first note the wrong length.
 
 ## In this folder
 

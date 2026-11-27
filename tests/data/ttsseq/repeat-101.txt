@@ -51,6 +51,7 @@ ok   ports2: midi: 133 messages, times within 0.0 ms
 ok   punch: midi: 353 messages in the same order
 ok   ranges: midi: 49 messages in the same order
 ok   record: midi: 81 messages in the same order
+ok   repkey: midi: 78 messages in the same order
 ok   seqparams: midi: 23 messages in the same order
 ok   sorting: midi: 49 messages in the same order
 ok   steprec: midi: 50 messages in the same order
@@ -65,4 +66,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-67 of 67 suites agree
+68 of 68 suites agree

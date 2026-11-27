@@ -98,8 +98,9 @@ void Engine::record(const std::span<const std::uint8_t> message) {
     const Tick now = player_->recordTick();
     std::vector<Event>& events = st->events();
     const std::uint8_t d2 = message.size() > 2 ? message[2] : 0;
-    if (kind == 0x80U || (kind == 0x90U && d2 == 0)) {
-        // the last note started of that key and channel ends
+    // The note of that key and channel that is held ends, at a note-off and also at a new note-on:
+    // a key is never held twice, and a second note-off ends nothing (suite repkey).
+    const auto endHeld = [&] {
         const auto it = std::find_if(take_.open.rbegin(), take_.open.rend(), [&](const std::size_t i) {
             return events[i].status == (0x90U | (message[0] & 0x0fU)) && events[i].data1 == message[1];
         });
@@ -107,7 +108,13 @@ void Engine::record(const std::span<const std::uint8_t> message) {
             events[*it].duration = static_cast<std::uint16_t>(now - events[*it].time);
             take_.open.erase(std::next(it).base());
         }
+    };
+    if (kind == 0x80U || (kind == 0x90U && d2 == 0)) {
+        endHeld();
         return;
+    }
+    if (kind == 0x90U) {
+        endHeld();
     }
     Event e;
     e.time = now;

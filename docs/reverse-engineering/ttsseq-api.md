@@ -1215,6 +1215,10 @@ The take, the same in all three versions for the same input (one count-in measur
   beginning); a note whose note-off also came during the count-in gets duration 0.
 - After the count-in, times are the arrival time in ticks; a note's duration is note-off minus
   note-on; Note On with velocity 0 ends a note like Note Off. A drum note held 10 ms got duration 2.
+- A key is never held twice in a take. A note-on for a key that is held on that channel ends the
+  held note there, and the next note-off ends the new one; a second note-off ends nothing. The
+  same key on another channel is another note. MIDI thru need not be on for this (1.01, suite
+  `repkey`).
 - A note still held when recording stops ends at the take's last event: it keeps duration 0 when
   it is the last event, and ten notes played without note-offs all end where the last one starts.
   The engine sends their note-offs then, with the stop output (they are in the table of notes
@@ -1474,8 +1478,7 @@ function the oracle suites call, found by trying layouts through the probe. Note
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
 - MIDI thru: what tells mode 1 (manual) from mode 2 (auto); both echo everything in the probes.
-- Recording: which note a note-off ends when the same key is held twice (libseq: the last one
-  started, as in MIDI files); what the third word of `SeqRecordCleanup` does.
+- Recording: what the third word of `SeqRecordCleanup` does.
 - The word that comes with code 3 in the file callbacks; how 3.00 reads string events without a
   load callback.
 - Wine 9.0's ALSA driver passes Song Position Pointer and other system common messages to ALSA

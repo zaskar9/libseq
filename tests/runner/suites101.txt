@@ -3,6 +3,7 @@ openclose
 deferred
 sysxport
 enumcb
+repkey
 seqparams
 streamparams
 streams
