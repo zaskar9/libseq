@@ -76,3 +76,4 @@ syncplay
 runtempo
 clockreg
 playingseq
+playtempo

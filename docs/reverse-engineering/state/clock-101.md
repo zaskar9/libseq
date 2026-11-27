@@ -5,7 +5,7 @@ What the engine keeps for its clock, and where. All of it was watched, not read:
 time (level 2 of `../code-reading.md`). No code was read. The meanings come from what the bytes
 did when a script changed one thing, and each was then checked from outside: libseq does what
 the meaning says and gives the DLL's MIDI output to the millisecond (suites `syncout`,
-`syncplay`, `runtempo`, `clockreg`).
+`syncplay`, `runtempo`, `clockreg`, `playtempo`).
 
 Offsets are hexadecimal, values little-endian.
 
@@ -44,6 +44,13 @@ tick. The counter then starts again at the sequence's ppq / 24, or at less when 
 sooner: with a tempo change 3 ticks ahead it starts at 3, and Now is the tick of that change
 when it comes. The counter uses the sequence's ppq (4 at 96 ppq) where the MIDI Clock counter
 uses the clock's.
+
+## The tempo map during a playback
+
+The byte that holds the playback's place in the tempo map was not looked for. That it is an
+index, and when it moves, shows in the running tempo (02AE) alone: read every 10 ms while a
+script inserted and deleted tempo entries behind and ahead of a playback's position
+(`../ttsseq-api.md`, Timing, Playback; suite `playtempo`).
 
 ## Not in this table
 

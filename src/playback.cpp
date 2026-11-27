@@ -235,30 +235,40 @@ std::int64_t Player::perMs() const {
 }
 
 std::int64_t Player::tickSize() const {
-    // a tick: the microseconds of a quarter note at the tempo there, rounded as the tempo map
+    // a tick: the microseconds of a quarter note at the running tempo, rounded as the tempo map
     // does (so 70 bpm runs a little slow).
-    // While stopped the clock runs at the running tempo, which is the engine's, not a sequence's:
-    // 100 bpm after SeqOpen and SeqClose, the tempo of SeqSetTempo and SeqClearTempoMap on the
-    // playing sequence, the tempo a playback stopped at. A playback takes its tempo from the map,
-    // except where the running tempo was set during it: that lasts until the map's next tempo
-    // change (suites openclose, syncout, runtempo).
-    const Sequence* s = followed();
-    if (s == nullptr || !playing_ || (held_ && clock_.value() < heldTo_)) {
-        return TempoMap::usPerQuarter(runningTempo_) * 64;
-    }
-    const Tick at = static_cast<Tick>(std::max<std::int64_t>(clock_.value() + base_, 0));
-    return TempoMap::usPerQuarter(s->tempoMap.tempoAt(at)) * 64;
+    // The running tempo is the engine's, not a sequence's: 100 bpm after SeqOpen and SeqClose; the
+    // tempo at the start position after a start; the tempo of each tempo change a playback comes
+    // to; the tempo of SeqSetTempo and SeqClearTempoMap on the playing sequence, at once and
+    // whatever the tick. The clock runs at it stopped or playing (suites openclose, syncout,
+    // runtempo).
+    return TempoMap::usPerQuarter(runningTempo_) * 64;
 }
 
 void Player::setRunningTempo(const std::uint16_t tempo) {
     runningTempo_ = tempo;
-    held_ = playing_ && seq_ != nullptr;
-    if (held_) {
-        const TempoMap& m = seq_->tempoMap;
-        const std::size_t i = m.indexAt(static_cast<Tick>(std::max<std::int64_t>(clock_.value() + base_, 0))) + 1;
-        heldTo_ = i < m.size() ? static_cast<std::int64_t>(m.entries()[i].tick) - base_
-                               : std::numeric_limits<std::int64_t>::max();
+}
+
+void Player::tempoSeek(const Tick tick) {
+    const TempoMap& m = seq_->tempoMap;
+    tempoIx_ = m.indexAt(tick);
+    runningTempo_ = m.entries()[tempoIx_].tempo;
+    tempoKnown_ = tempoIx_ + 1 < m.size() ? m.entries()[tempoIx_ + 1].tick : kNever;
+}
+
+void Player::tempoStep(const Tick now) {
+    // The playback keeps the index of the tempo in force. At each step (something played, or a
+    // MIDI clock of nothing) it goes on through the entries up to the step's tick and takes the
+    // tempo of the last; then it notes the tick of the entry after, so as to step there. It does
+    // not look the position up in the map: an entry inserted behind counts from the next step,
+    // one deleted behind shifts the index on (the DLL's tempo register, watched run by run with
+    // the map edited during playbacks; suite playtempo).
+    const TempoMap& m = seq_->tempoMap;
+    while (tempoIx_ + 1 < m.size() && m.entries()[tempoIx_ + 1].tick <= now) {
+        ++tempoIx_;
+        runningTempo_ = m.entries()[tempoIx_].tempo;
     }
+    tempoKnown_ = tempoIx_ + 1 < m.size() ? m.entries()[tempoIx_ + 1].tick : kNever;
 }
 
 bool Player::syncOut() const {
@@ -697,8 +707,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         syncDown_ = 1;
         arm_ = true;
     }
-    held_ = false;
-    runningTempo_ = seq_->tempoMap.tempoAt(tick);
+    tempoSeek(tick);
     playing_ = true; // the timer plays the events from the start on
     if (!recording && !loop_ && next_ == items_.size()) {
         // nothing at or after the start (an empty sequence, a start past the end): the playback
@@ -729,8 +738,7 @@ void Player::go(const Tick from) {
     clock_.from(lastRunMs_);
     pOffset_ = 0;
     ended_ = false;
-    held_ = false;
-    runningTempo_ = seq_->tempoMap.tempoAt(from);
+    tempoSeek(from);
     playing_ = true;
 }
 
@@ -852,6 +860,14 @@ void Player::schedule() {
         if (position() < 0) {
             break;
         }
+        if (tempoKnown_ <= e && tempoKnown_ <= content && tempoKnown_ < limit()) {
+            // a tempo change the last step knew of: a step of its own, at its tick
+            clicks(tempoKnown_);
+            played = true;
+            last = tempoKnown_;
+            tempoStep(tempoKnown_);
+            continue;
+        }
         if (loop_ && content >= loopThru_) {
             // the auto-shuttle: at its stop, on at its rewind time without a stop
             if (e < loopThru_) {
@@ -865,6 +881,7 @@ void Player::schedule() {
             clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
             seq_->setParam(qp::kNowJumped, 1);
             seq_->now = loopFrom_;
+            tempoSeek(loopFrom_);
             next_ = static_cast<std::size_t>(std::lower_bound(items_.begin(), items_.end(), loopFrom_,
                                                               [](const Item& it, Tick t) { return it.tick < t; }) -
                                              items_.begin());
@@ -919,8 +936,10 @@ void Player::schedule() {
     // or a stop takes note: Now goes on in whole MIDI clocks; state matrix, "ended")
     if (played) {
         seq_->now = last;
+        tempoStep(last);
     } else if (position() >= 0 && at() >= seq_->now + clk) {
         seq_->now += (at() - seq_->now) / clk * clk;
+        tempoStep(seq_->now);
     }
     if (drive_ == Drive::Code && codeLast_ >= 0) {
         // on from the last quarter frame of the run, with its fraction of a tick
@@ -1005,11 +1024,16 @@ void Player::tick() {
 }
 
 void Player::pastEnd() {
-    // past the end, until SeqIdle sees it, Now moves on in whole MIDI clocks (state matrix,
-    // "ended")
+    // past the end, until SeqIdle sees it, the playback steps on with nothing to play: Now moves
+    // in whole MIDI clocks, and the tempo map is followed as before (state matrix, "ended")
     const auto clk = static_cast<std::int64_t>(std::max<Tick>(seq_->ppq / 24U, 1));
+    if (tempoKnown_ != kNever && position() >= static_cast<std::int64_t>(tempoKnown_)) {
+        seq_->now = tempoKnown_;
+        tempoStep(seq_->now);
+    }
     if (position() >= static_cast<std::int64_t>(seq_->now) + clk) {
         seq_->now += static_cast<Tick>((position() - static_cast<std::int64_t>(seq_->now)) / clk * clk);
+        tempoStep(seq_->now);
     }
 }
 
@@ -1050,10 +1074,6 @@ std::uint16_t Player::idle() {
     if (!playing_ || !ended_) {
         return 0;
     }
-    // the running tempo stays where the playback was, as at a stop
-    if (!held_ || clock_.value() >= heldTo_) {
-        runningTempo_ = seq_->tempoMap.tempoAt(static_cast<Tick>(std::max<std::int64_t>(position(), 0)));
-    }
     playing_ = false;
     ended_ = false;
     if (!stopSent_) {
@@ -1075,6 +1095,7 @@ void Player::jump(const Tick tick) {
         items_.begin());
     clickTick_ = beatAtOrAfter(seq_->meterMap, tick, seq_->ppq).first;
     seq_->now = tick;
+    tempoSeek(tick);
     schedule();
 }
 
@@ -1082,10 +1103,7 @@ bool Player::stop() {
     if (!playing_) {
         return false;
     }
-    // the running tempo stays where the playback was
-    if (!held_ || clock_.value() >= heldTo_) {
-        runningTempo_ = seq_->tempoMap.tempoAt(static_cast<Tick>(std::max<std::int64_t>(position(), 0)));
-    }
+    // (the running tempo stays where the playback was)
     playing_ = false;
     ended_ = false;
     stopOutput(seq_->param(qp::kZeroControllers) != 0);

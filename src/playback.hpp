@@ -66,8 +66,8 @@ public:
     /// SeqOpen: the timer starts; the clock starts at 0 at the first SeqOpen only.
     void opened(std::uint32_t now);
     /// The running tempo is set (SeqSetTempo and SeqClearTempoMap on the playing sequence, the
-    /// opening and closing of the ports): the stopped clock runs at it, and a playback that runs
-    /// follows it until it comes to its map's next tempo change.
+    /// opening and closing of the ports): the clock runs at it, stopped or playing, and a playback
+    /// until it comes to its map's next tempo change.
     void setRunningTempo(std::uint16_t tempo);
     static constexpr std::uint16_t kDefaultTempo = 10000;
     /// The clock's tempo ratio (64 is 1.0) and ppq. The engine has one of each, as it has one
@@ -143,8 +143,10 @@ private:
     [[nodiscard]] const Sequence* followed() const;
     [[nodiscard]] std::int64_t perMs() const;
     [[nodiscard]] std::int64_t tickSize() const;
-    void tick();    // what one tick of the clock brings
-    void pastEnd(); // a step of a playback that has nothing left to play
+    void tick();               // what one tick of the clock brings
+    void pastEnd();            // a step of a playback that has nothing left to play
+    void tempoSeek(Tick tick); // the tempo in force at a tick, looked up (a start)
+    void tempoStep(Tick now);  // on through the tempo map to a step's tick
     /// The clock counts on from one tick before `at`.
     void tickBefore(std::uint32_t at);
     /// MIDI sync output is on: parameter 6 of the playing sequence.
@@ -231,14 +233,12 @@ private:
     bool codeStop_ = false;   // MIDI Time Code jumped: the playback ends after this run
     bool ranSince_ = false;   // a timer run came since the start
     bool everOpened_ = false; // SeqOpen came once (the clock carries over a close and open)
-    /// The running tempo was set during a playback (SeqSetTempo, an opening of the ports): the
-    /// clock runs at it up to this clock tick, the map's next tempo change (suites openclose,
-    /// runtempo).
-    bool held_ = false;
-    std::int64_t heldTo_ = 0;
+    /// The tempo map entry in force in the playback, by index, and the tick of the entry after it
+    /// as the last step saw it (tempoStep).
+    std::size_t tempoIx_ = 0;
+    Tick tempoKnown_ = std::numeric_limits<Tick>::max();
     bool arm_ = false; // a playback has started: its first run begins with a tick in place
-    /// The running tempo, bpm times 100: the clock's while stopped, and a playback's where it was
-    /// set during it.
+    /// The running tempo, bpm times 100: the clock's, stopped or playing.
     std::uint16_t runningTempo_ = kDefaultTempo;
     std::uint16_t ratio_ = kDefaultRatio;
     std::uint16_t clockPpq_ = kDefaultPpq;

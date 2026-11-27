@@ -35,9 +35,6 @@ play 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays a
 record 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
 ended 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
 ended 057 SEQINSERTRANGE # open: as SeqInsEvt
-play 078 SEQSWAPTEMPOMAPS # open: the DLL goes on at the tempo it had; a playback does not look the swapped map up
-record 078 SEQSWAPTEMPOMAPS # open: the DLL goes on at the tempo it had; a playback does not look the swapped map up
-closedplay 078 SEQSWAPTEMPOMAPS # open: the DLL goes on at the tempo it had; a playback does not look the swapped map up
 play 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 record 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 closedplay 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)

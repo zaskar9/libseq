@@ -726,10 +726,9 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
     `SeqSetPlayingSeq`, a load, a stop or the end of a playback. One case looks like an
     exception: a sequence made in the place of the playing sequence's handle, by `SeqCreateSeq`
     or a load, sets it to 100 bpm, the first tempo of every new sequence (Transport; suite
-    `playingseq`). So the stopped clock runs at
-    the tempo the last playback came to, and after an opening at 100 bpm whatever the song's
-    tempo is. The count-ins and the 100 bpm after an opening during a playback (Open and
-    closed) are this register.
+    `playingseq`). So the stopped clock runs at the tempo the last playback came to, and after
+    an opening at 100 bpm whatever the song's tempo is. The count-ins and the 100 bpm after an
+    opening during a playback (Open and closed) are this register.
   - The ratio is the one selected last, in whatever sequence: `SeqSelectTempoRatio`, on the
     playing sequence or another, and a Cakewalk load, which selects the ratio of its file. It is
     1.0 when the ports open and when they close. `SeqSetTempoRatio` changes a sequence's ratio
@@ -821,9 +820,32 @@ that a sysex event goes out a little after its time. libseq keeps the ring as it
 
 - At each run every event at a tick up to E goes out (event grids of 1, 7, 23 and 30 ticks,
   starts at every millisecond, 100 and 120 bpm). The start call itself sends no events.
-- `SeqGetNow`: the tick of the last event played; while nothing plays it moves on in whole MIDI
-  clocks, Now + clk × floor((E - Now) / clk), also past the end until `SeqIdle` reports the end
-  (a one-event song played 26 ms gives Now 5).
+- A playback goes in steps. A step comes where something plays (an event, a note's end, a tempo
+  change the playback knew of), and else one MIDI clock of the sequence after the last step.
+  `SeqGetNow` is the tick of the last step: the tick of the last thing played; while nothing
+  plays it moves on in whole MIDI clocks, Now + clk × floor((E - Now) / clk), also past the end
+  until `SeqIdle` reports the end (a one-event song played 26 ms gives Now 5). A tempo change at
+  tick 483 makes Now 483, and it goes on in 5s from there [watch: the step counter starts again
+  at 5, or at less when something comes sooner; suite `playtempo`].
+- The playback follows the tempo map by an index, and does not look its position up in the map
+  [watch: the tempo register read every 10 ms while the map was edited during playbacks; suite
+  `playtempo`]. It keeps the index of the entry in force. At each step it goes on through the
+  entries up to the step's tick and takes the tempo of the last one it passes; then it notes
+  the tick of the entry after, to make a step there. So for a map that is edited while it
+  plays:
+  - A tempo inserted behind the position counts from the next step (inserted at 490 with the
+    position at 505: 240 bpm from Now 510).
+  - A tempo inserted ahead, but before the next step, counts from that step and not from its
+    own tick (inserted at 508: from 510).
+  - A tempo inserted far behind moves the entries up by one. The index then points at the entry
+    before the one in force, and the next step takes the one in force again: nothing shows.
+  - Deleting the entry in force moves the entries down by one. The tempo stays, the index now
+    points at the next entry, and that entry's tempo is never taken: with 60 bpm from 480
+    deleted at 505, the playback stays at 60 past the 240 bpm at 960 and takes 90.5 at 1500.
+  - `SeqSetTempo` and `SeqClearTempoMap` set the running tempo at once (The clock) and leave
+    the index: the tempo lasts until the index moves on.
+  - Past the end, until `SeqIdle` reports it, the steps and the index go on (state matrix,
+    "ended").
 - The auto-shuttle wraps at its stop: E goes back by the loop's length and one tick more, keeping
   the rest, and the events after the rewind time play in the same run (E3_SHTL).
 - `SeqClose` sends nothing itself. The All Sound Off and sustain off on every channel seen before

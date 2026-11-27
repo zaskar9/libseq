@@ -635,6 +635,40 @@ it. And it goes on reading the memory of a destroyed playing sequence: the MIDI 
 coming until something else is made there. The suite clears parameter 6 before it destroys a
 sequence, so that this does not show (suite `playingseq`).
 
+### 28. A playback does not look up the tempo (2026-11-27)
+
+One line of the running-tempo suite did not fit. A tempo inserted behind the position during a
+playback took effect in libseq at once, and in the DLL 50 ms later. libseq looked the tempo up
+in the map for every tick, so it saw the new entry at the next tick. What does the DLL do?
+
+The tempo register answered it, with scripts of one kind: start a playback of a song with
+three tempo changes, edit the map while it runs, and read the register and `SeqGetNow` every
+10 ms.
+
+- A tempo inserted behind the position counted from the moment `SeqGetNow` moved next.
+- A tempo inserted far behind, before all the others, changed nothing.
+- Two inserted far behind changed nothing either.
+- Deleting the entry in force changed nothing at once. But the playback then ran through the
+  next tempo change as if it were not there, and took the one after it.
+
+No lookup does that. An index does: the playback keeps the number of the entry in force, and at
+each step it walks on from there through the entries up to its position. An insert or a delete
+before the index shifts what the number points at. The walk hides most inserts, since it comes
+back to the right entry; after a delete it is one entry too far for the rest of the playback.
+
+The steps came out of the same runs. `SeqGetNow` had always moved "to the last thing played, or
+else in whole MIDI clocks", and that is what a step is: the third down-counter of chapter 26
+counts the ticks to the next one. It starts again at one MIDI clock, or at less when the
+playback knows of something sooner. A tempo change is such a thing, which is why a tempo at
+tick 483 takes effect at 483 and not at 485, and why `SeqGetNow` reads 483 then.
+
+libseq now does the same: an index, moved at the steps. The suite `playtempo` reads Now every
+10 ms through thirteen such playbacks. With this, the three exceptions of `SeqSwapTempoMaps` in
+the state matrix agree too; 38 are left. The remaining ones that edit a playing sequence
+(`SeqInsEvt`, `SeqSetPPQ`, `SeqSetNow`, `SeqRewind`, `SeqInsMeter`) probably have the same
+cause in the streams: libseq makes a list of all events at the start, and the DLL reads its
+streams as it goes.
+
 ## In this folder
 
 | File | Content |
