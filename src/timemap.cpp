@@ -55,6 +55,7 @@ std::size_t TempoMap::indexAt(const Tick tick) const noexcept {
 }
 
 void TempoMap::refresh(const std::size_t i) {
+    grown_ = grown_ || entries_.size() > kRoom;
     if (i > 0) {
         const TempoEntry& p = entries_[i - 1];
         entries_[i].elapsed = static_cast<std::int64_t>(entries_[i].tick - p.tick) * usPerQuarter(p.tempo);
@@ -92,6 +93,7 @@ void TempoMap::remove(const Tick tick) {
 }
 
 std::size_t TempoMap::recalc() {
+    grown_ = grown_ || entries_.size() > kRoom;
     entries_.front().tick = 0;
     entries_.front().elapsed = 0;
     refresh(0);
@@ -133,25 +135,32 @@ bool TempoMap::copyFrom(const TempoMap& src, const Tick from, const Tick thru) {
     return found;
 }
 
-void TempoMap::insertAfterFirst(const Tick tick, const std::uint16_t tempo) {
+bool TempoMap::insertAfterFirst(const Tick tick, const std::uint16_t tempo, const std::size_t limit) {
     TempoEntry n;
     n.tick = tick;
     n.tempo = tempo;
     for (std::size_t i = 1; i < entries_.size(); ++i) {
         if (entries_[i].tick == tick) {
             entries_[i].tempo = tempo;
-            return;
+            return true;
         }
         if (entries_[i].tick > tick) {
+            if (entries_.size() >= limit) {
+                return false;
+            }
             entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(i), n);
-            return;
+            return true;
         }
     }
+    if (entries_.size() >= limit) {
+        return false;
+    }
     entries_.push_back(n);
+    return true;
 }
 
-void TempoMap::paste(const TempoMap& clip, const Tick at, const Tick length, const std::uint16_t reps,
-                     const bool slide) {
+bool TempoMap::paste(const TempoMap& clip, const Tick at, const Tick length, const std::uint16_t reps, const bool slide,
+                     const std::size_t limit) {
     // with no repetitions the entry at `at` still goes
     const Tick span = length * reps;
     if (slide) {
@@ -163,13 +172,18 @@ void TempoMap::paste(const TempoMap& clip, const Tick at, const Tick length, con
     } else {
         std::erase_if(entries_, [at, span](const TempoEntry& e) { return e.tick >= at && e.tick - at <= span; });
     }
-    for (std::uint16_t r = 0; r < reps; ++r) {
+    bool whole = true;
+    for (std::uint16_t r = 0; r < reps && whole; ++r) {
         const Tick base = at + (r * length);
         for (const TempoEntry& e : clip.entries_) {
-            insertAfterFirst(base + e.tick, e.tempo);
+            if (!insertAfterFirst(base + e.tick, e.tempo, limit)) {
+                whole = false; // no room for it: the paste stops there
+                break;
+            }
         }
     }
     recalc();
+    return whole;
 }
 
 std::size_t TempoMap::enumCount(const Tick from, const Tick thru) const noexcept {
@@ -274,6 +288,7 @@ std::size_t MeterMap::recalc(const std::uint16_t ppq) {
 }
 
 void MeterMap::refresh(const std::uint16_t ppq) {
+    grown_ = grown_ || entries_.size() > kRoom;
     entries_.front().tick = 0;
     for (std::size_t j = 1; j < entries_.size(); ++j) {
         const MeterEntry& p = entries_[j - 1];
@@ -303,18 +318,25 @@ std::size_t MeterMap::indexAtMeasure1(const std::uint16_t measure) const noexcep
     return i;
 }
 
-void MeterMap::insertAfterFirst(const MeterEntry& e) {
+bool MeterMap::insertAfterFirst(const MeterEntry& e, const std::size_t limit) {
     for (std::size_t i = 1; i < entries_.size(); ++i) {
         if (entries_[i].measure == e.measure) {
             entries_[i] = e;
-            return;
+            return true;
         }
         if (entries_[i].measure > e.measure) {
+            if (entries_.size() >= limit) {
+                return false;
+            }
             entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(i), e);
-            return;
+            return true;
         }
     }
+    if (entries_.size() >= limit) {
+        return false;
+    }
     entries_.push_back(e);
+    return true;
 }
 
 bool MeterMap::copyFrom(MeterMap& src, const std::uint16_t from, const std::uint16_t thru, const bool cut,
@@ -349,8 +371,8 @@ bool MeterMap::copyFrom(MeterMap& src, const std::uint16_t from, const std::uint
     return true;
 }
 
-void MeterMap::paste(const MeterMap& clip, const std::uint16_t measure, const std::uint16_t length,
-                     const std::uint16_t reps, const bool slide, const std::uint16_t ppq) {
+bool MeterMap::paste(const MeterMap& clip, const std::uint16_t measure, const std::uint16_t length,
+                     const std::uint16_t reps, const bool slide, const std::uint16_t ppq, const std::size_t limit) {
     const auto m0 = static_cast<std::uint16_t>(measure - 1);
     const auto span = static_cast<std::uint16_t>(length * reps);
     if (slide) {
@@ -362,17 +384,22 @@ void MeterMap::paste(const MeterMap& clip, const std::uint16_t measure, const st
     } else {
         std::erase_if(entries_, [m0, span](const MeterEntry& e) { return e.measure >= m0 && e.measure - m0 <= span; });
     }
-    for (std::uint16_t r = 0; r < reps; ++r) {
+    bool whole = true;
+    for (std::uint16_t r = 0; r < reps && whole; ++r) {
         const auto base = static_cast<std::uint16_t>(m0 + (r * length));
         for (MeterEntry e : clip.entries_) {
             e.measure = static_cast<std::uint16_t>(base + e.measure);
-            insertAfterFirst(e);
+            if (!insertAfterFirst(e, limit)) {
+                whole = false; // no room for it: the paste stops there
+                break;
+            }
         }
     }
     if (entries_.empty()) {
         entries_.emplace_back();
     }
     recalc(ppq);
+    return whole;
 }
 
 std::size_t MeterMap::enumCount(const std::uint16_t from, const std::uint16_t thru) const noexcept {

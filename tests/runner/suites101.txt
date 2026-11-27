@@ -81,3 +81,4 @@ playedit
 playports
 metronome
 metronote
+mapgrow

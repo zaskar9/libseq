@@ -39,6 +39,12 @@ public:
 
     [[nodiscard]] const std::vector<TempoEntry>& entries() const noexcept { return entries_; }
     [[nodiscard]] std::size_t size() const noexcept { return entries_.size(); }
+    /// The map has room for one entry to begin with, and gets more the first time it grows. In
+    /// 1.01 that first time cannot be during a playback of its sequence: SeqInsTempo then
+    /// returns 0. A map that has once grown takes entries at any time, also after it has shrunk
+    /// again (suite mapgrow).
+    static constexpr std::size_t kRoom = 1;
+    [[nodiscard]] bool grown() const noexcept { return grown_; }
 
     /// The entry in effect at a tick: the last one at or before it (the first when none is).
     [[nodiscard]] std::size_t indexAt(Tick tick) const noexcept;
@@ -66,7 +72,9 @@ public:
     /// SeqTempoPaste of `clip` into this map at `at`, `reps` times `length` ticks apart. With
     /// `slide` the entries at or after `at` (but the first) move later by length × reps; without,
     /// the entries in [at, at + length × reps] go, the end included.
-    void paste(const TempoMap& clip, Tick at, Tick length, std::uint16_t reps, bool slide);
+    /// With a `limit`, the paste stops at the entry that would take the map past it, and is false.
+    bool paste(const TempoMap& clip, Tick at, Tick length, std::uint16_t reps, bool slide,
+               std::size_t limit = static_cast<std::size_t>(-1));
     /// How many entries SeqEnumTempos(from, thru) reports, always from the first entry on.
     [[nodiscard]] std::size_t enumCount(Tick from, Tick thru) const noexcept;
 
@@ -79,11 +87,12 @@ public:
 private:
     /// An entry as a paste puts it: in tick order, replacing one at the same tick, but never before
     /// or instead of the first entry.
-    void insertAfterFirst(Tick tick, std::uint16_t tempo);
+    bool insertAfterFirst(Tick tick, std::uint16_t tempo, std::size_t limit);
     /// What the engine does after changing entry `i`: entry `i` gets the time from the entry before
     /// it to itself (but not the time before that entry), and the entries after it follow on.
     void refresh(std::size_t i);
     std::vector<TempoEntry> entries_;
+    bool grown_ = false;
 };
 
 /// A meter and key from a measure on.
@@ -115,6 +124,9 @@ public:
 
     [[nodiscard]] const std::vector<MeterEntry>& entries() const noexcept { return entries_; }
     [[nodiscard]] std::size_t size() const noexcept { return entries_.size(); }
+    /// As TempoMap::kRoom: the meter map begins with room for two entries.
+    static constexpr std::size_t kRoom = 2;
+    [[nodiscard]] bool grown() const noexcept { return grown_; }
 
     [[nodiscard]] std::size_t indexAtMeasure(int measure0) const noexcept;
     [[nodiscard]] std::size_t indexAtTick(Tick tick) const noexcept;
@@ -138,8 +150,8 @@ public:
     bool copyFrom(MeterMap& src, std::uint16_t from, std::uint16_t thru, bool cut, std::uint16_t ppq, bool& found);
     /// SeqMeterPaste of `clip` into this map at `measure` (from 1), `reps` times `length` measures
     /// apart; `slide` and the range removed as for the tempo paste.
-    void paste(const MeterMap& clip, std::uint16_t measure, std::uint16_t length, std::uint16_t reps, bool slide,
-               std::uint16_t ppq);
+    bool paste(const MeterMap& clip, std::uint16_t measure, std::uint16_t length, std::uint16_t reps, bool slide,
+               std::uint16_t ppq, std::size_t limit = static_cast<std::size_t>(-1));
     /// How many entries SeqEnumMeters(from, thru) reports (measures from 1), from the first entry on.
     [[nodiscard]] std::size_t enumCount(std::uint16_t from, std::uint16_t thru) const noexcept;
     /// The entries of a file, recomputed.
@@ -160,10 +172,11 @@ private:
     /// Recomputes the ticks the entries start at from the first entry's measure on.
     void refresh(std::uint16_t ppq);
     /// As TempoMap::insertAfterFirst, by measure.
-    void insertAfterFirst(const MeterEntry& e);
+    bool insertAfterFirst(const MeterEntry& e, std::size_t limit);
     /// The last entry at or before a measure counted from 1 (unsigned), the first when none is.
     [[nodiscard]] std::size_t indexAtMeasure1(std::uint16_t measure) const noexcept;
     std::vector<MeterEntry> entries_;
+    bool grown_ = false;
 };
 
 /// Hours, minutes, seconds and frames.

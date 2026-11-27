@@ -732,6 +732,33 @@ a duration of the beat less one clock or more lasts until the next click.
 
 Suites `metronome` and `metronote`. The state matrix has 24 exceptions left.
 
+### 31. A map that may not grow (2026-11-27)
+
+One more line of the state matrix: during a playback `SeqInsMeter` returned 0 for measure 3
+and 1 for measure 1. No rule came to mind, so the scripts went through the cases: which
+measure, which key, how many entries before.
+
+The answer had nothing to do with measures. With one or two meters in the map at the start, the
+map could not get a third during the playback. With three at the start it took six hundred.
+The tempo map did the same one step earlier: with one tempo at the start it took none, with two
+it took 1,200.
+
+The rest followed quickly. A map that has ever been larger takes entries during a playback,
+also after it has shrunk back or was cleared. A sequence that does not play has no limit. A
+paste stops at the entry that does not fit and returns 0.
+
+So each map seems to start with a little room of its own, one tempo or two meters, and to get
+more the first time it needs it, except while the timer is playing its sequence. That is how
+the rule is written down and how libseq does it: a flag per map, "has grown". Whether the DLL
+really keeps the first entries apart was not looked at.
+
+For a program this matters in one place. A new song has one tempo and one meter. A tempo
+inserted while that song plays is refused. One inserted while it is stopped is taken, and from
+then on the map takes them during a playback too.
+
+Suite `mapgrow`. The state matrix has 20 exceptions left: 17 on purpose, and 3 that belong to
+recording.
+
 ## In this folder
 
 | File | Content |

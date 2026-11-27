@@ -342,6 +342,16 @@ settle single points [probe]. libseq 1.1.0 follows all of it.
   0, which leaves a sequence it then divides by; libseq refuses 0. A file with a meter
   chunk and a meter/key chunk is read from the meter/key chunk; its measures count from 1.
   `SeqSwapTempoMaps` and `SeqSwapMeterMaps` return 0.
+- **Room.** During a playback of its sequence a map cannot grow for the first time [probe,
+  suite `mapgrow`]. The tempo map begins with room for one entry and the meter map with room
+  for two. `SeqInsTempo` and `SeqInsMeter` that would need more return 0 and change nothing;
+  setting an entry that is there works. `SeqTempoPaste` and `SeqMeterPaste` stop at the first
+  entry there is no room for and return 0, with the entries before it pasted. A map that has
+  once held more takes any number of entries during a playback (the suite adds 20; 1,200 were
+  tried), also after it has shrunk again or was cleared. While stopped, and for a sequence that
+  does not play, there is no limit. This looks like a first block of memory that the engine
+  will not ask for while its timer plays the sequence; that reading is a guess, the rule is
+  what the suite shows.
 - **Not the clock's.** A sequence's tempo map, tempo ratios and ppq are what the calls above read
   and write. The engine's clock has a tempo, a ratio and a ppq of its own, and takes them from a
   sequence only at certain calls (Timing, The clock).

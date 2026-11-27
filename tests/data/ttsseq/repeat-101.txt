@@ -13,6 +13,7 @@ ok   events: midi: 23 messages in the same order
 ok   fileio: midi: 21 messages in the same order; files: 1 identical
 ok   files: midi: 118 messages in the same order; files: 136 identical
 ok   lifecycle: midi: 16 messages in the same order
+ok   mapgrow: midi: 216 messages, times within 0.0 ms
 ok   markers: midi: 22 messages in the same order
 ok   merge: midi: 49 messages in the same order
 ok   meter: midi: 23 messages in the same order
@@ -81,4 +82,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-83 of 83 suites agree
+84 of 84 suites agree

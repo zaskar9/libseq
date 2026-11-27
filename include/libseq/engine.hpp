@@ -358,6 +358,8 @@ public:
     /// tempo, at once and whatever the tick: the tempo of the clock while stopped (and of the MIDI
     /// Clock it sends), and of a playback that runs until its map's next tempo change.
     void tempoSet(SeqHandle seq, std::uint16_t tempo);
+    /// The transport runs and this is the sequence it plays.
+    [[nodiscard]] bool plays(const Sequence& s) const noexcept;
     /// SeqSetPPQ: the sequence's times, and Now, in the new resolution (Sequence::setPpq); a
     /// playback of it goes on from the rescaled Now.
     bool setPpq(SeqHandle seq, std::uint16_t ppq);

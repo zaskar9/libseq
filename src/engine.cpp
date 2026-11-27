@@ -982,6 +982,10 @@ void Engine::ratioSelected(const std::uint16_t ratio) {
     player_->setRatio(ratio);
 }
 
+bool Engine::plays(const Sequence& s) const noexcept {
+    return player_->playing() && player_->sequence() == &s;
+}
+
 void Engine::tempoSet(const SeqHandle seq, const std::uint16_t tempo) {
     if (seq == current_) {
         player_->setRunningTempo(tempo);

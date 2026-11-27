@@ -215,7 +215,8 @@ uint16_t SeqGetTempo(HSEQ seq, uint32_t tick);
  *  engine's running tempo at once, whatever the tick: the stopped clock runs at it, and a
  *  playback until it comes to its map's next tempo. */
 uint16_t SeqSetTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
-/** 58. */
+/** 58: a new entry, or a new tempo for the entry at the tick. 0, and nothing changes, during a
+ *  playback of the sequence when its map has never held more than one entry. */
 uint16_t SeqInsTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
 /** 59: deletes the entry in effect at the tick. */
 uint16_t SeqDelTempo(HSEQ seq, uint32_t tick);
@@ -276,7 +277,8 @@ uint32_t SeqGetMeterAtIx(HSEQ seq, uint16_t index, uint16_t* measure);
 uint32_t SeqGetMeter(HSEQ seq, uint32_t tick);
 /** 86: changes the entry in effect at the tick; positions are recalculated. */
 uint16_t SeqSetMeter(HSEQ seq, uint32_t tick, int16_t key, uint16_t meter);
-/** 87: kept in measure order; an entry at the same measure is replaced. */
+/** 87: kept in measure order; an entry at the same measure is replaced. 0, and nothing changes,
+ *  for a new entry during a playback of the sequence when its map has never held more than two. */
 uint16_t SeqInsMeter(HSEQ seq, uint16_t measure, int16_t key, uint16_t meter);
 /** 88: deletes the entry in effect at the measure, also the first one. */
 uint16_t SeqDelMeter(HSEQ seq, uint16_t measure);

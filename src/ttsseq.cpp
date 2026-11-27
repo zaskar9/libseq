@@ -534,6 +534,12 @@ uint16_t SeqInsTempo(const HSEQ seq, const uint32_t tick, const uint16_t tempo) 
     if (s == nullptr) {
         return 0;
     }
+    // during its playback a map cannot grow for the first time
+    const libseq::TempoMap& m = s->tempoMap;
+    const bool adds = std::ranges::none_of(m.entries(), [tick](const libseq::TempoEntry& e) { return e.tick == tick; });
+    if (adds && m.size() >= libseq::TempoMap::kRoom && !m.grown() && engine().plays(*s)) {
+        return 0;
+    }
     s->tempoMap.insert(tick, tempo);
     return 1;
 }
@@ -588,8 +594,13 @@ uint16_t SeqTempoPaste(const HSEQ clip, const HSEQ dst, const uint32_t at, const
     if (c == nullptr || d == nullptr) {
         return 0;
     }
-    d->tempoMap.paste(c->tempoMap, at, length, reps, slide != 0);
-    return 1;
+    // during its playback a map cannot grow for the first time: the paste stops at the entry
+    // there is no room for, and returns 0
+    const bool bound = !d->tempoMap.grown() && engine().plays(*d);
+    return d->tempoMap.paste(c->tempoMap, at, length, reps, slide != 0,
+                             bound ? libseq::TempoMap::kRoom : static_cast<std::size_t>(-1))
+               ? 1
+               : 0;
 }
 
 uint16_t SeqSwapTempoMaps(const HSEQ a, const HSEQ b) {
@@ -777,6 +788,12 @@ uint16_t SeqInsMeter(const HSEQ seq, const uint16_t measure, const int16_t key, 
     if (s == nullptr) {
         return 0;
     }
+    const libseq::MeterMap& m = s->meterMap;
+    const bool adds =
+        std::ranges::none_of(m.entries(), [measure](const libseq::MeterEntry& e) { return e.measure + 1U == measure; });
+    if (adds && m.size() >= libseq::MeterMap::kRoom && !m.grown() && engine().plays(*s)) {
+        return 0; // as SeqInsTempo
+    }
     s->meterMap.insert(measure, keyByte(key), meter, s->ppq);
     return 1;
 }
@@ -832,8 +849,11 @@ uint16_t SeqMeterPaste(const HSEQ clip, const HSEQ dst, const uint16_t measure, 
     if (c == nullptr || d == nullptr) {
         return 0;
     }
-    d->meterMap.paste(c->meterMap, measure, length, reps, slide != 0, d->ppq);
-    return 1;
+    const bool bound = !d->meterMap.grown() && engine().plays(*d); // as SeqTempoPaste
+    return d->meterMap.paste(c->meterMap, measure, length, reps, slide != 0, d->ppq,
+                             bound ? libseq::MeterMap::kRoom : static_cast<std::size_t>(-1))
+               ? 1
+               : 0;
 }
 
 uint16_t SeqSwapMeterMaps(const HSEQ a, const HSEQ b) {
