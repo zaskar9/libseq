@@ -14,3 +14,15 @@ foreach(suite IN LISTS SUITES)
                      --midi ${TTSSEQ_DATA}/${suite}.midi
                      ${TTSSEQ_DATA}/${suite}.txt ${TTSSEQ_DATA}/${suite}.out)
 endforeach()
+
+# The state matrix (tools/ttsprobe/matrix): every function called once in each engine state, each
+# on a new engine. matrix101.txt lists the sections in which libseq differs from the DLL on
+# purpose; every other section must agree.
+file(GLOB MATRIX ${TTSSEQ_DATA}/matrix/*.mtx)
+foreach(file IN LISTS MATRIX)
+    get_filename_component(state ${file} NAME_WE)
+    add_test(NAME matrix101_${state}
+             COMMAND ttsrun --songs ${CMAKE_SOURCE_DIR}/tests/data/songs
+                     --out ${CMAKE_CURRENT_BINARY_DIR}/out/matrix_${state}
+                     --matrix ${file} --except ${CMAKE_CURRENT_SOURCE_DIR}/matrix101.txt)
+endforeach()

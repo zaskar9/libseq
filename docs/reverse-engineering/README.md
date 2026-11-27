@@ -521,6 +521,46 @@ the 154 functions the bytes its calls changed. 90 functions changed nothing in t
 The table is the first half of the state survey, and a raw one: it says where each function
 writes, not yet what the bytes mean, and nothing about what a function reads.
 
+### 25. The state matrix (2026-11-27)
+
+Step 20 had named the fault of the suites: each function was asked in one state. The direct cure
+is to ask every function in every state. The state matrix does that mechanically. One call per
+function and per parameter, 209 in all; seven states (ports open, a playback running, a recording
+running, ports closed, a playback with closed ports, a playback that has ended and waits for
+`SeqIdle`, step recording set up); every call in its own probe process, after the same fixture,
+followed by the same few questions. That is 1,463 probe runs, about half an hour on the DLL.
+
+Comparing the DLL with itself, state against state, shows which functions look at a state. For
+the closed ports it gave exactly the three functions step 23 had found by hand, which says that
+the list was complete for these calls. Comparing libseq with the DLL, section by section, shows
+what libseq lacks. The first run differed in 3 of 161 sections with the ports open and in all
+161 of the ended state. What it found:
+
+- `SeqGetStreamAllParams` reads the first word of the caller's record as the caller's size. The
+  matrix passed a record of zeros and got only the size back. The earlier suite had passed a
+  record full of 0xEE and never noticed.
+- While the transport runs the engine refuses `SeqSetPlayingSeq`, `SeqSetSrcClock`, and three
+  parameters of the playing sequence's streams.
+- A playback that has nothing left to play still runs until `SeqIdle` is called. The notes had
+  said that a start past the end "ends in the start call"; the suites behind that called
+  `SeqIdle` in the same millisecond.
+- Parameter 6 of a sequence works in 1.01: with it set the engine sends MIDI Clock. MIDI sync
+  output had been counted as new in 2.10.
+- Calls that change the playing sequence during a playback (tempo, meter, PPQ, Now, inserted
+  events) act in ways libseq does not follow yet, and `SeqPlayStop` during a recording stops the
+  clock while the engine still says it runs.
+
+The first three are in libseq with suites of their own (`allparams`, `running`, `ended`). The
+others are open: `tests/runner/matrix101.txt` lists every section in which libseq still differs
+from the DLL, 53 of 1,463, each with its reason. Four calls are on that list for good, because
+the DLL crashes or goes on playing sequences that are gone. The test of each state fails when a
+section that is not listed differs, and also when a listed one agrees, so the list cannot go
+stale.
+
+Two false alarms came from the matrix itself and are worth keeping in mind. A state "waiting
+for MIDI sync" hung every run, because the start call of 1.01 waits there. And one call showed a
+word that changed from state to state: it was half of a pointer the callback was given.
+
 ## In this folder
 
 | File | Content |

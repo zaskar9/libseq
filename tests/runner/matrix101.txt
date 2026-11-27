@@ -1,0 +1,60 @@
+# The sections of the state matrix (tests/data/ttsseq/101/matrix) in which libseq does not answer
+# as TTSSEQ.DLL 1.01 does: "STATE NNN LABEL # why". The runner (ttsrun --matrix --except) wants
+# these to differ and every other section to agree, so a line goes when its section agrees.
+#
+# On purpose: the DLL crashes, or reads what is left of something destroyed.
+play 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+record 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+closedplay 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+ended 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+play 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+record 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+closedplay 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+ended 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+play 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+record 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+closedplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+ended 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+open 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+play 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+closed 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+closedplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+#
+# Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
+play 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
+record 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
+closedplay 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
+ended 017 SEQSETPPQ # open: the DLL rescales Now at once and keeps the old tick length
+play 019 SEQSETNOW # open: the DLL ends the sounding notes at a later timer run, not in the call
+record 019 SEQSETNOW # open: the DLL ends the sounding notes at a later timer run, not in the call
+play 024 SEQREWIND # open: the DLL sets Now and plays nothing again
+record 024 SEQREWIND # open: the DLL sets Now and plays nothing again
+closedplay 024 SEQREWIND # open: the DLL sets Now and plays nothing again
+play 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
+record 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
+ended 051 SEQINSEVT # open: after an insert into a playing stream the DLL plays an event again
+ended 057 SEQINSERTRANGE # open: as SeqInsEvt
+play 069 SEQSETTEMPO # open: the DLL takes the tempo set as the running tempo at once, whatever its tick
+record 069 SEQSETTEMPO # open: the DLL takes the tempo set as the running tempo at once, whatever its tick
+closedplay 069 SEQSETTEMPO # open: the DLL takes the tempo set as the running tempo at once, whatever its tick
+play 078 SEQSWAPTEMPOMAPS # open: the running tempo after the swap
+record 078 SEQSWAPTEMPOMAPS # open: the running tempo after the swap
+closedplay 078 SEQSWAPTEMPOMAPS # open: the running tempo after the swap
+play 080 SEQSETTEMPORATIO # open: the running tempo after the ratio changes
+record 080 SEQSETTEMPORATIO # open: the running tempo after the ratio changes
+closedplay 080 SEQSETTEMPORATIO # open: the running tempo after the ratio changes
+ended 080 SEQSETTEMPORATIO # open: the running tempo after the ratio changes
+play 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
+record 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
+closedplay 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
+ended 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
+record 118 SEQPLAYSTOP # open: during a recording the DLL stops the clock and still says it runs
+record 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on
+steprec 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on
+open 167 SEQSETSEQPARAM 6 # open: 1.01 has MIDI sync output: with parameter 6 set it sends MIDI Clock, also while stopped
+play 167 SEQSETSEQPARAM 6 # open: 1.01 has MIDI sync output: with parameter 6 set it sends MIDI Clock, also while stopped
+record 167 SEQSETSEQPARAM 6 # open: 1.01 has MIDI sync output: with parameter 6 set it sends MIDI Clock, also while stopped
+ended 167 SEQSETSEQPARAM 6 # open: 1.01 has MIDI sync output: with parameter 6 set it sends MIDI Clock, also while stopped
+steprec 167 SEQSETSEQPARAM 6 # open: 1.01 has MIDI sync output: with parameter 6 set it sends MIDI Clock, also while stopped
+play 174 SEQSETSEQPARAM 13 # open: the metronome parameter set during a playback

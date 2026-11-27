@@ -140,7 +140,7 @@ three versions:
 | 3 | "Now jumped": a flag the engine sets when Now is set or jumps (below); no effect found | | yes | yes | yes |
 | 4 | send MIDI Song Position Pointer | VARS 18 | yes | yes | yes |
 | 5 | use Continue (0 = "Start, never Continue") | VARS 19 | yes | yes | yes |
-| 6 | transmit MIDI sync (1 only when the byte is 255) | VARS 77 | no | yes | yes |
+| 6 | transmit MIDI sync (1 only when the byte is 255). 1.01 does not load it from a file, but it has the parameter, and with it set 1.01 sends MIDI Clock, also while stopped (state matrix, 2026-11-27; not examined further yet and not in libseq) | VARS 77 | no | yes | yes |
 | 7 | MIDI thru mode: 0 none, 1 manual, 2 auto | chunk 16, byte 0 | yes | yes | yes |
 | 8 to 11 | thru mapping: port, channel (-1 = as received), Key+, Vel+ | chunk 16 | yes | yes | yes |
 | 12 | "Local On" port (-1 = none) | | yes | yes | yes |

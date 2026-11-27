@@ -299,8 +299,9 @@ void Probe::run(const std::string& line) {
         cbswitching_ = true;
     } else if (cmd == "cbyield") {
         cbyield_ = num(arg(1), 10) != 0;
-    } else if (cmd == "dxs" || cmd == "win") {
-        // no effect without a real DLL
+    } else if (cmd == "dxs" || cmd == "win" || cmd == "watch" || cmd == "snap" || cmd == "diff" || cmd == "peek") {
+        // no effect without a real DLL. watch, snap, diff and peek are the probe's looks into the
+        // DLL's data segment; their output ("watch:", "data", "peek" lines) is not compared
     } else if (cmd == "idle") {
         // SeqIdle between messages, as Cakewalk's message loop calls it, once a millisecond
         const auto ms = static_cast<std::uint32_t>(num(arg(1), 0));

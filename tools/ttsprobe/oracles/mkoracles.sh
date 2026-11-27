@@ -17,6 +17,7 @@
 # the probe waits, so every run gives the same output to the millisecond. VTIME=0 runs them on the
 # host's clock through the fake MIDI port instead (fakeseq), as before.
 # OUTDIR=name writes to $TTSSEQ_DATA/name instead.
+# SUITES=dir takes the templates from another folder (the state matrix, ../matrix).
 # WATCH=1 runs the suites with the probe's "watch on" (the DLL's data segment compared around every
 # call; level 2 of docs/reverse-engineering/code-reading.md) and writes to $TTSPROBE_WORK/watch/VER,
 # never to the oracle sets: the output then has "data" lines that only the DLL can produce.
@@ -32,7 +33,7 @@ mkdir -p "$out" "$raw" "$ORC"
 cp "$SONGS"/*/*.WRK "$ORC"/
 suites=("$@"); [ ${#suites[@]} -eq 0 ] && suites=($(cd "$here/suites" && ls *.tpl | sed 's/\.tpl$//'))
 for s in "${suites[@]}"; do
-  tpl=$here/suites/$s.tpl
+  tpl=${SUITES:-$here/suites}/$s.tpl
   secs=$(sed -n 's/^#! secs //p' "$tpl"); secs=${secs:-90}
   input=$(sed -n 's/^#! input //p' "$tpl")
   outputs=$(sed -n 's/^#! outputs //p' "$tpl")

@@ -233,9 +233,8 @@ struct CaptureFile {
     std::vector<Input> input;
 };
 
-CaptureFile readCapture(const fs::path& path) {
+CaptureFile readCapture(std::istream& in) {
     CaptureFile c;
-    std::ifstream in(path);
     std::string l;
     while (std::getline(in, l)) {
         std::istringstream f(l);
@@ -261,6 +260,11 @@ CaptureFile readCapture(const fs::path& path) {
         }
     }
     return c;
+}
+
+CaptureFile readCapture(const fs::path& path) {
+    std::ifstream in(path);
+    return readCapture(in);
 }
 
 /// Compares libseq's MIDI with the DLL's, message by message: the same bytes on the same port at
@@ -384,11 +388,104 @@ Pass runPass(const Setup& setup) {
 
 } // namespace
 
+/// A state matrix (tools/ttsprobe/matrix): many short scripts in one file, each run on a new
+/// engine. A section is "#### NAME", the script, "---- out", the DLL's output, "---- midi", the
+/// DLL's MIDI. The exceptions file lists the sections in which libseq differs on purpose, one
+/// "NAME" per line up to a " #" and the reason: those must differ, all others must agree. Returns
+/// how many sections are not as expected.
+int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
+    std::vector<std::string> allowed;
+    if (!exceptions.empty()) {
+        std::ifstream x(exceptions);
+        for (std::string l; std::getline(x, l);) {
+            const std::size_t at = l.find(" #");
+            std::string name = l.substr(0, at);
+            while (!name.empty() && name.back() == ' ') {
+                name.pop_back();
+            }
+            if (!name.empty() && name[0] != '#') {
+                allowed.push_back(name);
+            }
+        }
+    }
+    const std::string state = file.stem().string();
+    struct Section {
+        std::string name;
+        std::string script;
+        std::string out;
+        std::string midi;
+    };
+    std::vector<Section> sections;
+    std::ifstream in(file);
+    std::string* part = nullptr;
+    for (std::string l; std::getline(in, l);) {
+        if (l.starts_with("#### ")) {
+            sections.push_back({l.substr(5), {}, {}, {}});
+            part = &sections.back().script;
+        } else if (l == "---- out" && !sections.empty()) {
+            part = &sections.back().out;
+        } else if (l == "---- midi" && !sections.empty()) {
+            part = &sections.back().midi;
+        } else if (part != nullptr) {
+            *part += l + '\n';
+        }
+    }
+    const fs::path work = setup.outDir.empty() ? fs::temp_directory_path() / "ttsrun-matrix" : setup.outDir;
+    fs::create_directories(work);
+    setup.script = work / "section.txt";
+    setup.outDir = work / "out";
+    int bad = 0;
+    std::size_t differing = 0;
+    for (const Section& sec : sections) {
+        {
+            std::ofstream f(setup.script);
+            f << sec.script;
+        }
+        const Pass pass = runPass(setup);
+        const auto got = lines(pass.out);
+        const auto want = lines(sec.out);
+        std::size_t first = 0;
+        while (first < std::max(got.size(), want.size()) && first < got.size() && first < want.size() &&
+               got[first] == want[first]) {
+            ++first;
+        }
+        const bool same = first == got.size() && first == want.size();
+        std::istringstream m(sec.midi);
+        const bool midiOk = compareMidi(readCapture(m).sent, pass.sent);
+        const bool excepted = std::find(allowed.begin(), allowed.end(), state + ' ' + sec.name) != allowed.end();
+        if (same && midiOk) {
+            if (excepted) {
+                ++bad;
+                std::cout << "agrees, but is listed as an exception: " << sec.name << '\n';
+            }
+            continue;
+        }
+        ++differing;
+        if (excepted) {
+            continue;
+        }
+        ++bad;
+        std::cout << "differs: " << sec.name << '\n';
+        if (!same) {
+            std::cout << "  line " << first + 1 << "\n  want: " << (first < want.size() ? want[first] : "<end>")
+                      << "\n  got:  " << (first < got.size() ? got[first] : "<end>") << '\n';
+        }
+    }
+    std::cout << state << ": " << sections.size() - differing << " of " << sections.size() << " sections agree";
+    if (differing != 0) {
+        std::cout << ", " << differing - static_cast<std::size_t>(bad) << " differ as listed";
+    }
+    std::cout << '\n';
+    return bad;
+}
+
 int main(int argc, char** argv) {
     Setup setup;
     fs::path files;
     fs::path midi;
     fs::path dumpMidi; // where libseq's MIDI goes, in the capture format
+    fs::path matrix;
+    fs::path exceptions;
     std::vector<std::string> args;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -402,9 +499,16 @@ int main(int argc, char** argv) {
             midi = argv[++i];
         } else if (a == "--dump-midi" && i + 1 < argc) {
             dumpMidi = argv[++i];
+        } else if (a == "--matrix" && i + 1 < argc) {
+            matrix = argv[++i];
+        } else if (a == "--except" && i + 1 < argc) {
+            exceptions = argv[++i];
         } else {
             args.push_back(a);
         }
+    }
+    if (!matrix.empty()) {
+        return runMatrix(setup, matrix, exceptions) == 0 ? 0 : 1;
     }
     if (args.empty()) {
         std::cerr << "usage: ttsrun --songs DIR SCRIPT [EXPECTED]\n";

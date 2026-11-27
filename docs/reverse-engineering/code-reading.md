@@ -55,6 +55,11 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   the events. They show what a call changes, not what it reads. They cover the calls the suites
   make. And a byte that changes says where a state lives, not what it means: the meaning still
   comes from scripts.
+- **The state matrix** (2026-11-27) asks the question of the state survey with scripts alone:
+  every function, and every parameter, called once in each of seven engine states, each call in
+  a new probe process, under watch (`tools/ttsprobe/matrix`, 1,463 calls). Where a state changes
+  a function's answer, the function looks at that state. It covers the states we know and one
+  call per function; it does not find a state nobody thought of.
 - **Access records and coverage: not built yet.** Both need the DLL's code executed one
   instruction at a time, from outside, with only data addresses and code addresses kept.
 
@@ -154,8 +159,10 @@ parts of it. C4 also touches every function, but only where it returns.
 
 Status: open (approved 2026-11-27). The half "which states it changes" has a first table from
 the snapshots, `state/changes-101.md`. Of the 154 functions the suites call, 90 changed nothing in
-the data segment in any call. The states behind the bytes are not named yet, and the half "which
-states it tests" waits for the access records.
+the data segment in any call. The states behind the bytes are not named yet. The half "which
+states it tests" has the state matrix as its first answer: the DLL's answers are in
+`tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in which
+libseq still differs. Access records would show the states the matrix does not know.
 
 ## Later versions
 

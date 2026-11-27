@@ -14,6 +14,7 @@ and compare.
 | `input/OPTS1.INI`, `input/OPTS2.INI`, `input/OPTS1.TXT`, `input/OPTS2.TXT` | the `TTSSEQ.INI` and the MIDI input of the `options1` and `options2` suites: `[Options]` other than the usual ones (written by `gen.py`) |
 | `input/MTC.TXT` | the MIDI Time Code of the `mtc` suite: quarter frames at 24 to 30 fps, one block per case (written by `gen.py`) |
 | `input/PUNCH.TXT` | the MIDI input of the `punch` suite: a pair of controllers during each take's count-in (written by `gen.py`) |
+| `101/matrix/` | the state matrix of 1.01: one file per engine state (`open`, `play`, `record`, `closed`, `closedplay`, `ended`, `steprec`), each with 209 sections, one per call. A section is the call's script, the DLL's output and its MIDI (`tools/ttsprobe/README.md`, The state matrix). The runner compares libseq section by section; `tests/runner/matrix101.txt` lists the sections where libseq differs, and why |
 | `input/OPENCLS.TXT` | the MIDI input of the `openclose`, `closed` and `preopen` suites: a note every 50 ms, from each opening of the ports on |
 | `input/REPKEY.TXT` | the MIDI input of the `repkey` suite: keys held twice and three times |
 | `input/PORTS.INI` | the `TTSSEQ.INI` of the `ports` suite: two output devices in reverse order, sync to port 2 |
@@ -33,7 +34,7 @@ a 32-bit value; `@N` a pointer to the probe's buffer N, whose contents follow in
 
 - 1.01 ran in virtual time (`tools/ttsprobe/README.md`): the MIDI times are the engine's own, to
   the millisecond, and outputs, saved files and MIDI repeat byte for byte (`repeat-101.txt`: all
-  70 suites, run again on 2026-11-27 on a newly built environment). The `record` suite's event
+  73 suites, run again on 2026-11-27 on a newly built environment). The `record` suite's event
   times repeat too, since the input arrives at fixed virtual times.
 - 2.10 and 3.00 still are the real-time runs of 2026-10-29 to 2026-11-09 through the fake MIDI
   port (all but `clone`, which ran in virtual time). Their MIDI repeats in content and order; in the suites that play, the times repeat within

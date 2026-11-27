@@ -147,6 +147,25 @@ turns those outputs into the table of what each function changes
 (`docs/reverse-engineering/state/`). Suites that need the watchdog (`#! irq`) shift in time under
 watch, since the copying takes real time.
 
+### The state matrix
+
+`matrix/` asks every function the same question in every engine state we know. `calls.txt` has one
+call per function (and one per parameter); `matrix.py` has the states: the ports open, a playback
+running, a recording running, the ports closed, a playback with closed ports, a playback that has
+reached its end and waits for `SeqIdle`, step recording set up. Every call runs in its own probe
+process, after the same fixture, under `watch on`, and is followed by the same few questions.
+
+    python3 matrix/matrix.py gen $TTSPROBE_WORK/matrix/tpl
+    SUITES=$TTSPROBE_WORK/matrix/tpl TTSSEQ_DATA=$TTSPROBE_WORK/matrix/out \
+        oracles/mkoracles.sh 101 $(cd $TTSPROBE_WORK/matrix/tpl && ls | sed 's/\.tpl$//')
+    python3 matrix/matrix.py compare $TTSPROBE_WORK/matrix/out/101       # the DLL, state against state
+    python3 matrix/matrix.py pack $TTSPROBE_WORK/matrix/out/101 ../../tests/data/ttsseq/101/matrix
+
+`compare` shows where a state changes a function's answer: a lead that the function looks at
+that state. `pack` writes one file per state for the script runner, which runs every section on
+a new engine and compares (`ttsrun --matrix`, the tests `matrix101_*`). A full run is about 1,500
+probe processes and takes half an hour.
+
 `FAKESEQ_OUTPUTS=2` gives the fake a second output port, "MIDI Out 2"; the log then names the
 port of every message (`short@2 ...`). A suite asks for it with `#! outputs 2`, and with
 `#! ini FILE` for its own `TTSSEQ.INI` (from `tests/data/ttsseq/input`, put back afterwards).
