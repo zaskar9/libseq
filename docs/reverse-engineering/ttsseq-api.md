@@ -416,6 +416,11 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   output and returns 1, and `SeqPlayStop` after it returns 0. A `SeqPlayStop` before it stops as
   any other. The suites that call `SeqIdle` every millisecond had made this look as if the start
   call itself ended such a playback (1.01: suite `ended`, and `ports2`).
+- While the transport runs (a playback or a recording, also one that has ended and waits for
+  `SeqIdle`) the engine refuses, with result 0 and no other effect: `SeqSetPlayingSeq`, for any
+  sequence; `SeqSetSrcClock`; and `SeqSetStreamParam` for parameters 8 (archived), 9 (loop count)
+  and 11 (position) of the playing sequence's streams. The other stream parameters and the
+  streams of other sequences can be set (1.01: suite `running`; found by the state matrix).
 - The start call sends the Song Position Pointer, the streams' patch, volume and pan and the
   search-back; the events at the start position go out with the timer's next run, after the call
   has returned (a string event's play message comes later still, from `SeqIdle`) [probe].

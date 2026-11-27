@@ -648,7 +648,16 @@ void Engine::send(const int port, const std::span<const std::uint8_t> message) {
 
 bool Engine::setStreamParam(const StreamHandle handle, const int param, const std::int32_t value) {
     Stream* st = stream(handle);
-    if (st == nullptr || !st->setParam(param, value)) {
+    if (st == nullptr) {
+        return false;
+    }
+    // while the transport runs, the playing sequence's streams keep their place in it: archived,
+    // loop count and position cannot be set (state matrix; other sequences take them)
+    if (player_->playing() && seqOf(handle) == current_ &&
+        (param == sp::kArchived || param == sp::kLoopCount || param == sp::kPosition)) {
+        return false;
+    }
+    if (!st->setParam(param, value)) {
         return false;
     }
     sendStreamParam(*st, param);
@@ -723,6 +732,9 @@ std::string Engine::portName(const int port) const {
 }
 
 bool Engine::setPlayingSeq(const SeqHandle seq) {
+    if (player_->playing()) {
+        return false; // not while the transport runs: nothing changes, the timer runs on
+    }
     if (seq != 0 && sequence(seq) == nullptr) {
         return false;
     }

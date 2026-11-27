@@ -173,7 +173,8 @@ uint32_t SeqDisplaceEarlier(HSTREAM stream, uint32_t from, uint32_t amount);
 uint32_t SeqDisplaceLater(HSTREAM stream, uint32_t from, uint32_t amount);
 /** 39: sorts by time (Shell's sort, which is not stable); the length. */
 uint32_t SeqTemporalSort(HSTREAM stream);
-/** 40: a patch, volume or pan also goes out at once, on the stream's channel and port. */
+/** 40: a patch, volume or pan also goes out at once, on the stream's channel and port. While the
+ *  transport runs, parameters 8, 9 and 11 of the playing sequence's streams are refused (0). */
 uint16_t SeqSetStreamParam(HSTREAM stream, uint16_t param, int32_t value);
 /** 41. */
 int32_t SeqGetStreamParam(HSTREAM stream, uint16_t param);
@@ -297,12 +298,12 @@ uint32_t SeqTickPrevMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickNextBeat(HSEQ seq, uint32_t tick);
 uint32_t SeqTickPrevBeat(HSEQ seq, uint32_t tick);
 /** 102: the sequence the transport plays (0 for none); also the one whose thru settings the input
- *  follows. */
+ *  follows. 0, and nothing changes, while the transport runs. */
 uint16_t SeqSetPlayingSeq(HSEQ seq);
 /** 103: kept; no effect found. */
 uint16_t SeqSetStandbySeq(HSEQ seq);
 /** 104: 0 the internal clock, 1 MIDI sync, 3 MIDI Time Code; another value returns 0 and changes
- *  nothing. */
+ *  nothing, and so does every value while the transport runs. */
 uint16_t SeqSetSrcClock(uint16_t source);
 /** 105. */
 uint16_t SeqGetSrcClock(void);

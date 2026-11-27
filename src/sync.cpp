@@ -76,6 +76,9 @@ bool Engine::setSrcClock(const std::uint16_t source) {
     if (source != kSourceInternal && source != kSourceMidi && source != kSourceCode) {
         return false;
     }
+    if (player_->playing()) {
+        return false; // not while the transport runs
+    }
     clockSource_ = source;
     return true;
 }

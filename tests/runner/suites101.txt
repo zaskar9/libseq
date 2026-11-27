@@ -4,6 +4,7 @@ openclose
 closed
 deferred
 ended
+running
 sysxport
 enumcb
 repkey
