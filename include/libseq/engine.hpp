@@ -351,17 +351,24 @@ public:
     /// The system the engine sends its MIDI to and takes its time from; null for none.
     void setPlatform(Platform* platform) noexcept { platform_ = platform; }
     [[nodiscard]] Platform* platform() const noexcept { return platform_; }
-    /// SeqOpen: reads the platform's options (TTSSEQ.INI) and sends Local Control Off on all 16
-    /// channels of every output port (`SendLocalOff`).
+    /// SeqOpen: counts the call. When the count becomes 1 the ports open: the engine reads the
+    /// platform's options (TTSSEQ.INI), starts its timer unless it runs already, and sends Local
+    /// Control Off on all 16 channels of every output port (`SendLocalOff`). Any other call only
+    /// counts; the sequences, the notes on and the thru settings stay as they are.
     void open();
+    /// Whether the ports are open: SeqOpen's count is 1 or more.
+    [[nodiscard]] bool portsOpen() const noexcept { return portsOpen_; }
     /// SeqGetPortName: "n: device" for port n - 1.
     [[nodiscard]] std::string portName(int port) const;
     /// The port the Song Position goes to (`SyncOutputPort`; port 1 when that is no port).
     [[nodiscard]] int syncPort() const noexcept;
-    /// SeqClose: destroys every sequence and stops the timer. 1.01 then resets its output ports
-    /// (midiOutReset); it sends nothing itself (the host's closed() may reset its ports).
+    /// SeqClose: destroys every sequence and counts SeqOpen's count down, also below 0 (as many
+    /// SeqOpen calls more are then needed). When the count becomes 0 the timer stops and the
+    /// ports close: 1.01 resets its output ports (midiOutReset) and sends nothing itself (the
+    /// host's closed() may reset its ports). The notes on stay on.
     void close();
-    /// Sends one message to a port, as the engine does all its output.
+    /// Sends one message to a port, as the engine does all its output. Nothing goes out while the
+    /// ports are closed; the engine works on as if it had.
     void send(int port, std::span<const std::uint8_t> message);
     /// SeqSetStreamParam: sets the parameter; a patch, volume or pan of 0 or more also goes out at
     /// once, on the stream's channel and port (sendStreamParam).
@@ -534,7 +541,8 @@ private:
     std::unique_ptr<Player> player_;
     SeqHandle standby_ = 0;
     unsigned timerPeriod_ = 10;
-    Options options_; // TTSSEQ.INI as SeqOpen read it
+    int openCount_ = 0; // SeqOpen calls less SeqClose calls
+    Options options_;   // TTSSEQ.INI as SeqOpen read it
     int fileError_ = 0;
     /// The event the MIDI file writer and reader work in. 1.01 keeps one for both and never clears
     /// it, so what a message does not fill (the second data byte and the duration of a program
@@ -643,6 +651,8 @@ private:
     StreamHandle sysxReceive_ = 0;
     std::uint32_t sysxReceived_ = 0;
     bool sysxFailed_ = false; // a message came in with fewer than 2 receive buffers
+    bool portsOpen_ = false;  // SeqOpen's count is 1 or more
+    bool timerRunning_ = false;
     StepRecording step_;
     std::uint32_t recCount_ = 0;
     /// An input message for the take.

@@ -14,6 +14,7 @@ and compare.
 | `input/OPTS1.INI`, `input/OPTS2.INI`, `input/OPTS1.TXT`, `input/OPTS2.TXT` | the `TTSSEQ.INI` and the MIDI input of the `options1` and `options2` suites: `[Options]` other than the usual ones (written by `gen.py`) |
 | `input/MTC.TXT` | the MIDI Time Code of the `mtc` suite: quarter frames at 24 to 30 fps, one block per case (written by `gen.py`) |
 | `input/PUNCH.TXT` | the MIDI input of the `punch` suite: a pair of controllers during each take's count-in (written by `gen.py`) |
+| `input/OPENCLS.TXT` | the MIDI input of the `openclose` suite: a note every 50 ms, from each opening of the ports on |
 | `input/PORTS.INI` | the `TTSSEQ.INI` of the `ports` suite: two output devices in reverse order, sync to port 2 |
 | `repeat-101.txt` | 1.01 run a second time and compared: whether the results repeat |
 | `coverage.txt` | the exports each version's suites call and do not call |
@@ -29,12 +30,17 @@ a 32-bit value; `@N` a pointer to the probe's buffer N, whose contents follow in
 
 ## How exact they are
 
-- Outputs and saved files repeat byte for byte (`repeat-101.txt`).
-- MIDI repeats in content and order. In the suites that play, the times repeat within 30 ms; a
-  few messages of the densest song are up to 115 ms off, when Wine's timer stalls. Times outside
-  playback only say how long the calls took and are not compared.
-- The `record` suite records live input, so its event times may differ by a few ticks between
-  runs.
+- 1.01 ran in virtual time (`tools/ttsprobe/README.md`): the MIDI times are the engine's own, to
+  the millisecond, and outputs, saved files and MIDI repeat byte for byte (`repeat-101.txt`: all
+  64 suites, run again on 2026-11-27 on a newly built environment). The `record` suite's event
+  times repeat too, since the input arrives at fixed virtual times.
+- 2.10 and 3.00 still are the real-time runs of 2026-10-29 to 2026-11-09 through the fake MIDI
+  port (all but `clone`, which ran in virtual time). Their MIDI repeats in content and order; in the suites that play, the times repeat within
+  30 ms, and a few messages of the densest song are up to 115 ms off, when Wine's timer stalls.
+  Their times outside playback only say how long the calls took. They have no `countins`,
+  `mtcbreaks`, `ports2` and `openclose`.
+- The `steprec` suite posts to the probe's window, so it needs an X display (Xvfb);
+  `mkoracles.sh` stops without one.
 - The `ports` suite runs with two fake output ports; its MIDI lines name the fake port (`@0`,
   `@2`). The `fileio` suite masks the file handle and the pointers in its callbacks.
 - The `sysexin` suite receives sysex from scripted input; it needs Wine's 16-bit MMSYSTEM with
@@ -57,3 +63,5 @@ a 32-bit value; `@N` a pointer to the probe's buffer N, whose contents follow in
 
   So `coverage.txt` reports 157 of 158 as covered.
 - Of the functions new in 2.10 and 3.00 only `SeqReceiveSysxBankEx` has a suite so far.
+- The `openclose` suite's port and timer calls are not in the capture; they are in the raw log
+  of the run (`port` and `timer` lines, `tools/ttsprobe/README.md`).

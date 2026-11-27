@@ -638,7 +638,7 @@ bool Engine::destroyStream(const StreamHandle handle) {
 }
 
 void Engine::send(const int port, const std::span<const std::uint8_t> message) {
-    if (platform_ != nullptr && !message.empty()) {
+    if (platform_ != nullptr && portsOpen_ && !message.empty()) {
         platform_->send(port, message);
     }
 }
@@ -701,6 +701,7 @@ void Engine::restartTimer() {
         timerPeriod_ = std::max(platform_->options().timerPeriod, 1U); // TimerPeriod, read again
         player_->timerStarted(platform_->milliseconds());
         platform_->startTimer(timerPeriod_);
+        timerRunning_ = true;
     }
 }
 
@@ -800,7 +801,11 @@ bool Engine::expired() const noexcept {
 }
 
 void Engine::open() {
-    thru_ = {2, 0, -1, 0, 0, -1};
+    // the count also comes back from below 0, one call at a time (suite openclose)
+    if (++openCount_ != 1) {
+        return;
+    }
+    portsOpen_ = true;
     options_ = platform_ != nullptr ? platform_->options() : Options{};
     timerPeriod_ = std::max(options_.timerPeriod, 1U);
     chaseDelay_ = options_.chaseDelay;
@@ -808,7 +813,11 @@ void Engine::open() {
     if (platform_ != nullptr) {
         player_->opened(platform_->milliseconds());
         platform_->opened(*this);
-        platform_->startTimer(timerPeriod_);
+        // a timer that a load or SeqSetPlayingSeq started while the ports were closed runs on
+        if (!timerRunning_) {
+            platform_->startTimer(timerPeriod_);
+            timerRunning_ = true;
+        }
     }
     if (options_.sendLocalOff == 0) {
         return;
@@ -827,9 +836,14 @@ void Engine::close() {
     while (!sequences_.empty()) {
         destroySequence(sequences_.begin()->first);
     }
-    notes_.clear();
+    if (--openCount_ != 0) {
+        return;
+    }
     // 1.01 sends nothing itself here: it resets its output ports (midiOutReset), and what goes out
-    // then is the driver's (Wine's sends All Sound Off and sustain off on every channel)
+    // then is the driver's (Wine's sends All Sound Off and sustain off on every channel). The
+    // notes on stay in the engine's table.
+    portsOpen_ = false;
+    timerRunning_ = false;
     if (platform_ != nullptr) {
         platform_->stopTimer();
         platform_->closed();

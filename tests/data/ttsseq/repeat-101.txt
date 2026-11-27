@@ -1,50 +1,65 @@
-ok   copypaste: midi: 51 messages in the same order
-ok   eventedit: midi: 51 messages in the same order
-ok   events: midi: 55 messages in the same order
-ok   fileio: midi: 53 messages in the same order; files: 1 identical
-ok   files: midi: 150 messages in the same order; files: 136 identical
-ok   lifecycle: midi: 48 messages in the same order
-ok   markers: midi: 51 messages in the same order
-ok   merge: midi: 81 messages in the same order
-ok   meter: midi: 55 messages in the same order
-ok   midiout: midi: 146 messages in the same order
-ok   misc: midi: 57 messages in the same order
-ok   play_E2_CHAS: midi: 145 messages, times within 5.1 ms
-ok   play_E2_KORD: midi: 91 messages, times within 7.5 ms
-ok   play_E2_METR: midi: 77 messages, times within 7.3 ms
-ok   play_E2_OVLP: midi: 77 messages, times within 10.3 ms
-ok   play_E2_SPP: midi: 69 messages, times within 2.9 ms
-ok   play_E2_STOP: midi: 75 messages, times within 12.5 ms
-ok   play_E3_DENS: midi: 577 messages, times within 126.0 ms (5 beyond 30)
-ok   play_E3_MA: midi: 85 messages, times within 15.8 ms
-ok   play_E3_MB: midi: 85 messages, times within 15.7 ms
-ok   play_E3_MC: midi: 85 messages, times within 21.1 ms
-ok   play_E3_MD: midi: 85 messages, times within 10.7 ms
-ok   play_E3_ME: midi: 85 messages, times within 11.5 ms
-ok   play_E3_MF: midi: 85 messages, times within 14.6 ms
-ok   play_E3_SHTL: midi: 97 messages, times within 9.5 ms
-ok   play_E3_SPPD: midi: 69 messages, times within 11.0 ms
-ok   play_ENG_CHAS: midi: 76 messages, times within 6.2 ms
-ok   play_ENG_LOOP: midi: 78 messages, times within 15.6 ms
-ok   play_ENG_METR: midi: 85 messages, times within 7.5 ms
-ok   play_ENG_MULT: midi: 121 messages, times within 9.3 ms
-ok   play_ENG_ORDR: midi: 102 messages, times within 16.8 ms
-ok   play_ENG_PARM: midi: 103 messages, times within 9.0 ms
-ok   play_ENG_SYNC: midi: 71 messages, times within 7.5 ms
-ok   play_ENG_SYSX: midi: 71 messages, times within 13.6 ms
-ok   play_ENG_TMPO: midi: 97 messages, times within 13.7 ms
-ok   play_FURELISE: midi: 175 messages, times within 24.7 ms
-ok   ports: midi: 139 messages, times within 12.6 ms
-ok   ranges: midi: 81 messages in the same order
-ok   record: out: 2 lines differ, first at 46: '  18 00 00 c0 05 00 00 00' / '  1a 00 00 c0 05 00 00 00'; midi: 98 messages in the same order
-ok   seqparams: midi: 55 messages in the same order
-ok   steprec: midi: 65 messages in the same order
-ok   streamparams: midi: 83 messages in the same order
-ok   streams: midi: 134 messages in the same order
-ok   sysex: midi: 53 messages in the same order; files: 1 identical
-ok   sysexin: midi: 49 messages in the same order
-ok   sysextext: midi: 48 messages in the same order
-ok   tempo: midi: 56 messages in the same order
-ok   timecode: midi: 52 messages in the same order
-ok   transport: midi: 142 messages, times within 5.5 ms
-49 of 49 suites agree
+ok   clone: midi: 21 messages in the same order
+ok   copypaste: midi: 30 messages in the same order
+ok   countins: midi: 5762 messages in the same order
+ok   eventedit: midi: 19 messages in the same order
+ok   eventkinds: midi: 50 messages, times within 0.0 ms; files: 4 identical
+ok   events: midi: 23 messages in the same order
+ok   fileio: midi: 21 messages in the same order; files: 1 identical
+ok   files: midi: 118 messages in the same order; files: 136 identical
+ok   lifecycle: midi: 16 messages in the same order
+ok   markers: midi: 22 messages in the same order
+ok   merge: midi: 49 messages in the same order
+ok   meter: midi: 23 messages in the same order
+ok   midifiles: midi: 25 messages in the same order; files: 11 identical
+ok   midiout: midi: 114 messages in the same order
+ok   misc: midi: 25 messages in the same order
+ok   mtc: midi: 5463 messages in the same order
+ok   mtcbreaks: midi: 7526 messages in the same order
+ok   openclose: midi: 192 messages in the same order
+ok   options1: midi: 1585 messages in the same order
+ok   options2: midi: 23 messages in the same order
+ok   param3: midi: 228 messages, times within 0.0 ms; files: 1 identical
+ok   play_E2_CHAS: midi: 113 messages, times within 0.0 ms
+ok   play_E2_KORD: midi: 59 messages, times within 0.0 ms
+ok   play_E2_METR: midi: 45 messages, times within 0.0 ms
+ok   play_E2_OVLP: midi: 45 messages, times within 0.0 ms
+ok   play_E2_SPP: midi: 37 messages, times within 0.0 ms
+ok   play_E2_STOP: midi: 43 messages, times within 0.0 ms
+ok   play_E3_DENS: midi: 545 messages, times within 0.0 ms
+ok   play_E3_MA: midi: 53 messages, times within 0.0 ms
+ok   play_E3_MB: midi: 53 messages, times within 0.0 ms
+ok   play_E3_MC: midi: 53 messages, times within 0.0 ms
+ok   play_E3_MD: midi: 53 messages, times within 0.0 ms
+ok   play_E3_ME: midi: 53 messages, times within 0.0 ms
+ok   play_E3_MF: midi: 53 messages, times within 0.0 ms
+ok   play_E3_SHTL: midi: 65 messages, times within 0.0 ms
+ok   play_E3_SPPD: midi: 37 messages, times within 0.0 ms
+ok   play_ENG_CHAS: midi: 44 messages, times within 0.0 ms
+ok   play_ENG_LOOP: midi: 46 messages, times within 0.0 ms
+ok   play_ENG_METR: midi: 53 messages, times within 0.0 ms
+ok   play_ENG_MULT: midi: 89 messages, times within 0.0 ms
+ok   play_ENG_ORDR: midi: 70 messages, times within 0.0 ms
+ok   play_ENG_PARM: midi: 71 messages, times within 0.0 ms
+ok   play_ENG_SYNC: midi: 39 messages, times within 0.0 ms
+ok   play_ENG_SYSX: midi: 39 messages, times within 0.0 ms
+ok   play_ENG_TMPO: midi: 65 messages, times within 0.0 ms
+ok   play_FURELISE: midi: 143 messages, times within 0.0 ms
+ok   ports: midi: 75 messages, times within 0.0 ms
+ok   ports2: midi: 133 messages, times within 0.0 ms
+ok   punch: midi: 353 messages in the same order
+ok   ranges: midi: 49 messages in the same order
+ok   record: midi: 81 messages in the same order
+ok   seqparams: midi: 23 messages in the same order
+ok   sorting: midi: 49 messages in the same order
+ok   steprec: midi: 50 messages in the same order
+ok   streamparams: midi: 51 messages in the same order
+ok   streams: midi: 102 messages in the same order
+ok   sync: midi: 681 messages in the same order
+ok   sysex: midi: 21 messages in the same order; files: 1 identical
+ok   sysexin: midi: 26 messages in the same order
+ok   sysextext: midi: 16 messages in the same order
+ok   tempo: midi: 24 messages in the same order
+ok   thru: midi: 266 messages in the same order
+ok   timecode: midi: 20 messages in the same order
+ok   transport: midi: 110 messages, times within 0.0 ms
+64 of 64 suites agree

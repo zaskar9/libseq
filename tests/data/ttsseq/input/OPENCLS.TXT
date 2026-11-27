@@ -1,0 +1,26 @@
+# MIDI input for the openclose suite: times in ms from the moment the engine connects to the
+# input (each time its ports open); one note on channel 3 per 50 ms.
+20 92 30 64
+30 82 30 40
+70 92 31 64
+80 82 31 40
+120 92 32 64
+130 82 32 40
+170 92 33 64
+180 82 33 40
+220 92 34 64
+230 82 34 40
+270 92 35 64
+280 82 35 40
+320 92 36 64
+330 82 36 40
+370 92 37 64
+380 82 37 40
+420 92 38 64
+430 82 38 40
+470 92 39 64
+480 82 39 40
+520 92 3a 64
+530 82 3a 40
+570 92 3b 64
+580 82 3b 40

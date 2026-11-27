@@ -370,6 +370,45 @@ with flag 1, which no suite read back. A new suite, `clone`, sets a stream's pat
 track position and clones it both ways: the events and the name always come along, the parameters only with
 flag 1, the same in all three versions.
 
+### 20. Open and closed (2026-11-13 and 27)
+
+On 2026-11-10 the library was released as 1.1.0: every suite passed. Three days later the work on
+2.10 came to `SeqSleep` and `SeqWake`, which close and reopen the MIDI ports, and the questions
+asked of 2.10 there were put to 1.01 as well. It answered them in ways the release did not know:
+
+- `SeqOpen` and `SeqClose` count. The ports open when the count becomes 1 and close when it
+  becomes 0, and the count goes below 0: one `SeqClose` too many costs one `SeqOpen`.
+- With the ports closed nothing goes out, but every call works as before, and the engine keeps
+  its table of notes on. A note "sent" while closed is on when the ports open again.
+- `SeqClose` did not empty that table, as libseq did.
+
+The suites had missed this because each of them opened the engine once, did its work and closed
+it. No suite had called anything in another state. So the release was withdrawn on 2026-11-27
+(its tag and its GitHub release deleted, the work on 2.10 parked on the branch `draft/2.10`), and
+the work went back to 1.01.
+
+The new suite, `openclose`, walks through the states: opened twice, closed, closed once too
+often, open again, and a playback across an opening. To see the ports themselves, the
+virtual-time MIDI layer now writes a line to its log whenever a port opens, closes or is reset,
+next to the timer lines it had. Writing the suite brought up more:
+
+- Every `SeqClose` destroys the sequences, also the one that leaves the ports open.
+- The thru settings are not set by `SeqOpen`, as the notes of step 16 said. They are there from
+  the loading of the DLL and survive every close.
+- The timer is not tied to the ports. A load and `SeqSetPlayingSeq` start it while the ports are
+  closed, and a playback then runs without a sound. `SeqPlayStart` does not start it: without a
+  timer the engine says it plays and stands still.
+- When the ports open during such a playback, its clock runs at 100 bpm until the next tempo
+  change in the map. 2.10 does the same after `SeqWake`, which is where it was first seen.
+- A `SeqClose` during a playback leaves the engine playing sequences that are gone, and it
+  crashes at the next timer run. libseq ends the playback.
+
+Two things stayed open, and both show the limit of asking by script. Before the ports have
+opened for the first time, `SeqOpen` gives the handles of existing sequences out again, but not
+later; four scripts found no rule that is more than a guess. And the list above is what these
+scripts happened to ask: it does not show that the open state has no other effect. Step 21 is
+about that.
+
 ## In this folder
 
 | File | Content |

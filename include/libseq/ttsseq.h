@@ -82,10 +82,13 @@ typedef uint16_t (*SEQFILEPROC)(uint16_t code, uint16_t word, uint32_t value);
 
 /** 2: 0x0101. */
 uint16_t SeqGetVersion(void);
-/** 3: reads the options (TTSSEQ.INI) and sends Local Control Off on every channel of every port
+/** 3: counts the call. When the count becomes 1 the ports open: the engine reads the options
+ *  (TTSSEQ.INI), starts its timer and sends Local Control Off on every channel of every port
  *  (SendLocalOff). The programs pass 0, 0. Returns 1. */
 uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
-/** 4: destroys every sequence and stops the timer. Returns 1. */
+/** 4: destroys every sequence and counts down, also below 0. When the count becomes 0 the timer
+ *  stops and the ports close; until the next opening nothing goes out, and the engine works on
+ *  as if it had. Notes left on stay on in its table. Returns 1. */
 uint16_t SeqClose(void);
 /** 5: 1 once when the playback has ended by itself; its stop output goes out then. */
 uint16_t SeqIdle(void);
@@ -424,8 +427,9 @@ typedef struct LIBSEQOPTIONS {
 } LIBSEQOPTIONS;
 
 /** The MIDI ports and the clock (1.01 has them from Windows). Every member may be NULL but send and
- *  milliseconds; context is passed back to each. While the engine is open the host calls
- *  LibSeqTimer every timer period, and LibSeqReceive for every message that comes in. */
+ *  milliseconds; context is passed back to each. Between startTimer and stopTimer the host calls
+ *  LibSeqTimer every timer period (the engine also starts its timer while its ports are closed),
+ *  and between opened and closed LibSeqReceive for every message that comes in. */
 typedef struct LIBSEQPLATFORM {
     void* context;
     /** The number of output ports, from 0 (TTSSEQ.INI's [MIDI Output Devices]). */
@@ -438,11 +442,12 @@ typedef struct LIBSEQPLATFORM {
     void (*send)(void* context, int port, const uint8_t* message, size_t length);
     /** A clock in milliseconds that only goes forward. */
     uint32_t (*milliseconds)(void* context);
-    /** SeqOpen and SeqClose: the host starts and stops its input. */
+    /** The ports open (the first SeqOpen) and close (the SeqClose that matches it): the host
+     *  starts and stops its input. */
     void (*opened)(void* context);
     void (*closed)(void* context);
-    /** From now on call LibSeqTimer every periodMs milliseconds, the first time periodMs from now;
-     *  stopTimer: no more. */
+    /** From now on call LibSeqTimer every periodMs milliseconds, the first time periodMs from now
+     *  (the ports' opening, SeqSetPlayingSeq and every load); stopTimer: no more (their closing). */
     void (*startTimer)(void* context, unsigned periodMs);
     void (*stopTimer)(void* context);
     /** The engine waits in a loop (count-in, sync, sysex): let a little time pass. */

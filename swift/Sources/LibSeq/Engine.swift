@@ -49,9 +49,11 @@ public final class SeqEngine {
 
     // MARK: lifecycle, timer, input
 
-    /// Reads the options and sends Local Control Off on every channel of every port.
+    /// Counts the call. The first one opens the ports: the engine reads the options, starts its
+    /// timer and sends Local Control Off on every channel of every port.
     public func open() { cxx.open() }
-    /// Stops the timer.
+    /// Destroys every sequence and counts down. The call that matches the first `open()` stops the
+    /// timer and closes the ports; until the next opening nothing goes out.
     public func close() { cxx.close() }
     /// True once when the playback has ended by itself; call it now and then while playing.
     public func idle() -> Bool { cxx.idle() }

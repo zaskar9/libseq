@@ -76,5 +76,10 @@ step recording, sysex receive and send, `SeqTxMidiMsg`, and following MIDI clock
 Code, and the devices and options that `TTSSEQ.INI` holds, through the platform interface. Their
 timing reproduces 1.01 to the millisecond, measured with Wine in virtual time
 (`docs/reverse-engineering/ttsseq-api.md`, Timing). All of it is reachable through 1.01's own
-interface in C, one function per export (`include/libseq/ttsseq.h`, `DESIGN.md`). An earlier exploration
+interface in C, one function per export (`include/libseq/ttsseq.h`, `DESIGN.md`).
+
+A first release 1.1.0 of 2026-11-10 was withdrawn on 2026-11-27: it passed every suite, but the
+suites had asked each function in one state only, and 1.01 behaves in ways they did not show
+(`docs/reverse-engineering/README.md`, step 20). The work on 1.01 continues until its states are
+covered; then 1.1.0 is released again. An earlier exploration
 (versions 0.1.0 to 0.8.1) is kept on the branch `archive/0.x`.

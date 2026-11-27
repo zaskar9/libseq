@@ -61,13 +61,14 @@ public:
     virtual void send(int port, std::span<const std::uint8_t> message) = 0;
     /// A clock in milliseconds that only goes forward.
     [[nodiscard]] virtual std::uint32_t milliseconds() const = 0;
-    /// SeqOpen and SeqClose: the host starts and stops its input (and may start and stop its
-    /// timer here).
+    /// The ports open (the first SeqOpen) and close (the SeqClose that matches it): the host
+    /// starts and stops its input.
     virtual void opened(Engine& engine) { static_cast<void>(engine); }
     virtual void closed() {}
     /// The engine (re)starts its timer: from now on the host calls Engine::timer every
     /// `periodMs` milliseconds, the first time `periodMs` from now (1.01 restarts it at SeqOpen,
-    /// SeqSetPlayingSeq and every load). stopTimer: at SeqClose.
+    /// SeqSetPlayingSeq and every load, also while the ports are closed). stopTimer: when the
+    /// ports close.
     virtual void startTimer(unsigned periodMs) { static_cast<void>(periodMs); }
     virtual void stopTimer() {}
     /// The engine waits in a loop (the count-in, the wait for MIDI sync, a sysex receive) and

@@ -31,6 +31,7 @@ public:
     [[nodiscard]] Engine& engine() const noexcept { return *engine_; }
 
     // ---- lifecycle, timer, input
+    /// SeqOpen and SeqClose: they count, and the ports are open while the count is 1 or more.
     void open() const;
     void close() const;
     /// True once when the playback has ended by itself (SeqIdle).

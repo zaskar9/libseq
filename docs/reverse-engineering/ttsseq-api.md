@@ -57,14 +57,53 @@ names table, next to the exports) reads "Twelve Tone Systems Seqencer Engine", w
 |---|---|
 | `SeqGetVersion()` | AX = 0x0101, 0x020A, 0x0300 [probe] |
 | `SeqWire(1)` | 2.10 opens the MIDI port only when called before `SeqOpen` (Cakewalk Apprentice 1.04 does) [probe] |
-| `SeqOpen(0, 0)` | opens the configured ports; returns 1 on 1.01 and 0 on 2.10/3.00 when it works [probe] |
+| `SeqOpen(0, 0)` | counts the call and opens the configured ports when the count becomes 1 (below); returns 1 on 1.01 and 0 on 2.10/3.00 when it works [probe] |
 | `SeqIdle()` | called from the program's message loop; returns 1 once when playback has reached the end, and the engine sends its stop output then [trace, probe] |
-| `SeqClose()` | sends nothing itself in 1.01. The All Sound Off (CC 120) and sustain off (CC 64 = 0) on every channel seen on the host's clock come from Wine's ALSA driver resetting the port (`midiOutReset`); in virtual time they are gone [probe, virtual time] |
+| `SeqClose()` | destroys every sequence, counts down, and closes the ports when the count becomes 0 (below). It sends nothing itself in 1.01. The All Sound Off (CC 120) and sustain off (CC 64 = 0) on every channel seen on the host's clock come from Wine's ALSA driver resetting the port (`midiOutReset`); in virtual time they are gone [probe, virtual time] |
 
 On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 channels
 [probe], channel by channel, each on every port in turn (1.01, two ports: suite `ports`), unless
 `SendLocalOff` is 0. 2.10 and 3.00 skip a port whose manufacturer ID is 255; 1.01 does not
 [probe].
+
+### Open and closed (1.01)
+
+`SeqOpen` and `SeqClose` count, and the ports follow the count [probe, virtual time, suite
+`openclose`; the port and timer calls are in the raw log of the run]:
+
+- The count starts at 0. `SeqOpen` adds 1, `SeqClose` takes 1 away, also below 0: after one
+  `SeqClose` too many, the next `SeqOpen` opens nothing and the one after it does (four too many
+  need four more).
+- When the count becomes 1 the ports open: the MIDI output and input open, the timer starts
+  unless it runs already, and Local Control Off goes out. A `SeqOpen` at any other count does
+  nothing else: no message goes out and no sequence is touched.
+- When the count becomes 0 the ports close: the timer stops, the input closes, the output is
+  reset and closed.
+- Every `SeqClose` destroys all sequences, whatever the count: the next `SeqCreateSeq` returns 1.
+- While the ports are closed nothing goes out, and the engine works on as if it had. The calls
+  return what they return otherwise (`SeqTxMidiMsg` 1, and 0 for a message it refuses).
+  `SeqCreateSeq`, the loads, the parameters and the transport work.
+- The table of notes on is kept through all of it. A note sent before the close, or "sent" while
+  closed, is still on after the next opening: a second note-on for it first sends its note-off.
+  A note-off while closed takes the note out of the table. `SeqClose` ends no note.
+- The thru settings (MIDI thru, below) are kept too: a thru channel set before the close still
+  applies after the next opening. They start as those of a new sequence when the DLL is loaded;
+  `SeqOpen` does not set them.
+- The timer does not depend on the ports. A load and `SeqSetPlayingSeq` start it (stop and start
+  when it runs), also while the ports are closed, and then it runs on over a `SeqClose` below
+  count 0; only the closing of the ports stops it. `SeqPlayStart` does not start it: a playback
+  started with closed ports and no timer says it plays (`SeqExpired` 0) and does not move.
+- With the timer running, a playback started while the ports are closed runs in silence, at the
+  tempo of its map. When the ports open during it, it sounds from there, and its clock runs at
+  100 bpm from the opening until the next tempo change in the map (ENG_TMPO from tick 360: 100 bpm up to
+  the change at tick 480, then the map's 60 bpm). A stop while closed empties the table of
+  notes on without a sound.
+- A `SeqClose` during a playback does not stop it: the sequences are gone and `SeqExpired` still
+  answers 0. When the timer runs again (the next opening) the engine crashes; so does a
+  `SeqClose` at a count above 1 during a playback, at once. libseq ends the playback instead.
+- Not settled: what the calls do before the ports have opened for the first time. A sequence
+  created then answers its calls, but the `SeqOpen` calls up to the first opening give its
+  handle out again (question C1 in `code-reading.md`).
 
 ## Sequences and parameters
 
@@ -295,7 +334,8 @@ unless noted [probe]:
   for a note that is on; for a note that is not on nothing is sent, but the result is still 1.
   A second note-on for a note that is on first sends a note-on with velocity 0. A note left on is
   not turned off by `SeqClose` (on the host's clock Wine's driver sends "all sound off",
-  controller 120, when the port closes).
+  controller 120, when the port closes), and the engine still has it as on after the next
+  `SeqOpen` (Open and closed, above).
 - Result 1 when sent; 0, and nothing sent, for pitch wheel (0xEn, whatever the data), statuses
   below 0x80 or above 0xEF, channels above 15, and data bytes above 0x7F. So the panic's pitch
   wheel reset never goes out.
@@ -312,8 +352,9 @@ What comes in is echoed to the output, with the scripted input of the fake port 
 `thru`]. In 1.01:
 
 - The engine keeps its own copy of the thru settings, sequence parameters 7 to 12. It starts with
-  those of a new sequence (mode 2, port 0, channel -1, Local On port -1) at `SeqOpen`, so the input
-  is echoed before any sequence exists. `SeqSetPlayingSeq(seq)` copies all of them from `seq`
+  those of a new sequence (mode 2, port 0, channel -1, Local On port -1) when the DLL is loaded, so
+  the input is echoed before any sequence exists; `SeqOpen` does not set them again (suite
+  `openclose`). `SeqSetPlayingSeq(seq)` copies all of them from `seq`
   (`SeqSetPlayingSeq(0)` turns the echo off), and `SeqSetSeqParam` on the current sequence copies
   the one it sets. Nothing else changes the copy: it stays when that sequence is destroyed and
   when a new one becomes current, and a sequence that is not current has no effect.
@@ -624,8 +665,9 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
   rounds them, divided by ppq: exact ticks (60,000,000 / bpm / ppq) put FURELISE 10 ms off.
   Across a tempo change the time past the change counts at the new tick (ENG_TMPO); counting the
   time since the last run at one tempo does not fit.
-- When the timer starts (`SeqOpen`, `SeqSetPlayingSeq`, every load) the next run counts from one
-  tick before that moment. Seen in 2.10's MIDI clock output, which follows E (F8 at every run
+- When the timer starts (the opening of the ports, `SeqSetPlayingSeq`, every load) the next run
+  counts from one tick before that moment, and a playback start after it counts from there (a
+  start right after a load with closed ports, suite `openclose`). Seen in 2.10's MIDI clock output, which follows E (F8 at every run
   where E / clk grows: periods 7, 10, 13 and 20 ms, 100 and 120 bpm), and in every count-in.
 - E starts at 0 at the first `SeqOpen` and carries over `SeqClose` and the next `SeqOpen` (a
   hundred close and open cycles at every millisecond phase; suite `countins`). Starting again at

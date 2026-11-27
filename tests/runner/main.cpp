@@ -142,7 +142,7 @@ public:
     /// One millisecond on: the timer when due, then the input due.
     void step() {
         ++probe_->clock;
-        if (timer_ && open_ && probe_->clock >= nextRun_) {
+        if (timer_ && probe_->clock >= nextRun_) {
             nextRun_ += period_;
             LibSeqTimer();
         }
