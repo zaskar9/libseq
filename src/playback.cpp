@@ -301,21 +301,44 @@ void Player::emit(const Item& it) {
         }
         break;
     case Kind::Sysex:
-        for (const auto& [id, bank] : seq_->sysxBanks) {
-            if (bank.number == it.bank) {
-                const Platform* p = engine_->platform();
-                if (p != nullptr && it.port < p->outputPorts() && !bank.data.empty()) {
-                    engine_->send(it.port, bank.data);
+        defer({true, it.bank, {}});
+        break;
+    case Kind::String:
+        // only an event whose kind plays takes a place in the ring
+        if (const Stream* st = seq_->stream(it.stream); st != nullptr && it.event < st->events().size()) {
+            const Event& e = st->events()[it.event];
+            if (engine_->playsStringEvent(e)) {
+                defer({false, -1, e});
+            }
+        }
+        break;
+    }
+}
+
+void Player::defer(const Deferred& d) {
+    // the ring does not know when it is full: the 64th waiting event leaves it empty again
+    ring_.at(ringIn_) = d;
+    ringIn_ = (ringIn_ + 1) % ring_.size();
+}
+
+void Player::deliver() {
+    while (ringOut_ != ringIn_) {
+        const Deferred d = ring_.at(ringOut_);
+        ringOut_ = (ringOut_ + 1) % ring_.size();
+        if (!d.sysex) {
+            engine_->playStringEvent(d.event);
+            continue;
+        }
+        // the bank of that number in the sequence that plays now, to the bank's own port
+        const Platform* p = engine_->platform();
+        for (const auto& [id, bank] : seq_ != nullptr ? seq_->sysxBanks : decltype(seq_->sysxBanks){}) {
+            if (bank.number == d.bank) {
+                if (p != nullptr && bank.port >= 0 && bank.port < p->outputPorts() && !bank.data.empty()) {
+                    engine_->send(bank.port, bank.data);
                 }
                 break;
             }
         }
-        break;
-    case Kind::String:
-        if (const Stream* st = seq_->stream(it.stream); st != nullptr && it.event < st->events().size()) {
-            engine_->playStringEvent(st->events()[it.event]);
-        }
-        break;
     }
 }
 
@@ -965,6 +988,10 @@ Tick Player::recordTick() const {
 }
 
 std::uint16_t Player::idle() {
+    if (!playing_) {
+        return 0;
+    }
+    deliver(); // before the stop output of a playback that has ended
     if (!playing_ || !ended_) {
         return 0;
     }

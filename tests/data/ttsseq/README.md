@@ -32,7 +32,7 @@ a 32-bit value; `@N` a pointer to the probe's buffer N, whose contents follow in
 
 - 1.01 ran in virtual time (`tools/ttsprobe/README.md`): the MIDI times are the engine's own, to
   the millisecond, and outputs, saved files and MIDI repeat byte for byte (`repeat-101.txt`: all
-  64 suites, run again on 2026-11-27 on a newly built environment). The `record` suite's event
+  66 suites, run again on 2026-11-27 on a newly built environment). The `record` suite's event
   times repeat too, since the input arrives at fixed virtual times.
 - 2.10 and 3.00 still are the real-time runs of 2026-10-29 to 2026-11-09 through the fake MIDI
   port (all but `clone`, which ran in virtual time). Their MIDI repeats in content and order; in the suites that play, the times repeat within
@@ -63,5 +63,7 @@ a 32-bit value; `@N` a pointer to the probe's buffer N, whose contents follow in
 
   So `coverage.txt` reports 157 of 158 as covered.
 - Of the functions new in 2.10 and 3.00 only `SeqReceiveSysxBankEx` has a suite so far.
+- The `deferred` and `sysxport` suites wait with `sleep`, which does not call `SeqIdle`; the
+  other suites that play wait with `idle`, which calls it every millisecond.
 - The `openclose` suite's port and timer calls are not in the capture; they are in the raw log
   of the run (`port` and `timer` lines, `tools/ttsprobe/README.md`).

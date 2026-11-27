@@ -174,7 +174,7 @@ struct Marker {
 struct SysxBank {
     std::int16_t number = -1; // -1 for a bank made with SeqCreateSysxBank
     bool autoSend = false;
-    std::int16_t port = 0; // parameter 3; a guess: later file versions keep a port per bank
+    std::int16_t port = 0; // parameter 3: the port the bank's events go to (suite sysxport)
     std::string name;
     std::vector<std::uint8_t> data;
 
@@ -346,6 +346,11 @@ public:
     /// when it fails.
     StreamHandle mergeStreams(SeqHandle seq, StreamHandle a, StreamHandle b, bool destroyB, Tick offset);
 
+    /// SeqDelEvt: the event at the stream's cursor goes (Stream::erase); a string event is freed
+    /// first, as when its stream goes (message 3 to its kind's procedure, unless kNoFree).
+    bool deleteEvent(Stream& stream);
+    /// SeqDeleteRange: Stream::eraseRange, after the string events in the range are freed.
+    Stream::RangeResult deleteRange(Stream& stream, std::size_t first, std::size_t end);
     /// SeqDestroyStream: the stream goes, after its string events are freed (freeStringEvents).
     bool destroyStream(StreamHandle handle);
     /// The system the engine sends its MIDI to and takes its time from; null for none.
@@ -483,6 +488,8 @@ public:
     static constexpr std::uint32_t kNoFree = 2;
     /// A string event plays: its kind's procedure gets message 1 with a copy of it and length 0.
     void playStringEvent(const Event& event);
+    /// Whether the event's kind is registered with a procedure and plays (no kNoPlay).
+    [[nodiscard]] bool playsStringEvent(const Event& event) const noexcept;
     /// SeqCallEventProc: the procedure of the event's kind (its status), 0 when there is none.
     std::uint32_t callEventProc(std::uint16_t message, Event& event, std::uint16_t length);
     /// The names of the kinds, by number.
@@ -530,6 +537,7 @@ private:
     /// The free message (3) for the string events of a stream that goes (also when a load fails),
     /// but not for kinds registered with kNoFree.
     void freeStringEvents(Stream& stream);
+    void freeStringEvent(Event& event);
     /// Writes a stream as chunk 18 to the open file, with the string events' procedures; false
     /// when one fails. `w` holds what is not written yet.
     bool stringStream(const Stream& stream, std::uint32_t number, bytes::Writer& w);

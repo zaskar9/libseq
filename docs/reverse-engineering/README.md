@@ -441,6 +441,36 @@ watching or reading, and the state survey: for every exported function, which of
 states it tests and which it changes. The suites are then extended until that table is covered.
 At the time of this step nothing has been read and the tools for level 2 do not exist yet.
 
+### 22. What waits for SeqIdle (2026-11-27)
+
+The first question of the log (O3) went to more scripts. It had been seen in passing on
+2026-11-13 that a sysex event of a playback did not go out when no `SeqIdle` was called. Every
+suite until then had waited with the probe's `idle`, which calls `SeqIdle` every millisecond, as
+Cakewalk's message loop does. Waiting with `sleep` instead showed how much the timer leaves to
+`SeqIdle`:
+
+- Sysex bank events and the play message of string events do not come from the timer. It keeps
+  a copy of each event, and `SeqIdle` sends or calls them, in their order, while a playback
+  runs.
+- The copies wait through a stop, through the destruction of their sequence and through
+  `SeqClose`. The next playback's first `SeqIdle` gets them, and a sysex event then sends the
+  bank of its number in the sequence that plays by then.
+- The store is a ring of 64 with no count. 255 waiting events left 63, 256 none, 257 one, 600
+  left 24: always the count modulo 64. The first run with 280 events had left 24 too, which also
+  fits a ring of 256; the run with 255 told the two apart.
+
+Three more things came out on the way, each a statement of an earlier step that had been too
+narrow or wrong:
+
+- A sysex event goes to its bank's port, bank parameter 3, which the notes had as a value "with
+  no visible use". libseq had sent it to the stream's port; with one port that is the same.
+- `SeqDelEvt` and `SeqDeleteRange` free the string events they delete. The `eventkinds` suite
+  had said that they free nothing, because the kinds it deleted were registered not to be freed.
+- `SeqClose` unregisters every event kind.
+
+The suites `deferred` and `sysxport` record all of it. What a script cannot show is whether the
+ring is all that `SeqIdle` handles; that is question C2 of the log.
+
 ## In this folder
 
 | File | Content |

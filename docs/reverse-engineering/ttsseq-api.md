@@ -62,7 +62,7 @@ names table, next to the exports) reads "Twelve Tone Systems Seqencer Engine", w
 | `SeqGetVersion()` | AX = 0x0101, 0x020A, 0x0300 [probe] |
 | `SeqWire(1)` | 2.10 opens the MIDI port only when called before `SeqOpen` (Cakewalk Apprentice 1.04 does) [probe] |
 | `SeqOpen(0, 0)` | counts the call and opens the configured ports when the count becomes 1 (below); returns 1 on 1.01 and 0 on 2.10/3.00 when it works [probe] |
-| `SeqIdle()` | called from the program's message loop; returns 1 once when playback has reached the end, and the engine sends its stop output then [trace, probe] |
+| `SeqIdle()` | called from the program's message loop; returns 1 once when playback has reached the end, and the engine sends its stop output then. While a playback runs it also sends the sysex events and calls the string events whose time has come (What waits for SeqIdle) [trace, probe] |
 | `SeqClose()` | destroys every sequence, counts down, and closes the ports when the count becomes 0 (below). It sends nothing itself in 1.01. The All Sound Off (CC 120) and sustain off (CC 64 = 0) on every channel seen on the host's clock come from Wine's ALSA driver resetting the port (`midiOutReset`); in virtual time they are gone [probe, virtual time] |
 
 On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 channels
@@ -84,6 +84,7 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
 - When the count becomes 0 the ports close: the timer stops, the input closes, the output is
   reset and closed.
 - Every `SeqClose` destroys all sequences, whatever the count: the next `SeqCreateSeq` returns 1.
+  It also unregisters every event kind (suite `deferred`). What waits for `SeqIdle` stays.
 - While the ports are closed nothing goes out, and the engine works on as if it had. The calls
   return what they return otherwise (`SeqTxMidiMsg` 1, and 0 for a message it refuses).
   `SeqCreateSeq`, the loads, the parameters and the transport work.
@@ -397,7 +398,7 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   reports the end and `SeqPlayStop` returns 0 (1.01: suite `ports2`).
 - The start call sends the Song Position Pointer, the streams' patch, volume and pan and the
   search-back; the events at the start position go out with the timer's next run, after the call
-  has returned (a string event's play message comes after the call's result) [probe].
+  has returned (a string event's play message comes later still, from `SeqIdle`) [probe].
 - `SeqGetEnd(seq)` is the time of the last event of any stream, where it starts (1680 for
   ENG_ORDR, whose last note lasts until 1920); the playback runs on until the last note has
   ended. `SeqSetDur` and `SeqGetDur` keep a number for the program; the engine does not use it.
@@ -688,6 +689,33 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
 - Input that arrives at a millisecond is taken at the next run after it; input at the same
   millisecond as a run waits for the following one.
 
+### What waits for SeqIdle
+
+The timer of 1.01 neither sends sysex banks nor calls the procedures of string events. It leaves
+both to `SeqIdle` [probe, virtual time, suites `deferred` and `sysxport`]:
+
+- When the time of a sysex bank event or of a string event comes, the timer puts a copy of the
+  event into a ring. A string event gets a place only when its kind is registered and plays
+  (registered without bit 0).
+- `SeqIdle` takes the waiting events out, in their order, but only while a playback runs. At the
+  end of a playback they go out first, then the stop output. `SeqIdle` while stopped leaves them
+  in.
+- Nothing else empties the ring. Events wait through a stop, through the destruction of their
+  sequence, through `SeqClose` and the next `SeqOpen`, and go out at the first `SeqIdle` of
+  whatever playback comes next.
+- A sysex event sends the bank with its number in the sequence that plays when it goes out, to
+  that bank's port (bank parameter 3), not the stream's. When that sequence has no bank of the
+  number, nothing goes out.
+- A string event calls the procedure of its kind as registered when it goes out, with the copy:
+  changing or deleting the event in its stream after its time has no effect on the call. When no
+  kind of its number is registered then, the event is taken out without a call.
+- The ring has 64 places and no count. The 64th waiting event leaves it empty; of n events that
+  wait, the last n mod 64 are left (66 leave 2, 64 leave none).
+- With the ports closed, `SeqIdle` takes the events out and nothing sounds.
+
+A program that calls `SeqIdle` from its message loop, as Cakewalk does, sees none of this except
+that a sysex event goes out a little after its time. libseq keeps the ring as it is.
+
 ### Playback
 
 - At each run every event at a tick up to E goes out (event grids of 1, 7, 23 and 30 ticks,
@@ -830,8 +858,8 @@ without the patch is a little less exact than 86Box's.
   `SeqSortMarkers` (which returns the number of markers) use the converted ticks. `SeqInsMarker`
   puts a marker after those at the same time.
 - **Bank details** [probe, suite `sysex`]: parameter 1 is the auto-send flag, 2 the bank number
-  (signed 16 bits, -1 for a bank made with `SeqCreateSysxBank`), 3 a signed 16-bit value with no
-  visible use (perhaps the port of later versions); 0, 4 and 5 read 0 and cannot be set (the set
+  (signed 16 bits, -1 for a bank made with `SeqCreateSysxBank`), 3 the port the bank's events go to during a playback (signed
+  16 bits, 0 as loaded; a port that is not there gets nothing; suite `sysxport`); 0, 4 and 5 read 0 and cannot be set (the set
   returns 0). `SeqGetSysxBankName` copies as much of the name as fits and returns 1 only when a
   name was there and all of it fitted. `SeqSysxBin2Asc` writes "XX " per byte with CR LF after
   every `n` bytes, nothing at all for an empty bank, and returns the number of bytes;
@@ -1049,9 +1077,15 @@ The `eventkinds` suite (1.01, 2.10, 3.00) and the probes behind it [probe]:
 - Freeing: when a stream or a sequence is destroyed (also by `SeqClose`, and when a load fails),
   message 3 goes to every string event whose kind was registered without bit 1. The first values
   probed (0x11, 0x22, 0x33, 0x44) made this look like a rule about kind 1; values 0 to 4 showed
-  the bits. Playing calls the procedure with message 1 for every string event whose kind was
-  registered without bit 0, when the event's time comes (from the timer, after the start call has
-  returned). All three versions behave alike here.
+  the bits. `SeqDelEvt` and `SeqDeleteRange` free the string events they delete in the same way
+  (1.01, suite `deferred`; the `eventkinds` suite deletes only events of kinds with bit 1 and so
+  did not show it). `SeqPutEvt` over a string event frees nothing.
+- Playing sends message 1 for every string event whose kind was registered without bit 0. In
+  1.01 the message does not come when the event's time comes: it waits for `SeqIdle` (What waits
+  for SeqIdle, below). The suites of 2.10 and 3.00 call `SeqIdle` every millisecond and do not
+  show which way those versions go.
+- `SeqClose` unregisters every kind, after the events of the sequences it destroys were freed:
+  the next `SeqRegisterEventKind` returns 1 (1.01, suite `deferred`).
 
 ### Baggage (3.00)
 

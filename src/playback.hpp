@@ -138,6 +138,18 @@ private:
     [[nodiscard]] Tick limit() const noexcept;
     void schedule();
     void emit(const Item& item);
+    /// What waits for SeqIdle. 1.01's timer does not send sysex banks and does not call the
+    /// procedures of string events: it puts a copy of the event into a ring of 64, and SeqIdle
+    /// takes them out while a playback runs. Nothing else empties the ring, not a stop, not the
+    /// end of the sequence, not SeqClose. It has no count: of n waiting events the last n mod 64
+    /// are left (suite deferred).
+    struct Deferred {
+        bool sysex = false;
+        int bank = -1; // sysex: the bank's number
+        Event event;   // a string event, as it was when its time came
+    };
+    void defer(const Deferred& d);
+    void deliver();
     void noteOn(const Item& item);
     void noteOff(const Off& off);
     void searchBack(Tick start);
@@ -161,6 +173,9 @@ private:
     std::int64_t pOffset_ = 0;       // the position counter: the clock plus this
     std::size_t next_ = 0;
     std::vector<Item> items_;
+    std::array<Deferred, 64> ring_{};
+    std::size_t ringIn_ = 0;
+    std::size_t ringOut_ = 0;
     OffHeap offs_;
     Tick end_ = 0;          // the last tick anything happens, the ends of notes included
     Tick clickTick_ = 0;    // the metronome's next beat

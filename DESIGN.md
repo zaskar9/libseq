@@ -131,13 +131,13 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 27 | `SEQGETEVTCOPY` | `SeqGetEvtCopy` | as `SeqGetEvt` |
 | 28 | `SEQPUTEVT` | `SeqPutEvt` | `Stream::put` |
 | 29 | `SEQINSEVT` | `SeqInsEvt` | `Stream::insert` |
-| 30 | `SEQDELEVT` | `SeqDelEvt` | `Stream::erase` |
+| 30 | `SEQDELEVT` | `SeqDelEvt` | `Engine::deleteEvent` |
 | 31 | `SEQMOVEEVT` | `SeqMoveEvt` | `Stream::move` |
 | 32 | `SEQCLONESTREAM` | `SeqCloneStream` | `Sequence::clone` |
 | 33 | `SEQADOPTSTREAM` | `SeqAdoptStream` | `Engine::adoptStream` |
 | 34 | `SEQMERGESTREAMS` | `SeqMergeStreams` | `Engine::mergeStreams` |
 | 35 | `SEQINSERTRANGE` | `SeqInsertRange` | `Stream::insertRange` |
-| 36 | `SEQDELETERANGE` | `SeqDeleteRange` | `Stream::eraseRange` |
+| 36 | `SEQDELETERANGE` | `SeqDeleteRange` | `Engine::deleteRange` |
 | 37 | `SEQDISPLACEEARLIER` | `SeqDisplaceEarlier` | `Stream::displaceEarlier` |
 | 38 | `SEQDISPLACELATER` | `SeqDisplaceLater` | `Stream::displaceLater` |
 | 39 | `SEQTEMPORALSORT` | `SeqTemporalSort` | `Stream::sort` |

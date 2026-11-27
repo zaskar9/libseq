@@ -836,6 +836,9 @@ void Engine::close() {
     while (!sequences_.empty()) {
         destroySequence(sequences_.begin()->first);
     }
+    // the event kinds go with every SeqClose, after their events were freed (suite deferred)
+    kinds_.clear();
+    kindNames_.clear();
     if (--openCount_ != 0) {
         return;
     }
@@ -878,6 +881,11 @@ const Engine::EventKind* Engine::kindOf(const std::uint8_t status) const noexcep
     return it == kinds_.end() ? nullptr : &it->second;
 }
 
+bool Engine::playsStringEvent(const Event& event) const noexcept {
+    const EventKind* k = kindOf(event.status);
+    return k != nullptr && k->proc && (k->value & kNoPlay) == 0;
+}
+
 void Engine::playStringEvent(const Event& event) {
     const EventKind* k = kindOf(event.status);
     if (k != nullptr && k->proc && (k->value & kNoPlay) == 0) {
@@ -891,13 +899,32 @@ std::uint32_t Engine::callEventProc(const std::uint16_t message, Event& event, c
     return k == nullptr || !k->proc ? 0 : k->proc(message, event, length);
 }
 
+void Engine::freeStringEvent(Event& event) {
+    const EventKind* k = kindOf(event.status);
+    if (k != nullptr && k->proc && (k->value & kNoFree) == 0) {
+        k->proc(ek::kFree, event, 0);
+    }
+}
+
 void Engine::freeStringEvents(Stream& stream) {
     for (Event& e : stream.events()) {
-        const EventKind* k = kindOf(e.status);
-        if (k != nullptr && k->proc && (k->value & kNoFree) == 0) {
-            k->proc(ek::kFree, e, 0);
-        }
+        freeStringEvent(e);
     }
+}
+
+bool Engine::deleteEvent(Stream& stream) {
+    if (stream.cursor < stream.events().size()) {
+        freeStringEvent(stream.events()[stream.cursor]);
+    }
+    return stream.erase();
+}
+
+Stream::RangeResult Engine::deleteRange(Stream& stream, const std::size_t first, const std::size_t end) {
+    const std::size_t size = stream.events().size();
+    for (std::size_t i = first; i < std::min(end, size); ++i) {
+        freeStringEvent(stream.events()[i]);
+    }
+    return stream.eraseRange(first, end);
 }
 
 bool Engine::destroySequence(const SeqHandle handle) {

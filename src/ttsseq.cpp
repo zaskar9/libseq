@@ -334,7 +334,7 @@ uint16_t SeqInsEvt(const HSTREAM stream, const SEQEVENT* event) {
 
 uint16_t SeqDelEvt(const HSTREAM stream) {
     Stream* s = findStream(stream);
-    return s != nullptr && s->erase() ? 1 : 0;
+    return s != nullptr && engine().deleteEvent(*s) ? 1 : 0;
 }
 
 uint32_t SeqMoveEvt(const HSTREAM stream, const uint32_t tick) {
@@ -375,7 +375,7 @@ uint32_t SeqDeleteRange(const HSTREAM stream, const uint32_t first, const uint32
     }
     // AX as the engine leaves it: the first index when the range is empty, the length when
     // nothing changes, else 1
-    switch (s->eraseRange(first, end)) {
+    switch (engine().deleteRange(*s, first, end)) {
     case Stream::RangeResult::Empty:
         return first & 0xffffU;
     case Stream::RangeResult::Unchanged:

@@ -86,11 +86,13 @@ uint16_t SeqGetVersion(void);
  *  (TTSSEQ.INI), starts its timer and sends Local Control Off on every channel of every port
  *  (SendLocalOff). The programs pass 0, 0. Returns 1. */
 uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
-/** 4: destroys every sequence and counts down, also below 0. When the count becomes 0 the timer
- *  stops and the ports close; until the next opening nothing goes out, and the engine works on
- *  as if it had. Notes left on stay on in its table. Returns 1. */
+/** 4: destroys every sequence, unregisters every event kind and counts down, also below 0. When
+ *  the count becomes 0 the timer stops and the ports close; until the next opening nothing goes
+ *  out, and the engine works on as if it had. Notes left on stay on in its table. Returns 1. */
 uint16_t SeqClose(void);
-/** 5: 1 once when the playback has ended by itself; its stop output goes out then. */
+/** 5: 1 once when the playback has ended by itself; its stop output goes out then. While a
+ *  playback runs, it also sends the sysex events and calls the string events whose time has come:
+ *  the timer leaves them to this call, in a ring of 64. Call it often. */
 uint16_t SeqIdle(void);
 /** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. */
 HSEQ SeqCreateSeq(uint16_t reserved1, uint16_t reserved2);
@@ -140,7 +142,8 @@ uint16_t SeqGetEvtCopy(HSTREAM stream, SEQEVENT* event);
 uint16_t SeqPutEvt(HSTREAM stream, const SEQEVENT* event);
 /** 29: inserts the event at the cursor. */
 uint16_t SeqInsEvt(HSTREAM stream, const SEQEVENT* event);
-/** 30: deletes the event at the cursor. */
+/** 30: deletes the event at the cursor; a string event is freed first (its kind's procedure gets
+ *  message 3). */
 uint16_t SeqDelEvt(HSTREAM stream);
 /** 31: gives the event at the cursor the tick and moves it after the last event at or before it;
  *  returns its new index. */
@@ -157,8 +160,8 @@ HSTREAM SeqMergeStreams(HSEQ seq, HSTREAM a, HSEQ seqB, HSTREAM b, uint16_t dest
 /** 35: inserts copies of all events of src before index, keeping their times, without sorting.
  *  Returns 1. */
 uint32_t SeqInsertRange(HSTREAM dst, uint32_t index, HSTREAM src);
-/** 36: deletes the events from first up to end (not included). 1; the first index when the range
- *  is empty, the length when nothing changes (ttsseq-api.md). */
+/** 36: deletes the events from first up to end (not included); string events are freed first. 1;
+ *  the first index when the range is empty, the length when nothing changes (ttsseq-api.md). */
 uint32_t SeqDeleteRange(HSTREAM stream, uint32_t first, uint32_t end);
 /** 37, 38: moves the events from the tick on earlier or later; the length (ttsseq-api.md). */
 uint32_t SeqDisplaceEarlier(HSTREAM stream, uint32_t from, uint32_t amount);
@@ -347,6 +350,7 @@ uint16_t SeqDestroySysxBank(HSYSXBANK bank);
 uint16_t SeqEmptySysxBank(HSYSXBANK bank);
 /** 128: like SeqEnumStreams. */
 uint32_t SeqEnumSysxBanks(HSEQ seq, SEQENUMPROC proc, uint32_t value);
+/** 129, 130: parameter 1 is auto-send, 2 the bank's number, 3 the port its events go to. */
 uint16_t SeqSetSysxBankParam(HSYSXBANK bank, uint16_t param, int32_t value);
 int32_t SeqGetSysxBankParam(HSYSXBANK bank, uint16_t param);
 uint16_t SeqSetSysxBankName(HSYSXBANK bank, const char* name);
