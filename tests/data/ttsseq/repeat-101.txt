@@ -50,6 +50,7 @@ ok   play_ENG_SYNC: midi: 39 messages, times within 0.0 ms
 ok   play_ENG_SYSX: midi: 39 messages, times within 0.0 ms
 ok   play_ENG_TMPO: midi: 65 messages, times within 0.0 ms
 ok   play_FURELISE: midi: 143 messages, times within 0.0 ms
+ok   playingseq: midi: 87 messages, times within 0.0 ms
 ok   ports: midi: 75 messages, times within 0.0 ms
 ok   ports2: midi: 133 messages, times within 0.0 ms
 ok   preopen: midi: 22 messages in the same order
@@ -75,4 +76,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-77 of 77 suites agree
+78 of 78 suites agree

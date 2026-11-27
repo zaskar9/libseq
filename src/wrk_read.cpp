@@ -340,8 +340,8 @@ public:
     /// Lets the event procedure read a string event's data from the chunk; false when it fails.
     std::function<bool(Event&, Reader&)> stringEvent;
 
-    /// The metronome note (parameters 17 to 21), set on the engine only when the sequence becomes
-    /// the current one (Engine::current_).
+    /// The metronome note (parameters 17 to 21), set on the engine only when the file loads into
+    /// the playing sequence's handle (Engine::current_).
     std::optional<std::array<std::int32_t, 5>> metronome;
 
 private:

@@ -570,10 +570,12 @@ private:
     Event midiScratch_;
     /// The parameters all sequences share, as a new sequence starts them.
     std::array<std::int32_t, qp::kCount> shared_{};
-    /// 1.01's current sequence: the playing sequence (SeqSetPlayingSeq), or the sequence created
-    /// while there is none, until it is destroyed. A `.WRK` file sets the shared metronome note
-    /// only when its sequence becomes the current one (the midifiles suite).
-    SeqHandle current_ = 0;
+    /// The playing sequence, as a handle: 1 from the beginning, then whatever SeqSetPlayingSeq
+    /// was given, with or without a sequence there. It stays when its sequence is destroyed and
+    /// over SeqClose and SeqOpen: the sequence made in that place next plays (suite playingseq). A
+    /// `.WRK` file sets the shared metronome note only when it loads into this handle (the
+    /// midifiles suite).
+    SeqHandle current_ = 1;
     /// The thru settings the input follows, parameters 7 to 12 (suite thru): the defaults of a new
     /// sequence at SeqOpen, all of them taken from the playing sequence by SeqSetPlayingSeq (mode 0
     /// for none), and one of them when it is set on the current sequence. Nothing else changes

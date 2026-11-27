@@ -609,6 +609,32 @@ MIDI Clock counter and the playback's work inside each tick. Four playbacks with
 suites for the registers (`runtempo`, `clockreg`). The state matrix lost 12 of its 53
 exceptions. `state/clock-101.md` lists the bytes and how each was found.
 
+### 27. The playing sequence is a handle (2026-11-27)
+
+The suite for the clock's registers was written with a first line "no playing sequence yet:
+nothing goes out". The DLL sent MIDI Clocks there. libseq did too, because of a rule from
+chapters 13 and 16: "a sequence created while there is no current one becomes the current one".
+Both agreed, and the line in my suite was wrong. That made the rule worth a second look.
+
+A handful of scripts with the MIDI Clocks as the lamp gave a simpler rule. The engine keeps the
+handle of the playing sequence as a number. It is 1 when the DLL is loaded. `SeqSetPlayingSeq`
+stores whatever it is given, and returns 1 also for a handle with no sequence. Nothing ever
+clears it: not the destruction of its sequence, not `SeqClose`. Whatever sequence is in that
+place plays. The old rule was this one seen through the cases the suites happened to have: the
+first sequence gets handle 1, and a sequence made after the playing one was destroyed usually
+gets the same handle again. It was wrong where the handles differ: with handle 2 playing and
+both sequences destroyed, the next sequence gets handle 1 and does not play.
+
+The belief from the last chapter, "a Cakewalk load sets the tempo to 100 bpm", was this too. A
+new sequence starts with one tempo, 100 bpm, and when it is made at the playing sequence's
+handle that tempo goes to the clock, as with `SeqSetTempo`. The loads I had watched then were
+all the first sequence after an opening.
+
+Two things the DLL does here are not copied. A start with no sequence at the handle crashes
+it. And it goes on reading the memory of a destroyed playing sequence: the MIDI Clocks keep
+coming until something else is made there. The suite clears parameter 6 before it destroys a
+sequence, so that this does not show (suite `playingseq`).
+
 ## In this folder
 
 | File | Content |

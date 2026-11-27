@@ -144,7 +144,7 @@ Each entry starts at level 2. The column "Functions" bounds what may be read if 
 | C5 | What reads sequence parameter 3 ("Now jumped"), and what uses the standby sequence (`SeqSetStandbySeq`)? | Both are stored and read back; no effect on anything a script can see was found | `SeqSetStandbySeq`; the readers of both variables | open |
 | C6 | What tells MIDI thru mode 1 (manual) from mode 2 (auto)? | Both echo everything in every probe | The input path, where it reads parameter 7 | open |
 | C7 | What is the word that comes with code 3 in the load and save callbacks? | Its values in the probes show no pattern | `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile`, at the VARS chunk | open |
-| C8 | What does the engine do with a handle it does not hold: does any function check? | Scripts see crashes and garbage, which says nothing about the cases that happen to work | The handle lookup that the functions share | open |
+| C8 | What does the engine do with a handle it does not hold: does any function check? Level 1 on 2026-11-27 answered it for one function: `SeqSetPlayingSeq` does not check, it stores the handle (suite `playingseq`) | Scripts see crashes and garbage, which says nothing about the cases that happen to work | The handle lookup that the functions share | open |
 | C9 | Is the limit of MIDI Time Code after the offset exactly 4096 quarter notes, and where does it come from? | Scripts found a limit near that value; the exact rule needs many long runs | The time code path, at that comparison | open |
 
 ### The state survey (S1)

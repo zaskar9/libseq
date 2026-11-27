@@ -84,6 +84,7 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
 - When the count becomes 0 the ports close: the timer stops, the input closes, the output is
   reset and closed.
 - Every `SeqClose` destroys all sequences, whatever the count: the next `SeqCreateSeq` returns 1.
+  The handle of the playing sequence stays as it was (Transport).
   It also unregisters every event kind (suite `deferred`). What waits for `SeqIdle` stays.
 - While the ports are closed nothing goes out, and the engine works on as if it had. The calls
   return what they return otherwise (`SeqTxMidiMsg` 1, and 0 for a message it refuses).
@@ -381,9 +382,9 @@ What comes in is echoed to the output, with the scripted input of the fake port 
   (`SeqSetPlayingSeq(0)` turns the echo off), and `SeqSetSeqParam` on the current sequence copies
   the one it sets. Nothing else changes the copy: it stays when that sequence is destroyed and
   when a new one becomes current, and a sequence that is not current has no effect.
-- The current sequence is the playing sequence: the one `SeqSetPlayingSeq` names, or else the
-  first sequence created while there is none. Its streams' patch, volume and pan go out when set
-  (Transport); those of other sequences do not.
+- The current sequence is the playing sequence: the sequence at the handle the engine keeps for
+  it (Transport). Its streams' patch, volume and pan go out when set; those of other sequences
+  do not.
 - Mode 0 echoes nothing; 1 (manual) and 2 (auto) echo every channel message, whether a sequence
   plays or not; no difference between them was found. Sysex and system messages are not echoed,
   and the record filter (parameter 28) does not apply.
@@ -438,9 +439,18 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   volume or pan it takes from a track after the track's first other message. Neither happens
   for a sequence other than the current one (loaded or created while another one is), nor for a
   stream with no channel [probe, the load output of the `files` suite].
-- The playing sequence is 1.01's current sequence: `SeqSetPlayingSeq` makes a sequence the one
-  whose stream parameters go out when set, and a sequence created while there is none (none
-  created yet, or the current one destroyed) becomes it [probe, suite `thru`].
+- The playing sequence is a handle the engine keeps, not a sequence [probe, virtual time, suite
+  `playingseq`; before that suite `thru`]. It is 1 from the beginning, so the first sequence
+  plays without a call. `SeqSetPlayingSeq` takes any value and returns 1: with 0, or with a
+  handle that holds no sequence, nothing is the playing sequence, until a sequence is made in
+  that place. The handle stays when its sequence is destroyed, and over `SeqClose` and
+  `SeqOpen`: the next sequence made there is the playing sequence again, and one made in
+  another place is not. Such a new sequence brings its first tempo to the clock: 100 bpm, also
+  for a load whose file begins with another tempo. A start with no sequence at the handle
+  crashes the DLL; libseq returns 0. After its sequence is destroyed the DLL also goes on
+  reading what is left of it (its parameter 6 keeps the MIDI Clocks going); libseq does not.
+  The playing sequence is the one whose stream parameters go out when set, whose thru settings
+  `SeqSetPlayingSeq` copies, and whose parameter 6 turns the sync output on.
 - `SeqGetNow(seq)` is polled constantly by all three programs [trace].
 - Song Position Pointer: when playback starts, every version sends `F2` with the start position
   in MIDI beats (tick / (ppq / 4)), before Start or Continue, also when MIDI sync is off
@@ -713,7 +723,10 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
     and `SeqClearTempoMap` on the playing sequence set it at once, whatever the tick, stopped
     or playing; a playback then keeps it until it comes to its map's next tempo. On another
     sequence they do not touch it. Nor do `SeqInsTempo`, `SeqDelTempo`, `SeqRecalcTempoMap`,
-    `SeqSetPlayingSeq`, a load, a stop or the end of a playback. So the stopped clock runs at
+    `SeqSetPlayingSeq`, a load, a stop or the end of a playback. One case looks like an
+    exception: a sequence made in the place of the playing sequence's handle, by `SeqCreateSeq`
+    or a load, sets it to 100 bpm, the first tempo of every new sequence (Transport; suite
+    `playingseq`). So the stopped clock runs at
     the tempo the last playback came to, and after an opening at 100 bpm whatever the song's
     tempo is. The count-ins and the 100 bpm after an opening during a playback (Open and
     closed) are this register.
@@ -1091,7 +1104,7 @@ file (the `*_M.WRK` files); libseq reads them into the same sequences (`src/smf_
 Parameters 17 to 21 (metronome port, channel, key, velocity and duration) are one setting for
 all sequences in 1.01: setting them on one sequence shows on every other, and a new sequence finds
 them as they were [probe, `midifiles`]. A `.WRK` file's chunk 17 sets them only when its sequence
-becomes the current one: the one created while there is none, until it is destroyed. With a
+is the playing sequence: when the file loads into the handle the engine keeps for it (Transport). With a
 sequence open, loading SYN_MAPS leaves the metronome as it was; after that sequence is destroyed,
 it takes SYN_MAPS's. The `*_M.WRK` files show the same: each holds the metronome of the song loaded
 before it.

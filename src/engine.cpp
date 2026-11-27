@@ -624,8 +624,10 @@ SeqHandle Engine::createSequence() {
     }
     sequences_.emplace(h, std::make_unique<Sequence>(h, &shared_));
     player_->created();
-    if (current_ == 0) {
-        current_ = h;
+    if (h == current_) {
+        // a new sequence in the place of the playing sequence's handle: it is the playing
+        // sequence, and its first tempo, 100 bpm, is the clock's (suite playingseq)
+        player_->setRunningTempo(Player::kDefaultTempo);
     }
     return h;
 }
@@ -735,9 +737,8 @@ bool Engine::setPlayingSeq(const SeqHandle seq) {
     if (player_->playing()) {
         return false; // not while the transport runs: nothing changes, the timer runs on
     }
-    if (seq != 0 && sequence(seq) == nullptr) {
-        return false;
-    }
+    // any handle is taken: with no sequence there nothing plays, until one is made in that place
+    // (1.01 crashes when a start comes before that)
     current_ = seq;
     restartTimer(); // 1.01 starts its timer again (timeKillEvent, timeSetEvent)
     const Sequence* s = sequence(seq);
@@ -981,9 +982,7 @@ bool Engine::destroySequence(const SeqHandle handle) {
     if (standby_ == handle) {
         standby_ = 0;
     }
-    if (handle == current_) {
-        current_ = 0;
-    }
+    // (the playing sequence's handle stays: a sequence made in its place later plays)
     sequences_.erase(handle);
     return true;
 }

@@ -301,9 +301,12 @@ uint32_t SeqTickNextMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickPrevMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickNextBeat(HSEQ seq, uint32_t tick);
 uint32_t SeqTickPrevBeat(HSEQ seq, uint32_t tick);
-/** 102: the sequence the transport plays (0 for none); also the one whose thru settings the input
- *  follows, whose parameter 6 turns the MIDI sync output on, and whose ppq the clock takes here.
- *  0, and nothing changes, while the transport runs. */
+/** 102: the sequence the transport plays; also the one whose thru settings the input follows,
+ *  whose parameter 6 turns the MIDI sync output on, and whose ppq the clock takes here. The
+ *  engine keeps the handle, not the sequence: it is 1 from the beginning; any value is taken (1
+ *  is returned), and with no sequence there nothing plays until one is made in that place; it
+ *  stays when its sequence is destroyed and over SeqClose. 0, and nothing changes, while the
+ *  transport runs. */
 uint16_t SeqSetPlayingSeq(HSEQ seq);
 /** 103: kept; no effect found. */
 uint16_t SeqSetStandbySeq(HSEQ seq);
