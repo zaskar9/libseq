@@ -174,10 +174,11 @@ private:
     void stopOutput(bool zeroControllers);
     void silence();
     void click(bool downbeat);
+    void clickOff();
     void clicks(Tick upTo);
     void countInRun();
     void scheduleClock();
-    [[nodiscard]] Tick clickTicks() const;
+    [[nodiscard]] int clickClocks(int beat) const;
     void send(int port, std::initializer_list<std::uint8_t> bytes);
 
     // (ordered by size, for the padding)
@@ -198,18 +199,21 @@ private:
     Tick stepNext_ = 0;     // the tick of the playback's next step
     Tick clickTick_ = 0;    // the metronome's next beat
     Tick clickOffTick_ = 0; // the metronome: when the click sounding ends
-    unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one
-    Tick spanTick_ = 0;     // MIDI clock: where the next clock's span begins
-    std::int64_t base_ = 0; // a take after its count-in: its start (the clock counts from -1)
-    double codeLast_ = -1;  // MIDI Time Code: the last quarter frame's time at this run, in ticks
-    double deadline_ = 0;   // MIDI Time Code: the playback ends when the clock passes it
-    Tick recordTick_ = 0;   // recording: where the take starts
+    Tick clickStart_ = 0;   // where it began, the beat it is on (0: its end is settled), and how
+    Tick clickBeat_ = 0;    // far the measure lets it go
+    Tick clickCap_ = 0;
+    std::int64_t clickShift_ = 0; // the metronome: how far Now was moved since it began to count
+    unsigned clocks_ = 0;         // MIDI clock: clocks held for the next one
+    Tick spanTick_ = 0;           // MIDI clock: where the next clock's span begins
+    std::int64_t base_ = 0;       // a take after its count-in: its start (the clock counts from -1)
+    double codeLast_ = -1;        // MIDI Time Code: the last quarter frame's time at this run, in ticks
+    double deadline_ = 0;         // MIDI Time Code: the playback ends when the clock passes it
+    Tick recordTick_ = 0;         // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
     Tick loopFrom_ = 0;
     Tick loopThru_ = 0;
     Tick stopTick_ = 0;
-    Off click_{}; // the click sounding
     std::uint32_t lastRunMs_ = 0;
     std::uint16_t countInBeats_ = 0;
     std::uint16_t countInDone_ = 0;
@@ -219,6 +223,7 @@ private:
     bool playing_ = false;
     bool ended_ = false; // reached the end; SeqIdle reports it
     bool clickOn_ = false;
+    bool metronome_ = false; // the metronome clicks in this playback (parameter 13 or 14 at the start)
     Drive drive_ = Drive::Timer;
     bool waiting_ = false;    // external sync: the start waits for it
     bool firstClock_ = false; // MIDI clock: the next clock is the first after Start or Continue

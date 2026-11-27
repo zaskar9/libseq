@@ -79,3 +79,5 @@ playingseq
 playtempo
 playedit
 playports
+metronome
+metronote

@@ -16,6 +16,8 @@ ok   lifecycle: midi: 16 messages in the same order
 ok   markers: midi: 22 messages in the same order
 ok   merge: midi: 49 messages in the same order
 ok   meter: midi: 23 messages in the same order
+ok   metronome: midi: 984 messages, times within 0.0 ms
+ok   metronote: midi: 54 messages, times within 0.0 ms
 ok   midifiles: midi: 25 messages in the same order; files: 11 identical
 ok   midiout: midi: 114 messages in the same order
 ok   misc: midi: 25 messages in the same order
@@ -79,4 +81,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-81 of 81 suites agree
+83 of 83 suites agree

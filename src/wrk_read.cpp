@@ -422,9 +422,12 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
             }
         }
         loader.finish();
-        if (loader.metronome && current_ == h) {
+        if (loader.metronome) {
             for (int p = qp::kMetroPort; p <= qp::kMetroDuration; ++p) {
                 s.setParam(p, (*loader.metronome)[static_cast<std::size_t>(p - qp::kMetroPort)]);
+            }
+            if (current_ == h) {
+                takeMetronome(s);
             }
         }
         ask(fileproc::kEnd, fileproc::kFile);

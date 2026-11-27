@@ -22,8 +22,6 @@ closedplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set 
 ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 #
 # Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
-record 019 SEQSETNOW # open: the metronome clicks again after Now is set; the DLL keeps its beat
-record 024 SEQREWIND # open: the metronome clicks again after Now is set; the DLL keeps its beat
 play 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 record 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
 closedplay 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequence (measure 3 here, not measure 1)
@@ -31,4 +29,3 @@ ended 088 SEQINSMETER # open: the DLL refuses some inserts into the playing sequ
 record 118 SEQPLAYSTOP # open: during a recording the DLL stops the clock and still says it runs
 record 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on
 steprec 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on
-play 174 SEQSETSEQPARAM 13 # open: the metronome parameter set during a playback

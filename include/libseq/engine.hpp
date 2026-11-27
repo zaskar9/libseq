@@ -198,12 +198,12 @@ struct SysxParse {
 /// A sequence: streams, parameters, maps, markers and sysex banks.
 class Sequence {
 public:
-    /// `shared` holds the parameters the sequences of an engine share (Sequence::isShared); without
-    /// it the sequence keeps its own.
+    /// `shared` holds the engine's copy of the parameters every sequence reads from the engine
+    /// (Sequence::isShared); without it the sequence reads its own.
     explicit Sequence(SeqHandle handle, std::array<std::int32_t, qp::kCount>* shared = nullptr);
 
-    /// The metronome note (parameters 17 to 21) is one for all sequences in 1.01: setting it on one
-    /// sequence shows on every other, and a new sequence finds it as it was.
+    /// The metronome note (parameters 17 to 21): every sequence keeps its own, and reads the
+    /// engine's copy, which is the playing sequence's (Engine::takeMetronome).
     [[nodiscard]] static constexpr bool isShared(const int p) noexcept {
         return p >= qp::kMetroPort && p <= qp::kMetroDuration;
     }
@@ -212,6 +212,12 @@ public:
 
     [[nodiscard]] std::int32_t param(int p) const noexcept;
     bool setParam(int p, std::int32_t value) noexcept;
+    /// The sequence's own value of a parameter the engine keeps a copy of (the metronome's note,
+    /// 17 to 21): what `setParam` stored, where `param` reads the engine's copy.
+    [[nodiscard]] std::int32_t ownParam(int p) const noexcept {
+        return p < 0 || p >= qp::kCount ? 0 : params_[static_cast<std::size_t>(p)];
+    }
+
     /// The streams in the order of their ids.
     [[nodiscard]] std::vector<Stream*> streams() const;
     [[nodiscard]] Stream* stream(StreamHandle handle) const noexcept;
@@ -570,8 +576,12 @@ private:
     /// change or channel pressure that is read) is what the last message left there, from an
     /// earlier file too.
     Event midiScratch_;
-    /// The parameters all sequences share, as a new sequence starts them.
+    /// The engine's copy of the metronome's note (parameters 17 to 21), which every sequence reads.
+    /// Each sequence keeps its own; the copy is the playing sequence's, taken when
+    /// SeqSetPlayingSeq chooses it and when one of the five is set on it (a load into its handle
+    /// too). It starts as a new sequence's (suite metronote).
     std::array<std::int32_t, qp::kCount> shared_{};
+    void takeMetronome(const Sequence& s);
     /// The playing sequence, as a handle: 1 from the beginning, then whatever SeqSetPlayingSeq
     /// was given, with or without a sequence there. It stays when its sequence is destroyed and
     /// over SeqClose and SeqOpen: the sequence made in that place next plays (suite playingseq). A

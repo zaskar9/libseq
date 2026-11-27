@@ -298,7 +298,9 @@ bool Sequence::setParam(const int p, const std::int32_t value) noexcept {
         return false;
     }
     const auto i = static_cast<std::size_t>(p);
-    (shared_ != nullptr && isShared(p) ? *shared_ : params_)[i] = store(kSeqKinds[i], value);
+    // (the metronome's note is kept by the sequence; reading gives the engine's copy, which
+    // follows the playing sequence: Engine::takeMetronome)
+    params_[i] = store(kSeqKinds[i], value);
     return true;
 }
 
@@ -746,6 +748,7 @@ bool Engine::setPlayingSeq(const SeqHandle seq) {
     const Sequence* s = sequence(seq);
     if (s != nullptr) {
         player_->setClockPpq(s->ppq); // the clock takes its ppq here, and only here
+        takeMetronome(*s);            // and the engine the sequence's metronome note
     }
     for (int p = qp::kThruMode; p <= qp::kLocalOnPort; ++p) {
         thru_[static_cast<std::size_t>(p - qp::kThruMode)] = s != nullptr ? s->param(p) : 0;
@@ -761,7 +764,16 @@ bool Engine::setSeqParam(const SeqHandle seq, const int param, const std::int32_
     if (seq == current_ && param >= qp::kThruMode && param <= qp::kLocalOnPort) {
         thru_[static_cast<std::size_t>(param - qp::kThruMode)] = s->param(param);
     }
+    if (seq == current_ && param >= qp::kMetroPort && param <= qp::kMetroDuration) {
+        takeMetronome(*s);
+    }
     return true;
+}
+
+void Engine::takeMetronome(const Sequence& s) {
+    for (int p = qp::kMetroPort; p <= qp::kMetroDuration; ++p) {
+        shared_[static_cast<std::size_t>(p)] = s.ownParam(p);
+    }
 }
 
 bool Engine::setStandbySeq(const SeqHandle seq) {

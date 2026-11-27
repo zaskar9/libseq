@@ -473,8 +473,7 @@ void Player::stopOutput(const bool zeroControllers) {
         ports.insert(port);
     }
     if (clickOn_) {
-        send(click_.port, {click_.status, click_.key, 0});
-        clickOn_ = false;
+        clickOff(); // the click sounding ends first
     }
     std::map<int, std::array<std::set<std::uint8_t>, 16>> byChannel;
     for (const auto& [port, channel, key] : engine_->notes_) {
@@ -511,10 +510,7 @@ void Player::silence() {
     for (const auto& [port, channel, key] : engine_->notes_) {
         byChannel[port].at(static_cast<std::size_t>(channel)).insert(static_cast<std::uint8_t>(key));
     }
-    if (clickOn_) {
-        byChannel[click_.port].at(click_.status & 0x0fU).insert(click_.key);
-        clickOn_ = false;
-    }
+    clickOn_ = false;
     for (const auto& [port, channels] : byChannel) {
         for (unsigned ch = 0; ch < 16; ++ch) {
             for (const std::uint8_t key : channels.at(ch)) {
@@ -528,52 +524,86 @@ void Player::silence() {
 
 // ---- the metronome
 
-Tick Player::clickTicks() const {
-    // the duration counts MIDI clocks (24 a quarter note); 1.01 ends the click two clocks before
-    // that count, and a duration of 1 wraps round to 23 clocks
+int Player::clickClocks(const int beat) const {
+    // The click's length in MIDI clocks, for a beat of `beat` clocks. Duration 1 is one clock less
+    // than the beat. Otherwise it is the duration less 2; from one clock less than the beat on,
+    // the click lasts until the next one ends it (durations 0 to 127 in four meters; suite
+    // metronome).
     const int d = seq_->param(qp::kMetroDuration);
-    const int clocks = d >= 2 ? d - 2 : 24 + d - 2;
-    return static_cast<Tick>(clocks) * seq_->ppq / 24;
+    if (d == 1) {
+        return beat - 1;
+    }
+    return d - 2 >= beat - 1 ? beat : std::max(d - 2, 0);
 }
 
 void Player::click(const bool downbeat) {
     (void)downbeat; // 1.01's MIDI click is the same on every beat
+    // the click is a note like any other in the engine's table of notes on
     const int port = seq_->param(qp::kMetroPort);
-    const auto status =
-        static_cast<std::uint8_t>(0x90U | (static_cast<unsigned>(seq_->param(qp::kMetroChannel)) & 0xfU));
+    const Platform* p = engine_->platform();
+    if (p == nullptr || port < 0 || port >= p->outputPorts()) {
+        return;
+    }
+    const auto channel = static_cast<unsigned>(seq_->param(qp::kMetroChannel)) & 0xfU;
+    const auto status = static_cast<std::uint8_t>(0x90U | channel);
     const std::uint8_t key = byte(seq_->param(qp::kMetroKey));
-    if (clickOn_) {
-        send(click_.port, {click_.status, click_.key, 0});
+    if (!engine_->notes_.insert(Engine::NoteKey{port, static_cast<int>(channel), key}).second) {
+        send(port, {status, key, 0});
     }
     send(port, {status, key, byte(seq_->param(qp::kMetroVelocity))});
-    click_ = {0, port, status, key};
     clickOn_ = true;
 }
 
+void Player::clickOff() {
+    // the end of the click is the end of the metronome's note as it is set now: when the note was
+    // changed while a click sounded, that click stays on until the stop
+    clickOn_ = false;
+    const int port = seq_->param(qp::kMetroPort);
+    const auto channel = static_cast<unsigned>(seq_->param(qp::kMetroChannel)) & 0xfU;
+    const std::uint8_t key = byte(seq_->param(qp::kMetroKey));
+    if (engine_->notes_.erase({port, static_cast<int>(channel), key}) > 0) {
+        send(port, {static_cast<std::uint8_t>(0x90U | channel), key, 0});
+    }
+}
+
 void Player::clicks(const Tick upTo) {
-    const bool on = seq_->param(recording_ ? qp::kMetroRecord : qp::kMetroPlay) != 0 &&
-                    seq_->param(qp::kMetroVelocity) > 0 && seq_->param(qp::kMetroDuration) > 0;
+    // The metronome counts its beats down by itself. Whether it clicks at all is settled at the
+    // start (parameter 13 or 14 set during a playback changes nothing); the note, the velocity and
+    // the duration are read at each beat. A beat lasts what the meter at its tick says, in the
+    // clock's ppq, so the beats go on at their pace when Now is set or the sequence's ppq
+    // changes (suite playedit).
+    const bool sounds = metronome_ && seq_->param(qp::kMetroVelocity) > 0 && seq_->param(qp::kMetroDuration) > 0;
     const std::uint16_t ppq = seq_->ppq;
+    const auto clk = static_cast<Tick>(clockTicks());
     for (;;) {
-        // the click's end, when it comes before the next beat
-        const bool beatDue = on && clickTick_ <= upTo;
+        // the click's end, when it comes before the next beat: by the duration as it is now, at the
+        // latest one MIDI clock before the next measure
+        if (clickOn_ && clickBeat_ > 0) {
+            const auto length = static_cast<Tick>(clickClocks(static_cast<int>(clickBeat_ / clk))) * clk;
+            clickOffTick_ = clickStart_ + std::min(length, clickCap_);
+        }
+        const bool beatDue = clickTick_ <= upTo;
         if (clickOn_ && clickOffTick_ <= upTo && (!beatDue || clickOffTick_ <= clickTick_)) {
-            send(click_.port, {click_.status, click_.key, 0});
-            clickOn_ = false;
+            clickOff();
             continue;
         }
         if (!beatDue) {
             return;
         }
-        const auto [tick, downbeat] = beatAtOrAfter(seq_->meterMap, clickTick_, ppq);
-        if (tick > upTo) {
-            clickTick_ = tick;
-            return;
+        const Tick tick = clickTick_;
+        // where the beat is for the metronome: Now set during the playback does not move it
+        const auto own = static_cast<Tick>(std::max<std::int64_t>(static_cast<std::int64_t>(tick) - clickShift_, 0));
+        const MeterEntry& meter = seq_->meterMap.entries()[seq_->meterMap.indexAtTick(own)];
+        const Tick beat = std::max<Tick>(MeterMap::beatTicks(meter, clockPpq_), 1);
+        if (sounds) {
+            click(false);
+            clickStart_ = tick;
+            clickBeat_ = beat;
+            const Tick measureEnd = nextMeasureStart(seq_->meterMap, own, ppq);
+            clickCap_ = measureEnd > own + clk ? measureEnd - clk - own : 0;
+            clickOffTick_ = tick + beat; // (set from the duration at the next look)
         }
-        click(downbeat);
-        const Tick last = nextMeasureStart(seq_->meterMap, tick, ppq) - ppq / 24;
-        clickOffTick_ = std::min(tick + clickTicks(), last);
-        clickTick_ = beatAtOrAfter(seq_->meterMap, tick + 1, ppq).first;
+        clickTick_ = tick + beat;
     }
 }
 
@@ -602,12 +632,11 @@ void Player::countInRun() {
     // the beats left count down from the begin, a beat at a time, whatever Now does to the clicks
     countInDone_ = static_cast<std::uint16_t>(1 + (index - countInBegin_) / beat);
     if (crossed_ && clickOn_ && index >= countInOff_) {
-        send(click_.port, {click_.status, click_.key, 0});
-        clickOn_ = false;
+        clickOff();
     }
     if (clickNow) {
         click(true);
-        countInOff_ = index + static_cast<std::int64_t>(clickTicks()) / clk;
+        countInOff_ = index + clickClocks(static_cast<int>(beat));
     }
     if (clock_.value() + pOffset_ < countInTarget_) {
         return;
@@ -624,8 +653,10 @@ void Player::countInRun() {
         // the click goes off in the take, as many MIDI clocks after its start as it had left past
         // the next one (Now 1000, with and without Song Position)
         clickOffTick_ = recordTick_ + static_cast<Tick>(std::max<std::int64_t>(countInOff_ - index - 1, 0) * clk);
+        clickBeat_ = 0; // (its end is settled)
     }
     clickTick_ = beatAtOrAfter(seq_->meterMap, recordTick_ + (clickNow ? 1 : 0), seq_->ppq).first;
+    clickShift_ = 0;
 }
 
 // ---- the transport
@@ -700,6 +731,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     seek(tick);
     stepNext_ = tick;
     clickTick_ = beatAtOrAfter(seq_->meterMap, tick, ppq).first;
+    clickShift_ = 0;
+    metronome_ = seq_->param(recording ? qp::kMetroRecord : qp::kMetroPlay) != 0;
     clickOn_ = false;
     ended_ = false;
     offs_.clear();
@@ -765,6 +798,7 @@ void Player::go(const Tick from) {
     seek(from);
     stepNext_ = from;
     clickTick_ = beatAtOrAfter(seq_->meterMap, from, seq_->ppq).first;
+    clickShift_ = 0;
     spanTick_ = from;
     clocks_ = 0;
     firstClock_ = true;
@@ -918,6 +952,7 @@ void Player::schedule() {
             seek(loopFrom_);
             stepNext_ = loopFrom_;
             clickTick_ = beatAtOrAfter(seq_->meterMap, loopFrom_, seq_->ppq).first;
+            clickShift_ = 0;
             continue;
         }
         const Tick stop = stopAt_ ? stopTick_ : kNever;
@@ -1115,7 +1150,11 @@ void Player::jump(const Tick tick) {
     const std::int64_t into = position() - static_cast<std::int64_t>(seq_->now);
     clock_.setValue(static_cast<std::int64_t>(tick) + into - base_);
     stepNext_ = tick + (stepNext_ - seq_->now);
-    clickTick_ = beatAtOrAfter(seq_->meterMap, tick, seq_->ppq).first;
+    // the metronome's next beat and the end of its click come when they were due
+    clickTick_ = tick + (clickTick_ - seq_->now);
+    clickOffTick_ = tick + (clickOffTick_ - seq_->now);
+    clickStart_ = tick + (clickStart_ - seq_->now);
+    clickShift_ += static_cast<std::int64_t>(tick) - static_cast<std::int64_t>(seq_->now);
     seq_->now = tick;
 }
 

@@ -226,7 +226,8 @@ of their own, now the suite `midifiles`.
   event.
 - The metronome note of the read back files was that of the song loaded before, not the default.
   Probes with several sequences showed that parameters 17 to 21 are one setting for all of
-  them, and that a `.WRK` file sets it only when its sequence becomes the current one.
+  them, and that a `.WRK` file sets it only when its sequence becomes the current one. (Step 30
+  found what is behind this: every sequence has its own note, and all read the engine's copy.)
 - SYN_MAPS's cue point came back at tick 2240 instead of 960. The tempo map read from the file
   keeps the slip of `SeqInsTempo` (found in step 2 of the library), and the frame taken at 960
   goes back to a tick through those cached times.
@@ -702,6 +703,34 @@ So the list of events went, and with it most of the old player's inner loop. lib
 an index per stream and reads the stream at every step. All 81 suites passed with the new
 player at the first build; the old rules had been right for playbacks nobody edits. The new suites `playedit` (1,132 messages) and `playports` hold the
 rest. Eleven more exceptions left the state matrix.
+
+### 30. The metronome counts by itself (2026-11-27)
+
+Two lines of the state matrix were about the metronome: a click libseq sent after `SeqSetNow`
+during a recording, and one after parameter 13 was set during a playback. Both looked like
+details of the new player. They were not. libseq placed the clicks by looking the position up
+in the meter map, and the DLL does not look anything up here either.
+
+- Parameter 13 is read at the start. Turned off during a playback, the metronome clicks on;
+  turned on, it stays silent.
+- The beats count down by themselves. Set Now forward, back, or to 0: the clicks keep their
+  pace. Double the ppq: a beat is still 120 ticks of the clock.
+- The click is an ordinary note in the engine's table. Its end is sent for the key that is
+  set when the end is due. Change the key while a click sounds and that click never ends,
+  until the stop.
+
+The last of these came with a surprise. In one script, setting the duration brought the old
+key back. The metronome's note had been described since chapter 13 as "one setting for all
+sequences". It is not: every sequence has its own, and the engine keeps a copy of the playing
+sequence's, exactly as it does for the thru settings. Reading always gives the copy, which is
+why it looked shared.
+
+The length of a click took one more table: every duration in four meters. The old rule
+("duration less 2 clocks, 1 wraps round to 23, never into the last clock of the measure") was
+right in 4/4 for the durations the songs use. In general the 23 is the beat less one clock, and
+a duration of the beat less one clock or more lasts until the next click.
+
+Suites `metronome` and `metronote`. The state matrix has 24 exceptions left.
 
 ## In this folder
 

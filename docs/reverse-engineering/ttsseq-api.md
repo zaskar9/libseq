@@ -145,9 +145,9 @@ three versions:
 | 7 | MIDI thru mode: 0 none, 1 manual, 2 auto | chunk 16, byte 0 | yes | yes | yes |
 | 8 to 11 | thru mapping: port, channel (-1 = as received), Key+, Vel+ | chunk 16 | yes | yes | yes |
 | 12 | "Local On" port (-1 = none) | | yes | yes | yes |
-| 13, 14 | metronome during playback, during recording | VARS 31, 32 | yes | yes | yes |
+| 13, 14 | metronome during playback, during recording (read at the start) | VARS 31, 32 | yes | yes | yes |
 | 15, 16 | metronome accent, count-in measures | VARS 33, 34 | yes | yes | yes |
-| 17 to 21 | metronome port, channel, key, velocity, duration; one for all sequences (Files) | chunk 17 | yes | yes | yes |
+| 17 to 21 | metronome port, channel, key, velocity, duration; every sequence keeps its own and reads the engine's copy (Files) | chunk 17 | yes | yes | yes |
 | 22 | metronome on the PC speaker | | yes | yes | yes |
 | 23, 24, 25 | auto-stop, auto-rewind, auto-restart | VARS 21, 26, 57 | yes | yes | yes |
 | 26 | rewind time (32-bit) | VARS 27 to 30 | yes | yes | yes |
@@ -658,9 +658,8 @@ order at the same milliseconds (Timing, below). The rules:
   from the stop time (or the end) to the rewind time without a stop, ending the sounding notes;
   with auto-stop alone it stops at the stop time, whose events do not play; auto-rewind puts Now
   at the rewind time when the playback ends by itself.
-- The metronome (parameter 13): the note of parameters 17 to 21 on every beat; the duration counts
-  MIDI clocks and the click ends two clocks before it (a duration of 1 wraps round to 23), at the
-  latest one clock before the next measure.
+- The metronome (parameter 13): the note of parameters 17 to 21 on every beat (Timing, The
+  metronome).
 - Stop and the end: for each channel of each port in use the sounding notes' ends in key order and
   All Notes Off (123); with parameter 2, then pitch wheel centre, modulation 0, sustain 0 and
   controller 121 on every channel.
@@ -881,6 +880,28 @@ that a sysex event goes out a little after its time. libseq keeps the ring as it
   the rest, and the events after the rewind time play in the same run (E3_SHTL).
 - `SeqClose` sends nothing itself. The All Sound Off and sustain off on every channel seen before
   came from Wine's ALSA driver (`midiOutReset`), which virtual time leaves out.
+
+### The metronome
+
+During a playback or a recording [probe, virtual time; suites `metronome`, the `play_*METR`
+and `play_E3_M*` suites]:
+
+- Whether it clicks is settled at the start: parameter 13 for a playback, 14 for a recording.
+  Setting 13 during a playback changes nothing, in either direction.
+- The first click is on the first beat of the meter at or after the start. From there the
+  metronome counts its beats down by itself: a beat is the beat of the meter where it stands,
+  in the clock's ppq. `SeqSetNow`, `SeqRewind` and `SeqSetPPQ` during the playback do not move
+  the clicks. A meter inserted ahead counts when the metronome comes to its measure.
+- The note, the velocity and the duration are read from the engine's copy (Files, The
+  metronome's note) at each beat. Velocity 0 and duration 0 give no click; the beats go on.
+- The click is a note in the table of notes on. Its end is the end of the metronome's note as
+  it is set then: when the key or the channel was changed while a click sounded, that click
+  stays on until the stop. A stop ends the click that sounds first, then the other notes.
+- How long a click lasts is counted in MIDI clocks and read when the end is due, not when the
+  click begins. Duration 1 is the beat less one clock. Otherwise it is the duration less 2
+  (duration 2 ends the click at once); from the beat less one clock on, the click lasts until
+  the next click ends it. No click goes into the last clock of a measure. (Durations 0 to 127
+  in 4/4, 3/8, 6/4 and 2/16.)
 
 ### The count-in (parameter 16)
 
@@ -1152,15 +1173,25 @@ file (the `*_M.WRK` files); libseq reads them into the same sequences (`src/smf_
   change gets 5A, the second data byte of the last event the writer took when it saved the file
   just before.
 
-### The metronome note is shared
+### The metronome's note
 
-Parameters 17 to 21 (metronome port, channel, key, velocity and duration) are one setting for
-all sequences in 1.01: setting them on one sequence shows on every other, and a new sequence finds
-them as they were [probe, `midifiles`]. A `.WRK` file's chunk 17 sets them only when its sequence
-is the playing sequence: when the file loads into the handle the engine keeps for it (Transport). With a
-sequence open, loading SYN_MAPS leaves the metronome as it was; after that sequence is destroyed,
-it takes SYN_MAPS's. The `*_M.WRK` files show the same: each holds the metronome of the song loaded
-before it.
+Parameters 17 to 21 (metronome port, channel, key, velocity and duration) are kept by every
+sequence, and the engine has a copy of them: the playing sequence's [probe, suites `metronote`,
+`midifiles`]. It works like the thru settings (MIDI thru).
+
+- `SeqGetSeqParam` reads the engine's copy, whatever sequence it is asked for. So all sequences
+  seem to share one note, and a new sequence seems to find it as it was.
+- `SeqSetSeqParam` stores the value in the sequence. When that is the playing sequence, the
+  engine then takes the sequence's whole note. Set on another sequence, nothing shows.
+- `SeqSetPlayingSeq` takes the note of the sequence it chooses. A new sequence has port 0,
+  channel 9, key 42, velocity 110, duration 1.
+- A sequence made at the playing sequence's handle does not change the copy until one of the
+  five is set on it; the engine then has a new sequence's note but for that one.
+- A `.WRK` file's chunk 17 goes into its sequence, and into the copy when the file loads into
+  the playing sequence's handle. With a sequence open, loading SYN_MAPS leaves the metronome as
+  it was; after that sequence is destroyed, it takes SYN_MAPS's. The `*_M.WRK` files show the
+  same: a save writes the copy, so each holds the metronome of the song loaded before it.
+- The metronome clicks with the copy.
 
 ### The file callbacks and `SeqIO` (1.01, 2.10)
 
