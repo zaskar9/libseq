@@ -43,6 +43,21 @@ Levels 1 and 2 are observation of the running program. Level 3 is decompilation,
 below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, what level 3 finds
 `[code]`.
 
+### What exists of level 2
+
+- **State snapshots: done** (2026-11-27). The probe's `watch on` copies the DLL's data segment
+  before every call and prints the bytes the call changed; `snap` and `diff` do the same around
+  anything else, such as a wait. `WATCH=1 mkoracles.sh VER` runs every suite that way, and
+  `tools/ttsprobe/watch/survey.py` makes the table `state/changes-101.md` of it: per function,
+  the bytes its calls changed. 68 of the 70 suites give the same output under watch as without;
+  `punch` and `sync` depend on real time and shift.
+- **Limits of the snapshots.** They show the data segment only, not the memory blocks that hold
+  the events. They show what a call changes, not what it reads. They cover the calls the suites
+  make. And a byte that changes says where a state lives, not what it means: the meaning still
+  comes from scripts.
+- **Access records and coverage: not built yet.** Both need the DLL's code executed one
+  instruction at a time, from outside, with only data addresses and code addresses kept.
+
 ## Rules
 
 1. **A written question first.** Before any code is read, the question is entered in the log
@@ -137,7 +152,10 @@ This addresses the real problem, the behaviours we did not know to ask about. It
 question, but it touches all 158 functions, so it is wider than any other entry. C1 and C2 are
 parts of it. C4 also touches every function, but only where it returns.
 
-Status: open (approved 2026-11-27).
+Status: open (approved 2026-11-27). The half "which states it changes" has a first table from
+the snapshots, `state/changes-101.md`. Of the 154 functions the suites call, 90 changed nothing in
+the data segment in any call. The states behind the bytes are not named yet, and the half "which
+states it tests" waits for the access records.
 
 ## Later versions
 

@@ -491,6 +491,36 @@ result 0. That was the suite, not the engine: a timed change of the callback's r
 call before, was still armed and cancelled the count-in. A surprising result is first a question
 about the script.
 
+### 24. The first look inside (2026-11-27)
+
+Level 2 began with its cheapest part, the state snapshots. A Windows DLL's instance handle is the
+handle of its data segment, so the probe can read that segment with two ordinary Windows calls.
+Its new command `watch on` copies the segment before every call and prints the bytes the call
+changed. Nothing of the DLL's code is looked at.
+
+The first use was the puzzle step 20 had left: why sequences created before the first opening
+of the ports lost their handles at a `SeqOpen`. The snapshots showed two different things that
+the scripts had run together:
+
+- The first `SeqOpen` call ever clears the places of all sequences. A byte of the data segment
+  is 1 after loading and 0 from that call on.
+- In the scripts that had seemed to show the same at a second `SeqOpen`, a timer was running
+  (from `SeqSetPlayingSeq`), and the sequence's place was cleared while the script waited, before
+  the call. An engine whose ports have never been open loses its sequences at a timer run.
+
+The first is now in libseq, with the suite `preopen`. The second is documented and not
+reproduced.
+
+The snapshots also showed where things are. The sequences lie in the data segment itself, in 8
+places of equal size, which a script then confirmed in its own way: the ninth `SeqCreateSeq`
+crashes the engine. libseq returns 0 there. `SeqOpen`'s count is one word, and it showed the
+values 1, 2, 1, 0, -1, 0, 1 for the calls of step 20.
+
+All 70 suites were then run under watch, 27,486 calls. `state/changes-101.md` lists for each of
+the 154 functions the bytes its calls changed. 90 functions changed nothing in the data segment.
+The table is the first half of the state survey, and a raw one: it says where each function
+writes, not yet what the bytes mean, and nothing about what a function reads.
+
 ## In this folder
 
 | File | Content |
@@ -498,6 +528,7 @@ about the script.
 | `installation-media.md` | Step 1: the files on the installation disk, the API by group, the `.WRK` format |
 | `alternatives.md` | Step 2: the questions left after step 1 and how running the program answered them |
 | `code-reading.md` | Step 21: the protocol for watching the DLL run and for reading its code, and the log of the questions asked that way |
+| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch |
 | `ttsseq-api.md` | Everything known about the engine's interface and behaviour, with the source of each statement |
 | `api-catalogue.md` | Every export of the three versions with its ordinal and argument size |
 | `signatures.md` | Call layouts and result types, as the oracle scripts use them |
