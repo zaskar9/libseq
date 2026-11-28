@@ -1189,6 +1189,15 @@ The DLL's two recordings differ in 120 message times, and libseq gives each. The
 playback shows one more thing the reading had said: the measured part outlives a stop, until
 `SeqSetSrcClock` sets it again.
 
+### 52. The limit, to the frame (2026-11-28)
+
+Chapter 12 had found that code far past the offset is not locked to, somewhere near 4096
+quarter notes, and question C9 had asked where exactly. The lock, as read, refuses a label
+when the start it leads to has a Song Position above 16383. That gave the place to the frame:
+at 100 bpm the start for code from 00:40:55:07 is tick 491490, Song Position 16383, and for
+code from two frames later it would be 16384. Suite `codelimit` sends both. The DLL locks to
+the first, sending `F2 7F 7F`, and never to the second. C9 is closed.
+
 ## In this folder
 
 | File | Content |

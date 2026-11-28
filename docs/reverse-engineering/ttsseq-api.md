@@ -606,7 +606,10 @@ single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
   `ChaseDelay=5` (0.5 s) code from 00:34:07:00 still locks. At 60 bpm code from 00:34:09:00
   locks; at 240 bpm the limit falls between 00:17:00:00 and 00:17:30:00; at 480 PPQ and 120 bpm
   it stays at 34 minutes. So it counts quarter notes, not seconds, frames or ticks. Once locked,
-  the playback runs on past it.
+  the playback runs on past it. The limit is the Song Position of the start, which has 14
+  bits: a label is taken when the start it leads to has a Song Position of 16383 or less
+  [code, then suite `codelimit`: at 100 bpm code from 00:40:55:07 is locked to, with Song
+  Position 16383 and Now 491490, and code from two frames later is not].
 - The callback's third word is hours * 256 + minutes of the incoming code: (4, 0x0304, 0x0102)
   for 01:02:03:04.
 - Now at the lock is the code's time in ticks through the tempo map: with ENG_TMPO, 2430, between
@@ -1212,7 +1215,8 @@ a rate set on another sequence counts; and after a Cakewalk load both are the fi
 of the old rate is refused. `codespeed` plays code at 0.75, 1.5 and 0.9 times its speed, and
 a second playback after one on slow code without `SeqSetSrcClock` between; `codespeed0` is
 the same with `SyncAllowRateTweak=0`. The two recordings of the DLL differ in 120 message
-times, and libseq gives each.
+times, and libseq gives each. `codelimit` shows the limit at its exact place: the last
+label that is taken and the first that is not, two frames apart.
 
 ### What is still open here
 
@@ -1973,8 +1977,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
   not from any dialog, no effect on playback; probably recording.
 - The parameters of `SeqSetRecordBufferParams` (3.00); punch-in and loop recording in 3.00
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
-- MIDI Time Code: the limit after the offset is the Song Position of the start, which must not
-  be above 16383 [code]; a suite that shows the exact place is still to be written.
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
 - MIDI thru: what tells mode 1 (manual) from mode 2 (auto); both echo everything in the probes.

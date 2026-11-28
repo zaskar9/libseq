@@ -5,6 +5,7 @@ ok   clone: midi: 21 messages in the same order
 ok   closed: midi: 46 messages in the same order
 ok   codeend: midi: 1932 messages in the same order
 ok   codegap: midi: 4711 messages in the same order
+ok   codelimit: midi: 349 messages in the same order
 ok   codemove: midi: 3680 messages in the same order
 ok   codereg: midi: 1619 messages in the same order; files: 1 identical
 ok   codespeed: midi: 1745 messages in the same order
@@ -101,4 +102,4 @@ ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-103 of 103 suites agree
+104 of 104 suites agree
