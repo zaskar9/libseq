@@ -600,8 +600,10 @@ private:
     /// thru do: a note off goes only for a note that is on, a second note on ends the first.
     void sendTracked(int port, std::span<const std::uint8_t> message);
     /// External sync (src/sync.cpp).
-    bool startOnClock(Sequence& s, const StartProc& callback);
-    bool startOnCode(Sequence& s, const StartProc& callback);
+    /// A start with MIDI sync or time code as the clock source, of a playback or of a take
+    /// (`recording`; `resume`: one that SeqPlayStop had stopped).
+    bool startOnClock(Sequence& s, const StartProc& callback, bool recording = false, bool resume = false);
+    bool startOnCode(Sequence& s, const StartProc& callback, bool recording = false, bool resume = false);
     /// The take that runs is over: it goes into its stream.
     void finishTake();
     /// A system message that came in: MIDI sync or a quarter frame.

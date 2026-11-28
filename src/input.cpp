@@ -55,7 +55,9 @@ void Engine::takeInput() {
         in.swap(inbox_);
     }
     for (std::vector<std::uint8_t>& m : in) {
-        if (!m.empty() && m[0] < 0xf0) {
+        // With MIDI sync as the clock source the run's input is taken in the order it came: a
+        // note that came before a clock is recorded before that clock moves the take on.
+        if (!m.empty() && m[0] < 0xf0 && clockSource_ != kSourceMidi) {
             channelIn_.push_back(std::move(m)); // after the run's playback (takeChannelInput)
         } else if (!m.empty()) {
             input(m);

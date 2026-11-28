@@ -45,6 +45,9 @@ public:
     void clocks(unsigned count, bool held);
     /// MIDI Stop, or the end of the code: the playback ends at this run; SeqIdle reports it.
     void externalStop();
+    /// A MIDI Stop that came while the start waited: the playback runs all the same, and the next
+    /// SeqIdle ends it.
+    void keptStop() noexcept { stopKept_ = true; }
     /// MIDI Time Code at this run: the run's first quarter frame sets where the playback stands
     /// (`tick`, rounded); after the run the clock goes on from the last (`exact`, in ticks), and the
     /// playback ends when it passes `deadline` without more code (FlywheelAmount).
@@ -59,7 +62,13 @@ public:
     }
     /// True from the start of a recording until the count-in is over.
     [[nodiscard]] bool countingIn() const;
-    [[nodiscard]] bool recording() const noexcept { return playing_ && recording_; }
+    /// A take records: its playback runs; on MIDI clock the first clock has come; and no Stop
+    /// from outside (or the end of the time code) has ended it.
+    [[nodiscard]] bool recording() const noexcept {
+        const bool beforeFirstClock = drive_ == Drive::Clock && firstClock_;
+        const bool stoppedFromOutside = ended_ && !atEnd_;
+        return playing_ && recording_ && !beforeFirstClock && !stoppedFromOutside;
+    }
     /// The time of a message the take records now, on the take's own clock: the time of the
     /// message before it plus the ticks counted since. During the count-in it is the start.
     Tick takeStamp();
@@ -141,6 +150,7 @@ private:
     [[nodiscard]] std::int64_t tickSize() const;
     void tick();               // what one tick of the clock brings
     void clockTick();          // the MIDI Clock counter and the metronome, one tick on
+    void takeTick();           // the take's counter, one tick on
     void pastEnd();            // a step of a playback that has nothing left to play
     void tempoSeek(Tick tick); // the tempo in force at a tick, looked up (a start)
     void tempoStep(Tick now);  // on through the tempo map to a step's tick
@@ -234,6 +244,8 @@ private:
     bool waiting_ = false;    // external sync: the start waits for it
     bool firstClock_ = false; // MIDI clock: the next clock is the first after Start or Continue
     bool recording_ = false;
+    bool stopKept_ = false;     // a MIDI Stop came before the Start: SeqIdle ends the playback
+    bool takeFresh_ = false;    // a take from its beginning (not one that goes on after SeqPlayStop)
     bool countIn_ = false;      // counting in
     bool countInWaits_ = false; // the count-in waits for the clock's next MIDI clock
     bool loop_ = false;

@@ -91,8 +91,8 @@ double Engine::offsetSeconds(const Sequence& s) {
 
 // ---- MIDI sync
 
-bool Engine::startOnClock(Sequence& s, const StartProc& callback) {
-    if (!player_->start(s, false, Player::Drive::Clock)) {
+bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool recording, const bool resume) {
+    if (!player_->start(s, recording, Player::Drive::Clock, resume)) {
         return false;
     }
     clockSync_.waiting = true;
@@ -123,7 +123,9 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback) {
     player_->go(from);
     player_->clocks(clockSync_.held, true);
     if (clockSync_.stopKept) {
-        player_->externalStop();
+        // a Stop that came during the wait does not stop what the Start begins: the playback (or
+        // the take) runs, and the next SeqIdle ends it
+        player_->keptStop();
     }
     return true;
 }
@@ -269,8 +271,8 @@ void Engine::quarterFrame(const std::uint8_t data) {
     }
 }
 
-bool Engine::startOnCode(Sequence& s, const StartProc& callback) {
-    if (!player_->start(s, false, Player::Drive::Code)) {
+bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool recording, const bool resume) {
+    if (!player_->start(s, recording, Player::Drive::Code, resume)) {
         return false;
     }
     code_ = CodeSync{};

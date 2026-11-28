@@ -525,8 +525,10 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   at all. On Windows 3.1 the MIDI input interrupt ends it; under Wine that needs a changed Wine
   (`tools/ttsprobe/wine/krnl386-irq.patch`), or the program hangs.
 - A Stop that comes in while the engine waits is kept: the start call returns 1 at the Start, and
-  the playback stops at once (All Notes Off, `SeqIdle` returns 1). A Stop before the start call
-  is forgotten.
+  the next `SeqIdle` ends the playback (All Notes Off, `SeqIdle` returns 1). Until `SeqIdle` is
+  called the playback runs: it follows the clocks, and a take records (1.01, suite `takeclk`; a
+  program that calls `SeqIdle` all the time sees the playback stop at once, which is how the
+  suite `sync` first showed it). A Stop before the start call is forgotten.
 - 3.00's `SeqStart(callback, p start)` writes the tick where the playback starts to the dword at
   `start` (0 from the beginning, the Song Position, the time of the time code). Cakewalk
   Professional 2.00 passes a null pointer [trace]; a pointer that is not valid crashes at the start.
@@ -1524,6 +1526,32 @@ nothing more. The `SeqIdle` that ends the playback ends the take as `SeqRecordSt
 take goes into its stream, and the metronome follows parameter 14. `SeqRecordStop` after that
 returns 0.
 
+A take with MIDI sync as the clock source (1.01) [probe, watch; suite `takeclk`].
+`SeqRecordStart` looks at the clock source as `SeqPlayStart` does:
+
+- It waits for Start (or Continue), and the callback gets the codes of that wait. There is no
+  count-in, whatever parameter 16 says.
+- Nothing is recorded during the wait, and nothing between the Start and the first clock. The
+  first clock is the start for the take: its counter is 240 after it [watch]. Every clock
+  after it brings the ticks of its span (5 at 120 ppq), so the take's times follow the clocks
+  that came in, not the time that passed.
+- With MIDI sync as the source a timer run takes its input in the order it came. A note that
+  came before a clock, also in the same millisecond, is recorded before that clock moves the
+  take on; one that came after it, after. (On the internal timer the order cannot show: the
+  run's ticks come first.)
+- A MIDI Stop from outside ends the playback at that run; the take records nothing more, and
+  `SeqIdle` ends it (above). Clocks that go on after the Stop move nothing.
+- `SeqPlayStop` during the take stops the playback and not the take, as on the internal timer.
+  `SeqPlayStart` then waits for Start or Continue again, and the take goes on from its last
+  message with the first clock after that.
+
+A take with time code as the clock source (1.01) [probe; suite `takecode`]. `SeqRecordStart`
+chases the code as `SeqPlayStart` does (the same callback codes) and returns when it has
+locked. No count-in. The take begins at the position the playback starts at, and its counter
+follows the ticks the code brings, from 240: the first tick counts (on the internal timer the
+counter starts at 241, one tick before). When the code ends, `SeqIdle` ends the playback and
+the take.
+
 Ending a take (1.01 and 2.10; suite `punch`) [probe, trace]. `SeqRecordCleanup(seq, keep, 0,
 &stream)` reads the word at the pointer before it writes it:
 
@@ -1769,13 +1797,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- A take with MIDI sync or time code as the clock source (1.01). The DLL does it: with MIDI
-  sync `SeqRecordStart` waits for Start as `SeqPlayStart` does, and then stamps the take by
-  the incoming clocks (notes 100 ms apart, a clock every 50 ms: 10 ticks apart); with time
-  code it calls the callback as `SeqPlayStart` does, returns when the code has locked, and
-  records. libseq's `SeqRecordStart` does not look at the clock source and records
-  on the internal timer. Seen in two scripts on 2026-11-28; no suite yet, and none of the
-  recording rules above has been tried with an external source.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

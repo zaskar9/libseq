@@ -57,7 +57,27 @@ bool Engine::recordStart(const StreamHandle target, const Tick in, const Tick ou
         std::ranges::copy_if(events, std::back_inserter(cut), inRange);
         std::erase_if(events, inRange);
     }
-    player_->start(*s, true);
+    // the start, by the clock source: with MIDI sync or time code it waits as SeqPlayStart does
+    // (the callback gets the same codes), and there is no count-in
+    bool started = true;
+    if (clockSource_ == kSourceMidi) {
+        started = startOnClock(*s, callback, true);
+    } else if (clockSource_ == kSourceCode) {
+        started = startOnCode(*s, callback, true);
+    } else {
+        player_->start(*s, true);
+    }
+    if (!started) {
+        if (punch != nullptr) {
+            std::vector<Event>& events = punch->events();
+            for (const Event& e : cut) {
+                events.insert(std::upper_bound(events.begin(), events.end(), e,
+                                               [](const Event& a, const Event& b) { return a.time < b.time; }),
+                              e);
+            }
+        }
+        return false;
+    }
     if (!cut.empty()) {
         Stream& c = s->createStream();
         c.events() = std::move(cut);

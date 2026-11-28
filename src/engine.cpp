@@ -835,15 +835,16 @@ bool Engine::playStart(const StartProc& callback) {
     if (s == nullptr) {
         return false;
     }
-    if (clockSource_ == kSourceMidi) {
-        return startOnClock(*s, callback);
-    }
-    if (clockSource_ == kSourceCode) {
-        return startOnCode(*s, callback);
-    }
     // A take that SeqPlayStop has stopped goes on: the playback starts again from Now as a
     // playback does (no count-in; the metronome by parameter 13), and input is recorded again.
-    return player_->start(*s, take_.recording, Player::Drive::Timer, take_.recording);
+    const bool take = take_.recording;
+    if (clockSource_ == kSourceMidi) {
+        return startOnClock(*s, callback, take, take);
+    }
+    if (clockSource_ == kSourceCode) {
+        return startOnCode(*s, callback, take, take);
+    }
+    return player_->start(*s, take, Player::Drive::Timer, take);
 }
 
 bool Engine::playStop() {

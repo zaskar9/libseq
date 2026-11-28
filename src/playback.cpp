@@ -745,7 +745,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
     countInNumerator_ = std::max<std::uint8_t>(meter.numerator, 1);
     countInBeatTicks_ = MeterMap::beatTicks(meter, ppq);
     const auto clk = static_cast<std::int64_t>(std::max<std::uint16_t>(ppq / 24, 1));
-    if (recording && !resume && seq_->param(qp::kCountIn) > 0 && countInBeatTicks_ > 0) {
+    // (a take on MIDI clock or time code has no count-in)
+    if (recording && !resume && drive == Drive::Timer && seq_->param(qp::kCountIn) > 0 && countInBeatTicks_ > 0) {
         const std::int64_t length = static_cast<std::int64_t>(seq_->param(qp::kCountIn)) * countInNumerator_ *
                                     static_cast<std::int64_t>(countInBeatTicks_);
         const std::int64_t position = clock_.value() + pOffset_;
@@ -757,7 +758,9 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
         countIn_ = false;
     }
     recordTick_ = tick;
-    if (recording && !resume) {
+    stopKept_ = false;
+    takeFresh_ = recording && !resume;
+    if (takeFresh_) {
         takeLast_ = tick; // (a take that goes on keeps its time: the last message's)
     }
     seek(tick);
@@ -833,6 +836,9 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
 
 void Player::go(const Tick from) {
     waiting_ = false;
+    if (takeFresh_) {
+        takeLast_ = from; // the take begins where the sync starts the playback
+    }
     seq_->now = from;
     seek(from);
     stepNext_ = from;
@@ -840,11 +846,12 @@ void Player::go(const Tick from) {
         // time code has locked: the MIDI Clock counter starts again as at any start, and the
         // metronome is set to the position (the DLL's counters, watched)
         syncDown_ = 1;
+        takeDown_ = 240; // (a take on time code: its first tick counts, no tick before)
         codePos_ = static_cast<std::int64_t>(from);
         if (syncOut()) {
             send(engine_->syncPort(), {static_cast<std::uint8_t>(from == 0 ? 0xfa : 0xfb)});
         }
-        if (seq_->param(qp::kMetroPlay) != 0) {
+        if (seq_->param(takeFresh_ ? qp::kMetroRecord : qp::kMetroPlay) != 0) {
             metroInit(from);
         }
     }
@@ -925,6 +932,17 @@ void Player::follow(const Tick tick, const double deadline, const bool first, co
 void Player::scheduleClock() {
     const Tick span = std::max<Tick>(seq_->ppq / 24U, 1);
     for (; clocks_ > 0 && !ended_; --clocks_) {
+        // The take's counter on MIDI clock: the first clock after Start or Continue is the start
+        // itself (the counter is 240 after it, and a take records from here on); every clock
+        // after it brings the ticks of its span (the DLL's counter, watched clock by clock).
+        if (firstClock_) {
+            firstClock_ = false;
+            takeDown_ = 240;
+        } else {
+            for (Tick i = 0; i < span; ++i) {
+                takeTick();
+            }
+        }
         const Tick end = spanTick_ + span;
         while (stepNext_ < end) {
             step(stepNext_);
@@ -1106,6 +1124,15 @@ void Player::tick() {
     }
 }
 
+void Player::takeTick() {
+    if (--takeDown_ <= 0) {
+        takeDown_ = 240;
+        if (!countIn_) {
+            takeLast_ += 240;
+        }
+    }
+}
+
 void Player::clockTick() {
     // The MIDI Clock of the sync output: a counter of its own, the clock's ppq / 24 ticks long,
     // that every tick counts down, stopped or playing, sync output on or off. At 0 it starts
@@ -1115,12 +1142,7 @@ void Player::clockTick() {
     // The take's counter of the ticks since its last message counts with it. At 0 it starts again
     // at 240 and the take's time moves on by as much; it does so stopped as well, so a take that
     // was stopped and started again goes on 240 ticks later for every time it ran out.
-    if (--takeDown_ <= 0) {
-        takeDown_ = 240;
-        if (!countIn_) {
-            takeLast_ += 240;
-        }
-    }
+    takeTick();
     if (--syncDown_ <= 0) {
         syncDown_ += clockTicks();
         if (syncOut()) {
@@ -1201,9 +1223,10 @@ std::uint16_t Player::idle(const bool take) {
         return 0;
     }
     deliver(); // before the stop output of a playback that has ended
-    if (!playing_ || !ended_) {
+    if (!playing_ || (!ended_ && !stopKept_)) {
         return 0;
     }
+    stopKept_ = false;
     playing_ = false;
     ended_ = false;
     if (!stopSent_) {

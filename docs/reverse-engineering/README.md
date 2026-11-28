@@ -910,6 +910,34 @@ parameter 14, as at `SeqRecordStop`. libseq had left the take in the state of ch
 take stopped by `SeqPlayStop`, waiting for a `SeqPlayStart` that a program would not send.
 This is the fifth thing `SeqIdle` is known to do. Suite `takeidle`.
 
+### 39. A take on MIDI clock (2026-11-28)
+
+`SeqRecordStart` with MIDI sync as the source waits for Start as `SeqPlayStart` does. There is
+no count-in. What the take records, and when, came from one watch of the take's two words
+while clocks and notes came in (level 2).
+
+Nothing is recorded before the first clock. That clock is the take's start: its counter
+stands at 240 after it. Every later clock counts five ticks, the span it plays. So the take's
+clock of chapter 34 needed no new rule, only its ticks from the clocks.
+
+One thing did need a rule. A note that arrived in the same millisecond as a clock was recorded
+five ticks earlier when it had been sent before the clock than when it had been sent after.
+The timer run takes its input in the order it came. On the internal timer that order had never
+shown, because the run's ticks are counted before any input is looked at, and libseq had put
+all sync messages first.
+
+A MIDI Stop from outside ends the playback; the take then records nothing more, and `SeqIdle`
+ends it. `SeqPlayStop` and `SeqPlayStart` work as in chapter 36, with the second waiting for
+Start or Continue again. Suite `takeclk`.
+
+### 40. A take on time code (2026-11-28)
+
+With time code the start chases the code and returns at the lock, as a playback's does. The
+take begins at the position the playback starts at and counts the ticks the code brings. Its
+counter starts at 240 here, not 241: the first tick counts. That is one tick's difference in
+every time of the take, and only the recorded times could show it. When the code ends,
+`SeqIdle` ends the take. Suite `takecode`.
+
 ## In this folder
 
 | File | Content |

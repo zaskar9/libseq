@@ -332,7 +332,9 @@ uint16_t SeqPlayStart(SEQSTARTPROC proc);
  *  0, nothing is recorded, and SeqPlayStart goes on with the take. */
 uint16_t SeqPlayStop(void);
 /** 108: records into a new take of the playing sequence from its Now, after the count-in, during
- *  which proc gets (1, beats left, 0). A target stream punches from in up to out; 0 for none. */
+ *  which proc gets (1, beats left, 0). A target stream punches from in up to out; 0 for none.
+ *  With MIDI sync or time code as the clock source it waits as SeqPlayStart does (proc gets that
+ *  wait's codes), there is no count-in, and the take's times follow the clocks or the code. */
 uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC proc);
 /** 109: ends the take and puts it into its stream, which is empty until then. 0 when nothing
  *  was recorded, and when no take runs (also one that SeqPlayStop has stopped). Turns the

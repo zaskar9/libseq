@@ -91,3 +91,5 @@ takeend
 takestop
 autostop
 takeidle
+takeclk
+takecode
