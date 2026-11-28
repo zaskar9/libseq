@@ -1,0 +1,46 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQCREATESEQ(0000,0000) -> 0001
+SEQCREATESYSXBANK(0001) -> 0100
+SEQSYSXASC2BIN(%1,@1,@0) -> 0000
+SEQGETSYSXBANKLEN(%1) -> 00000030
+== send with no callback: three packets of 16 bytes, 60 ms apart (SysxSendPacketSize=16)
+SEQSENDSYSXBANK(%1,0000,0000) -> 0001
+== send with a callback that answers 0: it is called before each packet with the bytes sent so far, and once more at the end with all of them
+SEQSENDSYSXBANK(%1,cb2) -> 0001
+callback cb2(0000,0000)
+callback cb2(0000,0010)
+callback cb2(0000,0020)
+callback cb2(0000,0030)
+== the callback answers 1 from its second call on: the send stops after the first packet and answers 0
+SEQSENDSYSXBANK(%1,cb2) -> 0000
+callback cb2(0000,0000)
+callback cb2(0000,0010)
+== the callback answers 1 at once: nothing is sent
+SEQSENDSYSXBANK(%1,cb2) -> 0000
+callback cb2(0000,0000)
+== the bank on the second port (bank parameter 3 = 1)
+SEQSETSYSXBANKPARAM(%1,0003,d:00000001) -> 0001
+SEQSENDSYSXBANK(%1,cb2) -> 0001
+callback cb2(0000,0000)
+callback cb2(0000,0010)
+callback cb2(0000,0020)
+callback cb2(0000,0030)
+== receive, with six bytes to send first (a dump request); the callback stops the receive at once
+SEQCREATESYSXBANK(0001) -> 0101
+SEQRECEIVESYSXBANK(%2,cb4,@2,0006) -> fffe
+callback cb4(0000,0000,----,----)
+== the same into a bank on the second port
+SEQSETSYSXBANKPARAM(%2,0003,d:00000001) -> 0001
+SEQRECEIVESYSXBANK(%2,cb4,@2,0006) -> fffe
+callback cb4(0000,0000,----,----)
+== twenty bytes to send first, more than a packet
+SEQRECEIVESYSXBANK(%2,cb4,@3,0014) -> fffe
+callback cb4(0000,0000,----,----)
+== a pointer and length 0: nothing is sent
+SEQRECEIVESYSXBANK(%2,cb4,@2,0000) -> fffe
+callback cb4(0000,0000,----,----)
+== no pointer and a length: nothing is sent
+SEQRECEIVESYSXBANK(%2,cb4,0000,0000,0006) -> fffe
+callback cb4(0000,0000,----,----)
+SEQCLOSE() -> 0001

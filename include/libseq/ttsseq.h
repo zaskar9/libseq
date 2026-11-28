@@ -71,6 +71,8 @@ typedef uint16_t (*SEQSTARTPROC)(uint16_t code, uint16_t a, uint16_t b);
 /** A sysex receive (SeqReceiveSysxBank): the bytes received so far and the free memory. It returns
  *  0 to go on receiving. */
 typedef uint16_t (*SEQSYSXRECEIVEPROC)(uint32_t received, uint32_t freeMemory);
+/** A sysex send (SeqSendSysxBank): the bytes sent so far. It returns 0 to go on sending. */
+typedef uint16_t (*SEQSYSXSENDPROC)(uint32_t sent);
 /** A load or save (SeqLoadCakewalkFile, SeqSaveCakewalkFile): (code, word, value). Load: 0xFE with
  *  the file when it is open, each chunk's type with the file before the engine reads it (return 1
  *  for a chunk the program read itself), 3 when the VARS chunk is done, 0xFF with the file at the
@@ -425,13 +427,17 @@ uint16_t SeqSysxAsc2Bin(HSYSXBANK bank, const char* text, uint32_t* position);
 /** 137, 138: the bank's bytes as a file. */
 uint16_t SeqSaveSysxBank(HSYSXBANK bank, const char* file);
 uint16_t SeqLoadSysxBank(HSYSXBANK bank, const char* file);
-/** 139: sends the bank in packets of SysxSendPacketSize bytes, 60 ms apart. The programs pass 0, 0. */
-uint16_t SeqSendSysxBank(HSYSXBANK bank, uint16_t reserved1, uint16_t reserved2);
+/** 139: sends the bank to its port in packets of SysxSendPacketSize bytes, 60 ms apart. proc, when
+ *  not NULL, is called before each packet with the bytes sent so far, and once more at the end with
+ *  all of them; when it returns non-zero the send stops and the call returns 0. The programs pass
+ *  NULL. */
+uint16_t SeqSendSysxBank(HSYSXBANK bank, SEQSYSXSENDPROC proc);
 /** 140: adds incoming sysex to the bank until proc returns non-zero. Universal messages (F0 7E,
  *  F0 7F) are left out. 1, or -2 when the bank stayed empty, -4 when the input buffers could not
- *  be prepared. The last three words have no effect found. */
-int16_t SeqReceiveSysxBank(HSYSXBANK bank, SEQSYSXRECEIVEPROC proc, uint16_t reserved1, uint16_t reserved2,
-                           uint16_t reserved3);
+ *  be prepared. request and requestLength name bytes to send before the receive begins (a dump
+ *  request). 1.01 sends them to port 0xFFFF, which does not exist, so they never go out; libseq
+ *  does not send them either. */
+int16_t SeqReceiveSysxBank(HSYSXBANK bank, SEQSYSXRECEIVEPROC proc, const uint8_t* request, uint16_t requestLength);
 /** 141: a new sequence from a .WRK file; 0 when it fails (SeqGetFileError says why). proc may be
  *  NULL; it gets value as its last argument. */
 HSEQ SeqLoadCakewalkFile(const char* file, uint16_t reserved, SEQFILEPROC proc, uint32_t value);

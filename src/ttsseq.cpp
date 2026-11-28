@@ -1190,12 +1190,17 @@ uint16_t SeqLoadSysxBank(const HSYSXBANK bank, const char* file) {
     return 1;
 }
 
-uint16_t SeqSendSysxBank(const HSYSXBANK bank, uint16_t /*reserved1*/, uint16_t /*reserved2*/) {
-    return engine().sendSysxBank(bank) ? 1 : 0;
+uint16_t SeqSendSysxBank(const HSYSXBANK bank, const SEQSYSXSENDPROC proc) {
+    if (proc == nullptr) {
+        return engine().sendSysxBank(bank) ? 1 : 0;
+    }
+    return engine().sendSysxBank(bank, [proc](const std::uint32_t sent) -> std::uint32_t { return proc(sent); }) ? 1
+                                                                                                                 : 0;
 }
 
-int16_t SeqReceiveSysxBank(const HSYSXBANK bank, const SEQSYSXRECEIVEPROC proc, uint16_t /*reserved1*/,
-                           uint16_t /*reserved2*/, uint16_t /*reserved3*/) {
+int16_t SeqReceiveSysxBank(const HSYSXBANK bank, const SEQSYSXRECEIVEPROC proc, const uint8_t* /*request*/,
+                           uint16_t /*requestLength*/) {
+    // (1.01 sends the request to port 0xFFFF, which no machine has: it never goes out)
     return engine().receiveSysxBank(bank,
                                     [proc](const std::uint32_t received, const std::uint32_t free) -> std::uint32_t {
                                         return proc != nullptr ? proc(received, free) : 0U;

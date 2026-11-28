@@ -1389,6 +1389,11 @@ without the patch is a little less exact than 86Box's.
     has no F7; 4 a character that is not hex (a comma too), whose offset in the text goes to the
     32-bit value at `position`. On any error the bank keeps its old bytes.
   - `SeqSysxBin2Asc` and `SeqSysxAsc2Bin` are inverse: the banks of ENG_SYSX come back unchanged.
+- The three words after the callback of `SeqReceiveSysxBank` are a far pointer to bytes and
+  their number: a message to send before the receive begins, such as a dump request [code,
+  question C3]. In 1.01 they never go out: the engine sends them to port 0xFFFF, which no
+  machine has, and the send gives up at once. The DLL sent nothing in any case tried (suite
+  `sysxcalls`). libseq does not send them either.
 - `SeqReceiveSysxBank(bank, callback, 0, 0, 0)` (6 words), and in 3.00 also
   `SeqReceiveSysxBankEx(bank, callback, 0, 0, 0, 0, 0)` (8 words), which is what Cakewalk
   Professional 2.00 calls from its Sysx view [trace]:
@@ -1418,7 +1423,11 @@ without the patch is a little less exact than 86Box's.
   about 65 ms. On Windows 3.1, whose tick count moves in steps of about 55 ms, the gap will
   vary. Wine's ALSA driver adds an F0 or F7 to a packet that does not begin or end with one,
   so the fake port logs every packet as a message of its own.
-  - The other words, zero in Professional's call, had no visible effect [probe].
+  - Its two words are a far pointer to a callback of the program [code, question C3; suite
+    `sysxcalls`]. The engine calls it before each packet with the number of bytes sent so far
+    (32 bits), and once more at the end with all of them. When it answers anything but 0 the
+    send stops, and `SeqSendSysxBank` returns 0. The programs pass a null pointer.
+  - The bank goes to its own port (bank parameter 3). libseq had sent it to the first port.
 - Receiving sysex under Wine needs Wine's 16-bit MMSYSTEM to pass input buffers between 16 and
   32 bits, which Wine 9.0 does not (`tools/ttsprobe/wine/mmsystem16-midiin.patch`).
 

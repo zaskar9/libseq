@@ -44,6 +44,7 @@ struct Glue {
     FarPtr startCb; // SeqPlayStart, SeqRecordStart
     FarPtr fileCb;  // SeqLoadCakewalkFile, SeqSaveCakewalkFile
     FarPtr sysxCb;  // SeqReceiveSysxBank
+    FarPtr sendCb;  // SeqSendSysxBank
     /// The procedure of each event kind, by its number.
     std::map<std::uint16_t, FarPtr> kinds;
     /// SeqCallEventProc: the event it passes and where the probe has it.

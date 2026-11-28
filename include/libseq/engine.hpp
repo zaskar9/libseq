@@ -530,9 +530,13 @@ public:
     /// when the bank is still empty; -4 when a message comes in with fewer than 2 receive buffers
     /// (SysxReceiveBuffers); 0 for no such bank.
     std::int16_t receiveSysxBank(StreamHandle bank, const SysxReceiveProc& callback);
-    /// SeqSendSysxBank: sends the bank's bytes, in packets of SysxSendPacketSize bytes cut
-    /// anywhere (0: one byte), 60 ms apart (the call waits).
-    bool sendSysxBank(StreamHandle bank);
+    /// The program's callback of a sysex send: the bytes sent so far. Non-zero stops the send.
+    using SysxSendProc = std::function<std::uint32_t(std::uint32_t sent)>;
+    /// SeqSendSysxBank: sends the bank's bytes to the bank's port, in packets of
+    /// SysxSendPacketSize bytes cut anywhere (0: one byte), 60 ms apart (the call waits). The
+    /// callback is asked before each packet, with the bytes sent so far, and told once more at
+    /// the end with all of them. False when the callback stopped the send.
+    bool sendSysxBank(StreamHandle bank, const SysxSendProc& callback = {});
     /// `TimerPeriod` of TTSSEQ.INI (1.01: 10 ms).
     [[nodiscard]] unsigned timerPeriod() const noexcept { return timerPeriod_; }
 

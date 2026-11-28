@@ -141,7 +141,7 @@ std::int16_t Engine::receiveSysxBank(const StreamHandle bank, const SysxReceiveP
     return b != nullptr && !b->data.empty() ? std::int16_t{1} : std::int16_t{-2};
 }
 
-bool Engine::sendSysxBank(const StreamHandle bank) {
+bool Engine::sendSysxBank(const StreamHandle bank, const SysxSendProc& callback) {
     Sequence* s = sequence(seqOf(bank));
     const SysxBank* b = s != nullptr ? s->sysxBank(bank) : nullptr;
     if (b == nullptr || !portsOpen_) {
@@ -153,6 +153,7 @@ bool Engine::sendSysxBank(const StreamHandle bank) {
     constexpr std::uint32_t kGapMs = 60;
     const std::size_t packet = std::max<std::size_t>(options_.sysxSendPacketSize, 1);
     const std::vector<std::uint8_t> data = b->data;
+    const int port = b->port;
     for (std::size_t at = 0; at < data.size(); at += packet) {
         if (at > 0 && platform_ != nullptr) {
             const std::uint32_t until = platform_->milliseconds() + kGapMs;
@@ -160,7 +161,14 @@ bool Engine::sendSysxBank(const StreamHandle bank) {
                 platform_->wait();
             }
         }
-        send(0, std::span<const std::uint8_t>(data).subspan(at, std::min(packet, data.size() - at)));
+        // the program is asked before each packet, with the bytes sent so far
+        if (callback && callback(static_cast<std::uint32_t>(at)) != 0) {
+            return false;
+        }
+        send(port, std::span<const std::uint8_t>(data).subspan(at, std::min(packet, data.size() - at)));
+    }
+    if (callback) {
+        callback(static_cast<std::uint32_t>(data.size())); // (and told when all of it is out)
     }
     return true;
 }

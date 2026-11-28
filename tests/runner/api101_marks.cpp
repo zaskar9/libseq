@@ -12,6 +12,12 @@ std::uint16_t sysxProc(const std::uint32_t received, const std::uint32_t free) {
     return static_cast<std::uint16_t>(g.probe->callback(g.sysxCb, {hi(received), lo(received), hi(free), lo(free)}));
 }
 
+/// SeqSendSysxBank: the bytes sent, as two words.
+std::uint16_t sendProc(const std::uint32_t sent) {
+    const Glue& g = glue();
+    return static_cast<std::uint16_t>(g.probe->callback(g.sendCb, {hi(sent), lo(sent)}));
+}
+
 } // namespace
 
 void defineMarks101(Probe& p) {
@@ -112,18 +118,20 @@ void defineMarks101(Probe& p) {
         const HSYSXBANK b = a.word();
         return SeqLoadSysxBank(b, pr.mapPath(pr.mem.string(a.ptr())).c_str());
     });
-    p.define("SEQRECEIVESYSXBANK", [](Args& a, Probe&) -> std::uint32_t {
+    p.define("SEQRECEIVESYSXBANK", [](Args& a, Probe& pr) -> std::uint32_t {
         const HSYSXBANK b = a.word();
         const FarPtr fn = a.ptr();
-        const std::uint16_t r1 = a.word();
-        const std::uint16_t r2 = a.word();
+        const FarPtr request = a.ptr(); // bytes to send first, and how many
+        const std::uint16_t length = a.word();
         const Scoped s(glue().sysxCb, fn);
-        return static_cast<std::uint16_t>(SeqReceiveSysxBank(b, fn.null() ? nullptr : sysxProc, r1, r2, a.word()));
+        return static_cast<std::uint16_t>(
+            SeqReceiveSysxBank(b, fn.null() ? nullptr : sysxProc, pr.mem.at(request, length), length));
     });
     p.define("SEQSENDSYSXBANK", [](Args& a, Probe&) -> std::uint32_t {
         const HSYSXBANK b = a.word();
-        const std::uint16_t r1 = a.word();
-        return SeqSendSysxBank(b, r1, a.word());
+        const FarPtr fn = a.ptr();
+        const Scoped s(glue().sendCb, fn);
+        return SeqSendSysxBank(b, fn.null() ? nullptr : sendProc);
     });
 }
 
