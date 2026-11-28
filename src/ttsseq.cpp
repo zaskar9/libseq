@@ -369,9 +369,9 @@ HSTREAM SeqAdoptStream(const HSEQ seq, const HSTREAM stream) {
     return engine().adoptStream(seq, stream);
 }
 
-HSTREAM SeqMergeStreams(const HSEQ seq, const HSTREAM a, HSEQ /*seqB*/, const HSTREAM b, const uint16_t destroyB,
-                        const uint32_t offset) {
-    return engine().mergeStreams(seq, a, b, destroyB != 0, offset);
+HSTREAM SeqMergeStreams(const HSEQ seq, const HSTREAM a, const uint16_t destroyA, const HSTREAM b,
+                        const uint16_t destroyB, const uint32_t offset) {
+    return engine().mergeStreams(seq, a, destroyA != 0, b, destroyB != 0, offset);
 }
 
 uint32_t SeqInsertRange(const HSTREAM dst, const uint32_t index, const HSTREAM src) {
@@ -466,7 +466,7 @@ uint16_t SeqGetStreamName(const HSTREAM stream, char* buffer, const uint16_t siz
     const std::size_t n = std::min<std::size_t>(s->name().size(), size - 1U);
     std::memcpy(buffer, s->name().data(), n);
     buffer[n] = 0;
-    return 1;
+    return s->named() ? 1 : 0; // (a stream that was never given a name: an empty string and 0)
 }
 
 uint16_t SeqGetMaxPPQ(void) {

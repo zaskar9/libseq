@@ -305,7 +305,7 @@ bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& s
         if (stream == 0) {
             stream = take_.stream;
         } else {
-            stream = mergeStreams(seq, stream, take_.stream, true, 0);
+            stream = mergeStreams(seq, stream, true, take_.stream, true, 0);
         }
     } else {
         destroyStream(take_.stream);

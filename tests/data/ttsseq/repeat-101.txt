@@ -28,6 +28,7 @@ ok   lifecycle: midi: 16 messages in the same order
 ok   mapgrow: midi: 216 messages, times within 0.0 ms
 ok   markers: midi: 22 messages in the same order
 ok   merge: midi: 49 messages in the same order
+ok   mergekeep: midi: 16 messages in the same order
 ok   meter: midi: 23 messages in the same order
 ok   metrocode: midi: 611 messages in the same order
 ok   metronome: midi: 984 messages, times within 0.0 ms
@@ -115,4 +116,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-117 of 117 suites agree
+118 of 118 suites agree

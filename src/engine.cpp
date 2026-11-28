@@ -581,33 +581,77 @@ Engine::Engine() : player_(std::make_unique<Player>(*this)) {
 Engine::~Engine() = default;
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sequences the engine owns
-StreamHandle Engine::mergeStreams(const SeqHandle seq, const StreamHandle a, const StreamHandle b, const bool destroyB,
-                                  const Tick offset) {
+StreamHandle Engine::mergeStreams(const SeqHandle seq, const StreamHandle a, const bool destroyA, const StreamHandle b,
+                                  const bool destroyB, const Tick offset) {
     Sequence* dst = sequence(seq);
     const Stream* sa = a == 0 ? nullptr : stream(a);
-    const Stream* sb = stream(b);
-    if (dst == nullptr || sb == nullptr || (a != 0 && sa == nullptr)) {
+    const Stream* sb = b == 0 ? nullptr : stream(b);
+    if (dst == nullptr || (a == 0 && b == 0) || (a != 0 && sa == nullptr) || (b != 0 && sb == nullptr)) {
         return 0;
+    }
+    const auto destroy = [this](const StreamHandle s) { sequence(seqOf(s))->destroyStream(s); };
+    const auto takeFrom = [](Stream& to, const Stream& from) {
+        to.name_ = from.name_;
+        to.named_ = from.named_;
+        to.params_ = from.params_;
+    };
+    const bool emptyA = sa == nullptr || sa->events().empty();
+    const bool emptyB = sb == nullptr || sb->events().empty();
+    StreamHandle h = 0;
+    if (emptyA) {
+        // nothing to merge: the second stream itself moves over when it is to be destroyed, else
+        // its events are copied; the first stream, when there is one, gives its name and
+        // parameters; then the offset
+        if (sb != nullptr && destroyB) {
+            h = adoptStream(seq, b);
+        } else if (sb != nullptr) {
+            Stream& m = dst->createStream();
+            m.events_ = sb->events();
+            h = m.handle();
+        }
+        if (Stream* m = stream(h)) {
+            if (sa != nullptr) {
+                takeFrom(*m, *sa);
+            }
+            for (Event& e : m->events_) {
+                e.time += offset;
+            }
+        }
+        if (destroyA && sa != nullptr) {
+            destroy(a);
+        }
+        return h;
+    }
+    if (emptyB) {
+        // the first stream itself moves over when it is to be destroyed, else it is copied with
+        // its name and parameters; the offset has nothing to move
+        if (destroyA) {
+            h = adoptStream(seq, a);
+        } else {
+            Stream& m = dst->createStream();
+            m.events_ = sa->events();
+            takeFrom(m, *sa);
+            h = m.handle();
+        }
+        if (destroyB && sb != nullptr) {
+            destroy(b);
+        }
+        return h;
     }
     Stream& m = dst->createStream();
     std::vector<Event> later = sb->events();
     for (Event& e : later) {
         e.time += offset;
     }
-    const std::vector<Event> none;
-    const std::vector<Event>& first = sa == nullptr ? none : sa->events();
-    std::ranges::merge(first, later, std::back_inserter(m.events_),
+    std::ranges::merge(sa->events(), later, std::back_inserter(m.events_),
                        [](const Event& x, const Event& y) { return x.time < y.time; });
-    if (sa != nullptr) {
-        m.name_ = sa->name_;
-        m.params_ = sa->params_;
-    }
-    const StreamHandle h = m.handle();
-    if (a != 0) {
-        sequence(seqOf(a))->destroyStream(a);
+    takeFrom(m, *sa);
+    h = m.handle();
+    if (destroyA) {
+        destroy(a);
     }
     if (destroyB) {
-        sequence(seqOf(b))->destroyStream(b);
+        destroy(b);
     }
     return h;
 }

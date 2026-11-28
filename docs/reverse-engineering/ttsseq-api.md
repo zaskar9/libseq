@@ -1471,7 +1471,8 @@ A stream has a name only once it was given one: `SeqCreateStream` gives none, an
 `SeqSetStreamName` with an empty name takes the name away and returns 0. A stream without a
 name has no name chunk (24) in the file; its track chunk has an empty name [probe, suite
 `nameless`: four streams, of which the one named "X" gets the chunk]. libseq had written an
-empty name chunk for such streams.
+empty name chunk for such streams. `SeqGetStreamName` on a stream without a name writes an
+empty string and returns 0; with a name it returns 1 [probe, suite `mergekeep`].
 
 ### Writing MIDI files (1.01)
 
@@ -2041,12 +2042,18 @@ answer it alike; 3.00 too, but its `SeqGetMeterAtIx` returns the last entry inst
     the events of `a` and those of `b` moved later by `offset`; in 3.00 only the first `count`
     events of `b` (more than `b` has means all of them).
   - At equal times the events of `a` come before those of `b`.
-  - `a` is destroyed; `b` is kept, or destroyed too when `flag` is not 0 (Professional passes 1
-    for the record buffer).
+  - The third word and the fifth are a pair [code, question C3; suite `mergekeep`]: `a` is
+    destroyed when the third is not 0, `b` when the fifth is not 0 (Professional passes 1
+    there for the record buffer). The programs pass the sequence of `b` as the third word,
+    which is never 0, so in their calls `a` always goes. With 0 there `a` stays.
+  - Either stream may be 0 for none, and one that has no events counts as none for the merge.
+    Then nothing is merged: the other stream is copied into a new one, or, when it is to be
+    destroyed, moves over itself with all it has. A copy of `b` made that way has no name and
+    a new stream's parameters, and `a`, when it exists, then gives it its own. With neither
+    stream the call answers 0.
   - The new stream keeps the stream parameters and the name of `a`.
   - There is no time-base conversion: with `seq` at 240 ppq and `b`'s sequence at 120 ppq, the
     ticks of `b` are taken as they are.
-  - The third word had no visible effect in any test; the programs pass the sequence of `b`.
   - Stream 0 as `a` means no stream: the new stream holds only `b`'s events. The programs merge a
     take that way, `b` being the take and the flag 1 [trace, probe].
 

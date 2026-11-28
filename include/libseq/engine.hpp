@@ -365,10 +365,12 @@ public:
     StreamHandle adoptStream(SeqHandle seq, StreamHandle stream);
 
     /// SeqMergeStreams: a new stream in `seq` with the events of `a` and those of `b` moved later
-    /// by `offset`, `a`'s first at equal times; `a` takes its parameters and name to it and is
-    /// destroyed, `b` too when `destroyB`. `a` = 0 means no stream. Returns the new handle, 0
-    /// when it fails.
-    StreamHandle mergeStreams(SeqHandle seq, StreamHandle a, StreamHandle b, bool destroyB, Tick offset);
+    /// by `offset`, `a`'s first at equal times, with `a`'s name and parameters. `a` is destroyed
+    /// when `destroyA`, `b` when `destroyB`. Either may be 0 for no stream. When one of them has
+    /// no events the other one is copied, or moves over itself when it is to be destroyed (a
+    /// second stream copied that way brings no name and no parameters). Returns the new handle,
+    /// 0 when it fails.
+    StreamHandle mergeStreams(SeqHandle seq, StreamHandle a, bool destroyA, StreamHandle b, bool destroyB, Tick offset);
 
     /// SeqSetTempo and SeqClearTempoMap on the playing sequence also set the engine's running
     /// tempo, at once and whatever the tick: the tempo of the clock while stopped (and of the MIDI

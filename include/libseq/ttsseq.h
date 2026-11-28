@@ -165,9 +165,11 @@ HSTREAM SeqCloneStream(HSEQ seq, HSTREAM stream, uint16_t copyParams);
 /** 33: moves the stream into the sequence; returns its new handle. */
 HSTREAM SeqAdoptStream(HSEQ seq, HSTREAM stream);
 /** 34: a new stream in seq with the events of a, and those of b moved later by offset; at equal
- *  times a comes first. a goes, b too when destroyB is not 0; a = 0 means no stream. seqB has no
- *  effect found (the programs pass b's sequence). */
-HSTREAM SeqMergeStreams(HSEQ seq, HSTREAM a, HSEQ seqB, HSTREAM b, uint16_t destroyB, uint32_t offset);
+ *  times a comes first, and the new stream has a's name and parameters. a is destroyed when
+ *  destroyA is not 0, b when destroyB is not 0 (the programs pass b's sequence as destroyA, so a
+ *  always goes). Either stream may be 0. When one has no events, the other is copied, or moves
+ *  over itself when it is to be destroyed. */
+HSTREAM SeqMergeStreams(HSEQ seq, HSTREAM a, uint16_t destroyA, HSTREAM b, uint16_t destroyB, uint32_t offset);
 /** 35: inserts copies of all events of src before index, keeping their times, without sorting.
  *  Returns 1. */
 uint32_t SeqInsertRange(HSTREAM dst, uint32_t index, HSTREAM src);
