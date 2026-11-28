@@ -202,11 +202,15 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
 // are recorded on the DLL.)
 
 double Engine::codeTicks(const Sequence& s, const double seconds) {
-    const double t = seconds - offsetSeconds(s);
-    if (t <= 0) {
+    return ticksAfter(s, seconds - offsetSeconds(s));
+}
+
+double Engine::ticksAfter(const Sequence& s, const double seconds) {
+    // the tick, with its fraction, that lies so many seconds after the beginning, by the tempo map
+    if (seconds <= 0) {
         return 0;
     }
-    const double units = t * 1e6 * s.ppq;
+    const double units = seconds * 1e6 * s.ppq;
     const Tick base = s.tempoMap.tickAt(static_cast<std::uint64_t>(units), 0, 1, false);
     const double tick = 6e9 / std::max<double>(s.tempoMap.tempoAt(base), 1.0);
     return static_cast<double>(base) + (units - static_cast<double>(s.tempoMap.elapsedAt(base))) / tick;
@@ -337,17 +341,18 @@ void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
     }
     // The playback will start where the code is after the chase, and not before the offset.
     // The offset here is the engine's own; the start position below comes from the sequence's.
-    const auto perSecond = static_cast<double>(c.frames);
-    const HMSF own = framesToHMSF(codeOffset_, codeRate_);
-    const std::int64_t offset = ((own.hours * 60LL + own.minutes) * 60 + own.seconds) * c.frames + own.frames;
+    const auto offset = static_cast<std::int64_t>(codeOffset_);
     const std::int64_t chase = (static_cast<std::int64_t>(std::clamp(chaseDelay_, 5U, 50U)) * c.frames + 5) / 10;
     const std::int64_t target = std::max(frame + chase, offset);
     // the start position for the target: one MIDI beat past it, rounded down to a MIDI beat (a
     // target at the offset starts at the beginning); its Song Position must fit 14 bits
     const auto beat = static_cast<Tick>(std::max<std::uint16_t>(s.ppq / 4, 1));
     Tick start = 0;
-    if (static_cast<double>(target) / perSecond > offsetSeconds(s)) {
-        const auto tick = static_cast<Tick>(std::floor(codeTicks(s, static_cast<double>(target) / perSecond)));
+    const std::int64_t past = target - static_cast<std::int64_t>(s.frameOffset);
+    if (past > 0) {
+        // (the sequence's frames: 29 is 30 drop frame, 29.97 frames a second)
+        const double rate = s.fps == 29 ? 30000.0 / 1001.0 : static_cast<double>(s.fps);
+        const auto tick = static_cast<Tick>(std::floor(ticksAfter(s, static_cast<double>(past) / rate)));
         start = (tick / beat + 1) * beat;
     }
     if (start / beat > 0x3fff) {
@@ -404,9 +409,23 @@ void Engine::quarterFrame(const std::uint8_t data) {
         const int minutes = c.field[2] & 0x3f;
         const int seconds = c.field[1] & 0x3f;
         const int frames = c.field[0] & 0x1f;
-        const std::int64_t named = hours == 23 && minutes == 59
-                                       ? (seconds - 60) * c.frames + frames // (the last minute before midnight)
-                                       : ((hours * 60LL + minutes) * 60 + seconds) * c.frames + frames;
+        std::int64_t named = (seconds - 60) * c.frames + frames; // (the last minute before midnight)
+        if (hours != 23 || minutes != 59) {
+            named = ((hours * 60LL + minutes) * 60 + seconds) * c.frames + frames;
+            if (rateOf(codeRate_) == 2) {
+                // drop frame: the label leaves out two numbers at every minute but each tenth;
+                // the frame number counts the frames that are there
+                const std::int64_t tens = named / 18000;
+                std::int64_t rest = named % 18000;
+                for (std::int64_t minute = 9; minute >= 1; --minute) {
+                    if (rest >= 1800 * minute + 2) {
+                        rest -= 2 * minute;
+                        break;
+                    }
+                }
+                named = rest + tens * 17982;
+            }
+        }
         c.phase = static_cast<int>(named & 1) * 4;
         labelled = named + 2;
         if (c.waiting) {
@@ -474,7 +493,12 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
         if (c.locked) {
             // (once a lock was made the callback hears the code's time, also while a lost lock
             // is waited for again)
-            const std::int64_t frames = std::max<std::int64_t>(c.count, 0) / 4;
+            std::int64_t frames = std::max<std::int64_t>(c.count, 0) / 4;
+            if (rateOf(codeRate_) == 2) {
+                // (drop frame: back to the label's numbers, which leave two out at most minutes)
+                const std::int64_t rest = frames % 17982;
+                frames += 18 * (frames / 17982) + (rest >= 2 ? 2 * ((rest - 2) / 1798) : 0);
+            }
             const std::int64_t whole = frames / c.frames;
             const auto h = static_cast<unsigned>(whole / 3600);
             const auto m = static_cast<unsigned>(whole / 60 % 60);

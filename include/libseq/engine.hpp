@@ -641,6 +641,7 @@ private:
     /// The time code's time in seconds, minus the sequence's SMPTE offset, in ticks with their
     /// fraction (0 before it).
     [[nodiscard]] static double codeTicks(const Sequence& s, double seconds);
+    [[nodiscard]] static double ticksAfter(const Sequence& s, double seconds);
     [[nodiscard]] static double offsetSeconds(const Sequence& s);
     std::uint16_t clockSource_ = kSourceInternal;
     /// MIDI sync: what came in while the start waits, and the Song Position kept for the next

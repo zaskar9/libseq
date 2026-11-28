@@ -1223,6 +1223,21 @@ ratio reaches the clock depends on the file's source, not on the one selected be
 saved under time code showed the last part, and one more thing: the file carries the clock
 source, which libseq had not written. Suite `ratiosrc`.
 
+### 55. Two numbers left out (2026-11-28)
+
+Drop frame code leaves two frame numbers out at the start of most minutes, so that 30
+numbers a second keep step with 29.97 frames. An engine that counts quarter frames has to
+know that, or every such minute looks like a jump of two frames. The routine that makes a
+frame number of a label was read: for drop frame it counts 17982 frames for each ten minutes
+and takes two off for every minute begun after the first. And a quarter frame is a 999th
+longer.
+
+Chapter 12 had tried drop frame at 00:10:00:00 and found "600 s, as at 30 fps". That was
+true and no help: at a whole ten minutes the two ways of counting agree. Suite `codedrop`
+goes over 00:01:00:02 instead. The DLL notes nothing there, and libseq, with the conversion
+written from the description, agrees. Without it libseq would have ended the playback at
+every minute.
+
 ## In this folder
 
 | File | Content |

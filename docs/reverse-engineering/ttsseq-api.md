@@ -593,7 +593,8 @@ single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
   quarter frames is ignored: no chase, no (4, ...) callbacks, the start call keeps waiting.
 - The code's time is its label: hours, minutes, seconds, and frames at the nominal rate. Drop
   frame code 00:10:00:00 is 600 s, as at 30 fps, although `SeqFrame2TickRndOpt` counts drop frame
-  frames at 29.97 a second.
+  frames at 29.97 a second. (At a whole ten minutes the two are the same. The engine does count
+  drop frame code at 29.97: Timing, How the engine follows time code, Drop frame.)
 - The SMPTE offset (`SeqSetFrameOfs`, in frames of the sequence's rate) is the code time of tick
   0: with offset 00:00:05:00, code from 00:00:10:00 gives Now 1740 after the chase (7.25 s at 120
   bpm), and with offset 01:00:00:00, code from 01:00:10:00 gives 2940, as 00:00:10:00 without one.
@@ -1202,9 +1203,15 @@ the counter stood at 2 and the first label tried was a stale one; with two group
 it comes on time. With old code at the same rate as the new, the old code's tail is locked
 to and lost again, and the new lock is on time (296, 300 and 304 quarter frames).
 
+**Drop frame.** The label of 30 fps drop frame code leaves out two frame numbers at every
+minute but each tenth. The frame number the engine takes from it counts the frames that are
+there: 17982 for each ten minutes, and within them 2 less for every minute begun after the
+first. So the count goes on over a minute's start, where the labels jump by two. The offset
+is in the same frames. A quarter frame lasts a 999th longer than at 30 frames a second, with
+the remainder carried, so the count keeps the pace of 29.97 [code, then suite `codedrop`].
+
 Not read: how the start itself is made once the chase ends, how the start position is found
-for the target, where the timer's part loses the tempo ratio on time code, the conversion of a
-drop frame label, and the two handlers beyond the calls into these routines.
+for the target, and the two handlers beyond the calls into these routines.
 
 **What the suites show of this.** libseq's count, lock and chase are built to this
 description since 2026-11-28, and every suite recorded on the DLL passes: the earlier ones
@@ -1222,7 +1229,10 @@ of the old rate is refused. `codespeed` plays code at 0.75, 1.5 and 0.9 times it
 a second playback after one on slow code without `SeqSetSrcClock` between; `codespeed0` is
 the same with `SyncAllowRateTweak=0`. The two recordings of the DLL differ in 120 message
 times, and libseq gives each. `codelimit` shows the limit at its exact place: the last
-label that is taken and the first that is not, two frames apart.
+label that is taken and the first that is not, two frames apart. `codedrop` is on 30 fps drop
+frame code: over a minute's start, where the labels leave two numbers out, nothing is noted;
+with a pause after it the labels no longer fit, as at 25 fps; over a tenth minute nothing is
+left out.
 
 ### What is still open here
 
@@ -1982,8 +1992,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
   - The engine does its counting at every tick its clock counts, not at every timer run. At
     the usual tempos a run counts at least one tick, and libseq does it once a run. At a
     tempo where a tick is longer than the timer's period the two can differ by a run.
-  - The label of drop frame code goes through a conversion that was not read. libseq takes
-    the label at 30 frames a second, as the scripts of 2026-11-02 found for whole minutes.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
