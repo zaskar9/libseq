@@ -1758,6 +1758,13 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
+- A take with MIDI sync or time code as the clock source (1.01). The DLL does it: with MIDI
+  sync `SeqRecordStart` waits for Start as `SeqPlayStart` does, and then stamps the take by
+  the incoming clocks (notes 100 ms apart, a clock every 50 ms: 10 ticks apart); with time
+  code it calls the callback as `SeqPlayStart` does, returns when the code has locked, and
+  records. libseq's `SeqRecordStart` does not look at the clock source and records
+  on the internal timer. Seen in two scripts on 2026-11-28; no suite yet, and none of the
+  recording rules above has been tried with an external source.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

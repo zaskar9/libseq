@@ -62,15 +62,26 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   changed, which is how the metronome's five words were found and how it is known that it has
   no others (`state/clock-101.md`, The metronome). The lengths of `peek` are decimal: `08`
   reads nothing.
+- **Around waits with and without input** (2026-11-28). The same in a take, around waits of 10
+  to 40 ms in which a scripted message did or did not arrive. Two words changed with a message
+  and one of them with every tick: the take's time and its counter (`state/clock-101.md`). The
+  counter had been in that table since 2026-11-27 as "what it is for is not known".
 - **Limits of the snapshots.** They show the data segment only, not the memory blocks that hold
   the events. They show what a call changes, not what it reads. They cover the calls the suites
   make. And a byte that changes says where a state lives, not what it means: the meaning still
   comes from scripts.
 - **The state matrix** (2026-11-27) asks the question of the state survey with scripts alone:
-  every function, and every parameter, called once in each of seven engine states, each call in
-  a new probe process, under watch (`tools/ttsprobe/matrix`, 1,463 calls). Where a state changes
-  a function's answer, the function looks at that state. It covers the states we know and one
-  call per function; it does not find a state nobody thought of.
+  every function, and every parameter, called once in each engine state we know, each call in
+  a new probe process, under watch (`tools/ttsprobe/matrix`). It began with seven states and
+  1,463 calls. Since 2026-11-28 it has nine and 1,881: a take that `SeqPlayStop` has stopped
+  and a take after `SeqRecordStop` were added. Where a state changes a function's answer, the
+  function looks at that state. It covers the states we know and one call per function; it
+  does not find a state nobody thought of.
+- **What the matrix does not have** (2026-11-28). No state has MIDI sync or time code as the
+  clock source: a start that waits for sync blocks every run, so that state was dropped when
+  the matrix was built. It hid a whole case. A take with an external source was first tried
+  on 2026-11-28 with two scripts of its own, and libseq does not do what the DLL does there
+  (`ttsseq-api.md`, Open). A state without a suite of its own is a state not asked about.
 - **Access records and coverage: not built yet.** Both need the DLL's code executed one
   instruction at a time, from outside, with only data addresses and code addresses kept.
 
@@ -125,6 +136,10 @@ judge, if needed with advice.
 Status: `proposed` until the developer approves; then `open`, `closed`. A closed entry names the
 level that answered it, what was found and the suite that shows it.
 
+As of 2026-11-28 nothing has been read at level 3. Every finding so far is from scripts (level
+1) or from watching the data segment (level 2), and every entry below that is still open is
+open at the level it started at.
+
 ### Level 1 first (no watching or reading needed yet)
 
 These were listed as open, but a probe script can probably settle them. They come before any
@@ -144,7 +159,7 @@ Each entry starts at level 2. The column "Functions" bounds what may be read if 
 | No. | Question | Why observation is not enough | Functions | Status |
 |---|---|---|---|---|
 | C1 | What does the engine keep as its open state, and which functions test it? | We found the count and the closed ports by accident. A script can test functions one by one, but cannot show that the list is complete. Level 1 on 2026-11-27 (suite `openclose`) found the count, the ports, the timer and the 100 bpm after an opening, and left one thing without a rule: until the ports have opened for the first time, each `SeqOpen` gives the handles of existing sequences out again (their streams too), while the playing sequence, the thru settings and the notes stay; later openings do not. Level 2 on 2026-11-27 settled it: the first `SeqOpen` call ever clears the table of sequences (a flag byte in the data segment), and with a timer running before the first opening the sequences are also cleared at a timer run (`ttsseq-api.md`, Open and closed; suite `preopen`). The word that holds the count and the flags that change with the ports are known from the snapshots; which functions read them is still open | `SeqOpen`, `SeqClose`; then the functions that read the same variables | open |
-| C2 | What does `SeqIdle` do, in full? | We know three duties (the end of playback, sysex events, the play message of string events), each found by accident. Deferred work only shows when a script happens to trigger it. Also open: whether anything but `SeqIdle` empties the ring of waiting events, and what it holds when the DLL is loaded | `SeqIdle` | open |
+| C2 | What does `SeqIdle` do, in full? | We know three duties (the end of playback, sysex events, the play message of string events), each found by accident. Deferred work only shows when a script happens to trigger it. Also open: whether anything but `SeqIdle` empties the ring of waiting events, and what it holds when the DLL is loaded. Level 1 on 2026-11-28 found a fourth duty: the `SeqIdle` that ends a playback turns the metronome off when parameter 13 is set then, as `SeqPlayStop` does (suite `metrorun`) | `SeqIdle` | open |
 | C3 | Are the arguments with no effect found really unused? `SeqCreateStream` (last two words), `SeqTempoCopy` (the double word), `SeqMeterCopy` (the word before the flag), `SeqHMSF2Frame` (last word), `SeqSortMarkers` (the double word), `SeqMergeStreams` (the third word), `SeqRecordCleanup` (the third word), `SeqSeek` (the second word), and the zeros of `SeqOpen`, `SeqCreateSeq`, `SeqSendSysxBank`, `SeqReceiveSysxBank`, `SeqLoadMidiFile`, `SeqSaveMidiFile`, `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile` | "No effect found" is all a script can say. An argument may matter only in a state we did not try | The 16 functions named, only as far as each argument is used | open |
 | C4 | Which functions return a value, and of which width? Where is a result only what a register happened to hold? | A script reads AX and DX after every call and cannot tell a result from a leftover. Three leftovers are known (`SeqGetTempo`, `SeqMeterIxByTick`, `SeqStepRecParams`) | The return paths of all exported functions | open |
 | C5 | What reads sequence parameter 3 ("Now jumped"), and what uses the standby sequence (`SeqSetStandbySeq`)? | Both are stored and read back; no effect on anything a script can see was found | `SeqSetStandbySeq`; the readers of both variables | open |
@@ -170,11 +185,16 @@ parts of it. C4 also touches every function, but only where it returns.
 
 Status: open (approved 2026-11-27). The half "which states it changes" has a first table from
 the snapshots, `state/changes-101.md`. Of the 154 functions the suites call, 90 changed nothing in
-the data segment in any call. Of the states behind the bytes, the clock's are named
-(`state/clock-101.md`); the others are not yet. The half "which
-states it tests" has the state matrix as its first answer: the DLL's answers are in
-`tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in which
-libseq still differs. Access records would show the states the matrix does not know.
+the data segment in any call. Of the states behind the bytes, three groups are named
+(`state/clock-101.md`): the clock's, the metronome's and the take's. The others are not yet.
+The half "which states it tests" has the state matrix as its first answer: the DLL's answers
+are in `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in
+which libseq differs. On 2026-11-28 those are 19 of 1,881, all on purpose (the DLL crashes
+there, or goes on with something destroyed), and none is open. That says libseq answers as the
+DLL does in the nine states of the matrix. It says nothing about states the matrix lacks: an
+external clock source is one (above), and the others listed for later are a count-in, a file
+callback, a sysex receive, a start that waits for sync, the auto-shuttle and events waiting in
+the ring. Access records would show the states nobody has thought of.
 
 ## Later versions
 
