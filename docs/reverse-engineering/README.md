@@ -988,6 +988,27 @@ the functions that are refused during a playback are refused. `SeqPlayStop` from
 ends the start, but the start call keeps asking the callback until that gives up. libseq had
 treated the wait as "not playing yet". Suite `waiting`.
 
+### 44. Time code in the matrix, and ten open lines (2026-11-28)
+
+Two more states: a playback and a take that follow time code. 195 and 196 of 209 calls agree.
+Ten calls do not, the same ten in both: `SeqSetNow`, `SeqRewind`, `SeqSetPPQ`, six that change
+the tempo map, and `SeqSetFrameOfs`.
+
+They have one thing in common. libseq works out where the playback stands from the code's
+time, at every run. After `SeqSetNow` it jumps back to the code's place. After a tempo change
+it stands still, because the code's time now belongs to an earlier tick. The DLL does neither:
+it goes on from the new position, at the new tempo, and a new frame offset changes nothing
+once the playback runs. That looks like an engine in which the code, after the lock, only
+tells the clock how much time has passed. Chapter 32 saw the same from another side: on time
+code the ticks are the ones the code brings.
+
+That is a guess until scripts say so, and making libseq work that way touches the timing
+that chapters 12 and 17 matched to the millisecond. So the ten are listed as open, in the
+matrix and in the API document, and are the next piece of work.
+
+The matrix has fourteen states and 2,926 calls. libseq differs in 56 sections: 36 on purpose,
+20 open.
+
 ## In this folder
 
 | File | Content |

@@ -77,6 +77,12 @@ STATES = collections.OrderedDict([
                    'a playback on MIDI clock, a few clocks after Start')),
     ('clockrec', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\ncall.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\n',
                   'a take on MIDI clock, a few clocks after Start')),
+    ('codeplay', ('@open\n', 'call.w SEQSETSRCCLOCK 0003\ncall.w SEQSETFPS 0001 0019\ncbyield 1\ncbret 0\ncbmask 2 merge\n'
+                              'call.w SEQPLAYSTART cb3\ncbret 1\ncbmask 6\nsleep 150\n',
+                  'a playback on time code, 150 ms after the start call returned')),
+    ('coderec', ('@open\n', 'call.w SEQSETSRCCLOCK 0003\ncall.w SEQSETFPS 0001 0019\ncbyield 1\ncbret 0\ncbmask 2 merge\n'
+                             'call.w SEQRECORDSTART 0000 0000 0000 0000 0000 cb3\ncbret 1\ncbmask 6\nsleep 150\n',
+                 'a take on time code, 150 ms after the start call returned')),
     ('waitclock', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\n',
                    'inside the callback of a start that waits for MIDI Start')),
 ])
@@ -87,6 +93,8 @@ STATES = collections.OrderedDict([
 SYNCED = {
     'clockplay': '#! irq\n#! input MXCLOCK.TXT\n',
     'clockrec': '#! irq\n#! input MXCLOCK.TXT\n',
+    'codeplay': '#! irq\n#! input MXCODE.TXT\n',
+    'coderec': '#! irq\n#! input MXCODE.TXT\n',
 }
 
 # States in which the call is made from inside a callback: the start call whose callback makes it.
@@ -119,6 +127,11 @@ def gen(d, states):
                 for s in setup:
                     f.write(s.strip() + '\n')
                 f.write(after)
+                if 'cbmask' in after:
+                    # the state set the callbacks up for its start: the call's own settings again
+                    for s in setup:
+                        if s.strip().startswith('cb'):
+                            f.write(s.strip() + '\n')
                 if st in WAITING:
                     f.write('echo == call\n')
                     for line in call.splitlines():

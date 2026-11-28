@@ -74,7 +74,7 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   every function, and every parameter, called once in each engine state we know, each call in
   a new probe process, under watch (`tools/ttsprobe/matrix`). It began with seven states and
   1,463 calls. On 2026-11-28 a take that `SeqPlayStop` has stopped and a take after
-  `SeqRecordStop` were added, and then the two states on MIDI clock below. Where a state changes a function's answer, the
+  `SeqRecordStop` were added, and then the states with an external clock source below. Where a state changes a function's answer, the
   function looks at that state. It covers the states we know and one call per function; it
   does not find a state nobody thought of.
 - **What the matrix did not have** (2026-11-28). No state had MIDI sync or time code as the
@@ -85,8 +85,11 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
 - **States on MIDI clock** (2026-11-28). The matrix now has two: a playback and a take that
   follow MIDI clock, a few clocks after Start. Their scripts name an input script with the
   Start and the clocks and run without `watch on`, since copying the data segment takes real
-  time and shifts a run that waits on the watchdog. That makes eleven states and 2,299 calls.
-  Still missing: time code as the source, and a start that is still waiting.
+  time and shifts a run that waits on the watchdog.
+- **States on time code and a waiting start** (2026-11-28). Three more: a playback and a take
+  that follow time code, and a start that still waits for MIDI Start. In the last one the call
+  is made from inside the start's callback, which then gives the wait up. That makes fourteen
+  states and 2,926 calls.
 - **Access records and coverage: not built yet.** Both need the DLL's code executed one
   instruction at a time, from outside, with only data addresses and code addresses kept.
 
@@ -194,12 +197,12 @@ the data segment in any call. Of the states behind the bytes, three groups are n
 (`state/clock-101.md`): the clock's, the metronome's and the take's. The others are not yet.
 The half "which states it tests" has the state matrix as its first answer: the DLL's answers
 are in `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in
-which libseq differs. On 2026-11-28 those are 26 of 2,299, all on purpose (the DLL crashes
-there, or goes on with something destroyed), and none is open. That says libseq answers as the
-DLL does in the eleven states of the matrix. It says nothing about states the matrix lacks:
-time code as the clock source is one, and the others listed for later are a count-in, a file
-callback, a sysex receive, a start that waits for sync, the auto-shuttle and events waiting in
-the ring. Access records would show the states nobody has thought of.
+which libseq differs. On 2026-11-28 those are 56 of 2,926. 36 are on purpose (the DLL crashes
+there, or goes on with something destroyed). 20 are open: ten calls that move the position or
+change the tempo, in each of the two states on time code (`ttsseq-api.md`, Open). In all other
+sections libseq answers as the DLL does. That says nothing about states the matrix lacks: a
+start that waits for time code, a count-in, a file callback, a sysex receive, the auto-shuttle
+and events waiting in the ring. Access records would show the states nobody has thought of.
 
 ## Later versions
 

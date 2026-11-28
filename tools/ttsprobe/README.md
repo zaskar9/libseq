@@ -153,8 +153,9 @@ watch, since the copying takes real time.
 call per function (and one per parameter); `matrix.py` has the states: the ports open, a playback
 running, a recording running, the ports closed, a playback with closed ports, a playback that has
 reached its end and waits for `SeqIdle`, step recording set up, a take that `SeqPlayStop` has
-stopped, a take after `SeqRecordStop`, a playback and a take on MIDI clock (these two name an
-input script with the Start and the clocks, and run without `watch on`). Every call runs in its own probe
+stopped, a take after `SeqRecordStop`, a playback and a take on MIDI clock and on time code
+(these four name an input script with the sync, and run without `watch on`), and a start that
+waits for MIDI Start (the call is made from inside the start's callback). Every call runs in its own probe
 process, after the same fixture, under `watch on`, and is followed by the same few questions.
 
     python3 matrix/matrix.py gen $TTSPROBE_WORK/matrix/tpl

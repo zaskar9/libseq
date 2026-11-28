@@ -10,6 +10,8 @@ ended 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashe
 recpause 002 SEQCLOSE # the DLL keeps the take of a sequence that is gone (not expired); libseq ends it
 clockplay 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
 clockrec 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+codeplay 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+coderec 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
 waitclock 002 SEQCLOSE # the DLL goes on waiting for a sequence that is gone; libseq gives the start up
 play 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 record 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
@@ -18,12 +20,16 @@ ended 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destr
 recpause 008 SEQDESTROYSEQ playing # as SeqClose: the DLL keeps the take of the destroyed sequence; libseq ends it
 clockplay 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 clockrec 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+codeplay 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+coderec 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 waitclock 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on waiting for the destroyed sequence; libseq gives the start up
 play 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 record 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 closedplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 clockplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 clockrec 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+codeplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+coderec 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 ended 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 open 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 play 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
@@ -31,7 +37,27 @@ closed 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; 
 closedplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 clockplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+codeplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 waitclock 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 #
 # Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
-# (none)
+codeplay 017 SEQSETPPQ # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 019 SEQSETNOW # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 024 SEQREWIND # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 069 SEQSETTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 070 SEQINSTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 071 SEQDELTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 072 SEQCLEARTEMPOMAP # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 077 SEQTEMPOPASTE # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 078 SEQSWAPTEMPOMAPS # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+codeplay 109 SEQSETFRAMEOFS # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 017 SEQSETPPQ # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 019 SEQSETNOW # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 024 SEQREWIND # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 069 SEQSETTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 070 SEQINSTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 071 SEQDELTEMPO # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 072 SEQCLEARTEMPOMAP # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 077 SEQTEMPOPASTE # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 078 SEQSWAPTEMPOMAPS # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code
+coderec 109 SEQSETFRAMEOFS # open: on time code the DLL goes on from the new position (or tempo) by the time the code moves on; libseq sets the position from the code

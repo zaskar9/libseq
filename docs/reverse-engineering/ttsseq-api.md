@@ -1814,6 +1814,15 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
+- Calls that move the position or change the tempo during a playback on time code (1.01; state
+  matrix, states "codeplay" and "coderec": `SeqSetNow`, `SeqRewind`, `SeqSetPPQ`, `SeqSetTempo`,
+  `SeqInsTempo`, `SeqDelTempo`, `SeqClearTempoMap`, `SeqTempoPaste`, `SeqSwapTempoMaps`,
+  `SeqSetFrameOfs`). In the DLL the playback goes on from the new position, or at the new
+  tempo, by the time the code moves on; a new frame offset changes nothing. libseq works the
+  position out from the code's time at every run, so it jumps back to the code's place, or
+  stands still. The guess, not yet tested: after the lock the code only feeds the engine's
+  clock with elapsed time, and everything else is the timer's playback. Listed as open in
+  `tests/runner/matrix101.txt`.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
