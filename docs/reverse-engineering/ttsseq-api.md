@@ -243,6 +243,12 @@ Track > Archive in Cakewalk Apprentice 1.04 calls `SeqSetStreamParam(stream, 8, 
   two data bytes, 16-bit duration. It is the event record of the `.WRK` file. Example, the first
   note of the sample song `CAKEWALK.WRK`: `00 00 00 91 41 72 33 00` = tick 0, note on channel 2, key 65 (F5), velocity 114,
   duration 51.
+- `SeqSeek(stream, origin, offset32)`: the second word says where the offset counts from, as in
+  a file seek [code, question C3; suite `seekorigin`]. 0: from the first event. 1: from the
+  cursor; the sum is taken in 32 bits, so 0xFFFFFFFF is one event back. 2: back from the end.
+  In all three the result stays within the stream (past the end gives the end, and from the end
+  more than there is gives the start). With any other value the offset is taken as the index
+  unchecked; libseq keeps it within the stream. The programs pass 0.
 - The cursor is per stream: `SeqSeek(stream, 0, index32)` (4 words) positions by event index,
   `SeqTell(stream)` returns it, `SeqNxtEvt(stream)` advances and returns 1 while there are more,
   `SeqGetEvt(stream, buffer)` (3 words) copies the current event out, `SeqPutEvt` writes it back

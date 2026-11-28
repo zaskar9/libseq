@@ -139,8 +139,11 @@ uint32_t SeqMeasHasEvts(HSTREAM stream, uint16_t measure);
 uint32_t SeqTell(HSTREAM stream);
 /** 23: 1 when the cursor is past the last event. */
 uint16_t SeqEos(HSTREAM stream);
-/** 24: moves the cursor (at most to the end); returns it. The programs pass 0 as the second word. */
-uint32_t SeqSeek(HSTREAM stream, uint16_t reserved, uint32_t index);
+/** 24: moves the cursor and returns it. origin says where offset counts from: 0 the first event,
+ *  1 the cursor (the sum wraps at 32 bits, so 0xFFFFFFFF is one back), 2 the end, backwards. The
+ *  result stays within the stream. With any other origin the offset is taken as the index
+ *  unchecked (libseq keeps it within the stream). The programs pass 0. */
+uint32_t SeqSeek(HSTREAM stream, uint16_t origin, uint32_t offset);
 /** 25: moves the cursor on; 1 while it is at an event. */
 uint32_t SeqNxtEvt(HSTREAM stream);
 /** 26, 27: the event at the cursor; 0 at the end. */

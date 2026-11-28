@@ -113,3 +113,4 @@ searchflag
 searchsync
 rewind
 varsblock
+seekorigin

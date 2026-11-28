@@ -296,12 +296,20 @@ uint16_t SeqEos(const HSTREAM stream) {
     return s == nullptr || s->cursor >= s->events().size() ? 1 : 0;
 }
 
-uint32_t SeqSeek(const HSTREAM stream, uint16_t /*reserved*/, const uint32_t index) {
+uint32_t SeqSeek(const HSTREAM stream, const uint16_t origin, const uint32_t offset) {
     Stream* s = findStream(stream);
     if (s == nullptr) {
         return 0;
     }
-    s->cursor = std::min<std::size_t>(index, s->events().size());
+    const auto count = static_cast<std::uint32_t>(s->events().size());
+    std::uint32_t index = offset;
+    if (origin == 1) {
+        index = static_cast<std::uint32_t>(s->cursor) + offset; // (wraps: 0xFFFFFFFF is one back)
+    } else if (origin == 2) {
+        index = count - std::min(offset, count);
+    }
+    // (any other origin: 1.01 takes the offset as it is, also past the end)
+    s->cursor = std::min(index, count);
     return static_cast<std::uint32_t>(s->cursor);
 }
 

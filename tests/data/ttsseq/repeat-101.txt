@@ -84,6 +84,7 @@ ok   running: midi: 75 messages, times within 0.0 ms
 ok   runtempo: midi: 863 messages, times within 0.0 ms; files: 1 identical
 ok   searchflag: midi: 725 messages, times within 0.0 ms
 ok   searchsync: midi: 1313 messages in the same order
+ok   seekorigin: midi: 16 messages in the same order
 ok   seqparams: midi: 23 messages in the same order
 ok   sorting: midi: 49 messages in the same order
 ok   standby: midi: 136 messages, times within 0.0 ms
@@ -113,4 +114,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-115 of 115 suites agree
+116 of 116 suites agree
