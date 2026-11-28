@@ -56,6 +56,12 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   way: its tempo, ratio and ppq, its two time accumulators and three down-counters
   (`state/clock-101.md`). Each meaning was then checked from outside, by MIDI output that
   libseq has to reproduce.
+- **Around single MIDI clocks** (2026-11-28). `snap`, a wait of 25 ms and `diff`, thirty times
+  over, in a playback with one note: every byte the data segment changes in one MIDI clock.
+  At a clock without a click only the clock's counters, the position and one more word
+  changed, which is how the metronome's five words were found and how it is known that it has
+  no others (`state/clock-101.md`, The metronome). The lengths of `peek` are decimal: `08`
+  reads nothing.
 - **Limits of the snapshots.** They show the data segment only, not the memory blocks that hold
   the events. They show what a call changes, not what it reads. They cover the calls the suites
   make. And a byte that changes says where a state lives, not what it means: the meaning still

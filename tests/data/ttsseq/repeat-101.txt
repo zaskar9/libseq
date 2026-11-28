@@ -17,8 +17,10 @@ ok   mapgrow: midi: 216 messages, times within 0.0 ms
 ok   markers: midi: 22 messages in the same order
 ok   merge: midi: 49 messages in the same order
 ok   meter: midi: 23 messages in the same order
+ok   metrocode: midi: 611 messages in the same order
 ok   metronome: midi: 984 messages, times within 0.0 ms
 ok   metronote: midi: 54 messages, times within 0.0 ms
+ok   metrorun: midi: 840 messages in the same order
 ok   midifiles: midi: 25 messages in the same order; files: 11 identical
 ok   midiout: midi: 114 messages in the same order
 ok   misc: midi: 25 messages in the same order
@@ -74,6 +76,7 @@ ok   streams: midi: 102 messages in the same order
 ok   sync: midi: 681 messages in the same order
 ok   syncout: midi: 386 messages, times within 0.0 ms
 ok   syncplay: midi: 2129 messages, times within 0.0 ms
+ok   syncsrc: midi: 190 messages in the same order
 ok   sysex: midi: 21 messages in the same order; files: 1 identical
 ok   sysexin: midi: 26 messages in the same order
 ok   sysextext: midi: 16 messages in the same order
@@ -82,4 +85,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-84 of 84 suites agree
+87 of 87 suites agree

@@ -1,0 +1,4 @@
+# MIDI input for the metrorun suite: one key held across the auto-shuttle's first wrap; times in ms
+# from the moment the engine connects to the input (SeqOpen).
+1000 90 3c 64
+2600 80 3c 40

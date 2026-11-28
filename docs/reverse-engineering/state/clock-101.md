@@ -14,11 +14,16 @@ Offsets are hexadecimal, values little-endian.
 | 02AE | word | the running tempo, bpm times 100 | 10000 after `SeqOpen`; the tempo of `SeqSetTempo` on the playing sequence; the tempo at the start after `SeqPlayStart` |
 | 02B0 | word | the clock's tempo ratio, in 64ths | 0x40 after `SeqOpen`; the ratio of `SeqSelectTempoRatio`, of any sequence; unchanged by `SeqSetTempoRatio` |
 | 79BC | dword | T: the time the clock has run since it last started, in units of 1 / (1000 times ppq) ms, times the ratio | grows by 1,200,000 per 10 ms run at 120 ppq and ratio 1.0, by 2,400,000 at 240 ppq, by 4,800,000 at 240 ppq and ratio 2.0; 0 after `SeqSetPlayingSeq` |
-| 79C0 | dword | U: the time the ticks counted so far take | each tick counted adds the tick length; a run counts ticks while U is not above T. After a timer start both are 0, so the next run counts a tick at once: the "one tick before". `SeqPlayStart` makes U equal to T |
+| 79C0 | dword | U: the time the ticks counted so far take | each tick counted adds the tick length; a run counts ticks while U is not above T. After a timer start both are 0, so the next run counts a tick at once: the "one tick before". A start sets T and U to the same value (below) |
 | 79C4 | byte | a count of the timer's starts | one more after `SeqSetPlayingSeq` (any handle) and after a Cakewalk load that succeeds; unchanged by a MIDI file load, `SeqCreateSeq`, the saves |
 | 79C6 | word | the clock's ppq | the playing sequence's ppq after `SeqSetPlayingSeq`; 120 after `SeqOpen`; unchanged by `SeqSetPPQ` |
 | 79CC | dword | the length of a tick: the microseconds of a quarter note at the running tempo | 600,000 at 100 bpm, 250,000 at 240, 2,000,000 at 30; changes with 02AE |
 | 6568 | word | a tick counter that starts again at 240; what it is for is not known | counts down with the two below |
+| 02B6 | word | the metronome: 0 when it is off | 2 after a playback or a take started it, 1 after a start on time code; 0 after the stop that turns it off |
+| 02BA | word | the metronome: the MIDI clocks of a beat | 24 in 4/4, 12 in 3/8; changes when the metronome comes to a measure with another meter |
+| 02BC | word | the metronome: the beats of its measure | 4 in 4/4, 3 in 3/8 |
+| 02BE | word | the metronome: the MIDI clocks into its measure | a start sets it from the position (90 from tick 450 at 120 ppq); one more at every MIDI Clock of 656A; 0 again at the measure's length |
+| 02E8 | dword | the time of the start position | 270,000,000 after a start at tick 450 at 100 bpm: the tick times the tick length |
 | 656A | word | the ticks to the next MIDI Clock of the sync output | each tick takes 1 off; at 0 it starts again at ppq / 24 of the clock (5 at 120 ppq, 10 at 240) and, with parameter 6 set, an `F8` goes out |
 | 656C | word | the ticks to the playback's next step | see below |
 
@@ -36,6 +41,27 @@ So a tempo change counts from the tick after the one that brought it, and a tick
 keeps its length. At 240 bpm and ratio 2.0 a run counts about 10 ticks; with a change to 30 bpm
 at tick 23, the run that comes to it counted 4 ticks (to 23) and U grew by three short ticks
 and one long one.
+
+## A start
+
+A start sets T and U both to the time of the start position (02E8; seen at one tempo only: the
+tick times the tick length) and the three counters to 1. T and U are then equal, so the next
+run counts a tick at once. The end of a count-in does the same for the take, and so does the
+moment time code locks.
+
+## The metronome
+
+Watched clock by clock in playbacks from tick 0 and tick 450, with 3/8 from measure 2, in a take
+with a count-in, and in a playback on time code. At every MIDI Clock of 656A, while 02B6 is
+not 0: when 02BE is a whole number of beats (02BA), the click; then 02BE grows by one; when it
+reaches the measure's length (02BA times 02BC) it is 0 again and 02BA and 02BC are those of
+the next measure. From tick 450 it began at 90, reached 96 after six clocks, took 12 and 3
+for the 3/8 measure, and clicked at the next clock. Nothing else in the data segment changed
+at a clock without a click, so the metronome has no other counter. libseq's metronome is
+written after this (suites `metronome`, `metrorun`).
+
+With MIDI sync as the clock source 656A does not move. After a playback on MIDI clock it
+stood at 1, where the start had put it.
 
 ## The playback's step counter
 

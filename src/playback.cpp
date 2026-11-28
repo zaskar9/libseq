@@ -22,7 +22,7 @@
 //  - Timing (found in virtual time; clock.hpp has the clock, docs/ttsseq-api.md "Timing" the
 //    experiments behind each rule): the engine's timer runs every TimerPeriod milliseconds. At a
 //    run the clock counts the ticks since the last run one by one, and each tick does its work
-//    (the MIDI Clock, the playback's steps, the metronome); then the sync input of the run is
+//    (the MIDI Clock and with it the metronome, the playback's steps); then the sync input of the run is
 //    taken (MIDI clock, time code), then the count-in and what follows the sync input, and then
 //    the run's channel input (thru and the take).
 //  - Now is the tick of the last thing played; while nothing plays it moves on in whole MIDI
@@ -67,17 +67,13 @@ Tick measureStart(const MeterMap& m, const std::uint16_t measure, const std::uin
     return m.toTick(measure, 1, 0, ppq);
 }
 
-/// The beat at or after a tick, and whether it begins a measure.
-std::pair<Tick, bool> beatAtOrAfter(const MeterMap& meters, const Tick tick, const std::uint16_t ppq) {
-    const MBT mbt = meters.toMBT(tick, ppq);
-    const MeterEntry& e = meters.entries()[meters.indexAtTick(tick)];
-    const Tick start = measureStart(meters, mbt.measure, ppq);
-    const Tick bt = MeterMap::beatTicks(e, ppq);
-    const Tick k = bt > 0 ? (tick - start + bt - 1) / bt : 0;
-    if (bt == 0 || k >= e.numerator) {
-        return {measureStart(meters, static_cast<std::uint16_t>(mbt.measure + 1), ppq), true};
+/// Where in a beat of `beat` MIDI clocks a click of duration `d` ends: `beat` itself when the
+/// next click ends it.
+std::int64_t clickEnds(const int d, const std::int64_t beat) noexcept {
+    if (d == 1) {
+        return beat - 1;
     }
-    return {start + k * bt, k == 0};
+    return d - 2 >= beat - 1 ? beat : std::max<std::int64_t>(d - 2, 0);
 }
 
 /// The start of the measure after the one a tick is in.
@@ -463,8 +459,8 @@ void Player::searchBack(const Tick start) {
 }
 
 void Player::stopOutput(const bool zeroControllers) {
-    if (syncOut()) {
-        send(engine_->syncPort(), {0xfc}); // MIDI Stop, before the notes end
+    if (syncOut() && drive_ != Drive::Clock) {
+        send(engine_->syncPort(), {0xfc}); // MIDI Stop, before the notes end (none on MIDI clock)
     }
     // every output port, whichever the streams use (two ports, a stream on either: suite ports)
     std::set<int> ports;
@@ -506,11 +502,15 @@ void Player::stopOutput(const bool zeroControllers) {
 }
 
 void Player::silence() {
+    // The auto-shuttle's wrap: the notes the playback has sounding end, in the order of a stop.
+    // Notes held on the input and echoed (thru) and the metronome's click are not the playback's
+    // and stay on.
     std::map<int, std::array<std::set<std::uint8_t>, 16>> byChannel;
-    for (const auto& [port, channel, key] : engine_->notes_) {
-        byChannel[port].at(static_cast<std::size_t>(channel)).insert(static_cast<std::uint8_t>(key));
+    for (const Off& off : offs_.entries()) {
+        if (engine_->notes_.erase({off.port, off.status & 0x0f, off.key}) > 0) {
+            byChannel[off.port].at(static_cast<std::size_t>(off.status & 0x0fU)).insert(off.key);
+        }
     }
-    clickOn_ = false;
     for (const auto& [port, channels] : byChannel) {
         for (unsigned ch = 0; ch < 16; ++ch) {
             for (const std::uint8_t key : channels.at(ch)) {
@@ -518,26 +518,82 @@ void Player::silence() {
             }
         }
     }
-    engine_->notes_.clear();
     offs_.clear();
 }
 
 // ---- the metronome
 
-int Player::clickClocks(const int beat) const {
-    // The click's length in MIDI clocks, for a beat of `beat` clocks. Duration 1 is one clock less
-    // than the beat. Otherwise it is the duration less 2; from one clock less than the beat on,
-    // the click lasts until the next one ends it (durations 0 to 127 in four meters; suite
-    // metronome).
-    const int d = seq_->param(qp::kMetroDuration);
-    if (d == 1) {
-        return beat - 1;
-    }
-    return d - 2 >= beat - 1 ? beat : std::max(d - 2, 0);
+// The metronome is a machine of its own that counts MIDI clocks (the DLL's words at 02B6 to
+// 02BE, watched clock by clock: on or off, the clocks of a beat, the beats of the measure, the
+// clocks into the measure; docs/reverse-engineering/state/clock-101.md).
+//  - A start turns it on when its parameter is set (13 for a playback, 14 for a recording) and
+//    sets it to the start position: the measure, and the whole MIDI clocks into it. A start
+//    without the parameter leaves it as it is.
+//  - Every MIDI Clock of the engine's clock (the sync output's counter) is a clock of the
+//    metronome, playing or stopped. When the clocks into the measure are a whole number of beats
+//    it clicks; then it counts one more, and at the end of the measure takes the meter of the
+//    next one.
+//  - A stop turns it off when its parameter is set then (13 for SeqPlayStop and SeqIdle, 14 for
+//    SeqRecordStop). When it is not, the metronome goes on clicking after the stop, through the
+//    next playbacks, until a stop finds the parameter set (suite metrorun).
+//  - How long a click lasts is a place in the beat, read at every clock: duration 1 ends it one
+//    clock before the next beat; otherwise it ends duration - 2 clocks into the beat (duration 2:
+//    at once), and from one clock less than the beat on the next click ends it. The last clock of
+//    a measure ends any click (suite metronome). Only that one clock ends it: a click that
+//    sounds when a start sets the metronome past the place goes on to the next click.
+
+void Player::metroMeter() {
+    const MeterMap& meters = seq_->meterMap;
+    const MeterEntry& e = meters.entries()[meters.indexAtMeasure(metroMeasure_)];
+    // a beat in MIDI clocks: 24 to the quarter note, whatever the ppq
+    metroBeat_ = std::max<std::int64_t>(static_cast<std::int64_t>(MeterMap::beatTicks(e, clockPpq_)) / clockTicks(), 1);
+    metroBeats_ = std::max<std::int64_t>(e.numerator, 1);
 }
 
-void Player::click(const bool downbeat) {
-    (void)downbeat; // 1.01's MIDI click is the same on every beat
+void Player::metroInit(const Tick tick) {
+    const std::uint16_t ppq = seq_->ppq;
+    const MBT mbt = seq_->meterMap.toMBT(tick, ppq);
+    metroMeasure_ = static_cast<int>(mbt.measure) - 1;
+    metroMeter();
+    const Tick start = measureStart(seq_->meterMap, mbt.measure, ppq);
+    // the whole MIDI clocks from the measure's start: a start between two clocks counts from the
+    // clock before (from tick 202 at 120 ppq the click of tick 240 comes at 242)
+    metroCount_ = static_cast<std::int64_t>((tick - start) / std::max<Tick>(ppq / 24U, 1));
+    metronome_ = true;
+}
+
+void Player::metroStop(const bool take) {
+    if (seq_ != nullptr && seq_->param(take ? qp::kMetroRecord : qp::kMetroPlay) != 0) {
+        metronome_ = false;
+    }
+}
+
+void Player::metroClock() {
+    const std::int64_t length = metroBeat_ * metroBeats_;
+    const std::int64_t place = metroCount_ % metroBeat_;
+    const int d = seq_->param(qp::kMetroDuration);
+    // where in the beat a click ends, by the duration as it is now
+    const std::int64_t ends = clickEnds(d, metroBeat_);
+    if (clickOn_ && (place == ends || metroCount_ == length - 1)) {
+        clickOff();
+    }
+    if (place == 0 && seq_->param(qp::kMetroVelocity) > 0 && d > 0) {
+        if (clickOn_) {
+            clickOff();
+        }
+        click();
+        if (ends == 0) {
+            clickOff();
+        }
+    }
+    if (++metroCount_ >= length) {
+        metroCount_ = 0;
+        ++metroMeasure_;
+        metroMeter();
+    }
+}
+
+void Player::click() {
     // the click is a note like any other in the engine's table of notes on
     const int port = seq_->param(qp::kMetroPort);
     const Platform* p = engine_->platform();
@@ -566,47 +622,6 @@ void Player::clickOff() {
     }
 }
 
-void Player::clicks(const Tick upTo) {
-    // The metronome counts its beats down by itself. Whether it clicks at all is settled at the
-    // start (parameter 13 or 14 set during a playback changes nothing); the note, the velocity and
-    // the duration are read at each beat. A beat lasts what the meter at its tick says, in the
-    // clock's ppq, so the beats go on at their pace when Now is set or the sequence's ppq
-    // changes (suite playedit).
-    const bool sounds = metronome_ && seq_->param(qp::kMetroVelocity) > 0 && seq_->param(qp::kMetroDuration) > 0;
-    const std::uint16_t ppq = seq_->ppq;
-    const auto clk = static_cast<Tick>(clockTicks());
-    for (;;) {
-        // the click's end, when it comes before the next beat: by the duration as it is now, at the
-        // latest one MIDI clock before the next measure
-        if (clickOn_ && clickBeat_ > 0) {
-            const auto length = static_cast<Tick>(clickClocks(static_cast<int>(clickBeat_ / clk))) * clk;
-            clickOffTick_ = clickStart_ + std::min(length, clickCap_);
-        }
-        const bool beatDue = clickTick_ <= upTo;
-        if (clickOn_ && clickOffTick_ <= upTo && (!beatDue || clickOffTick_ <= clickTick_)) {
-            clickOff();
-            continue;
-        }
-        if (!beatDue) {
-            return;
-        }
-        const Tick tick = clickTick_;
-        // where the beat is for the metronome: Now set during the playback does not move it
-        const auto own = static_cast<Tick>(std::max<std::int64_t>(static_cast<std::int64_t>(tick) - clickShift_, 0));
-        const MeterEntry& meter = seq_->meterMap.entries()[seq_->meterMap.indexAtTick(own)];
-        const Tick beat = std::max<Tick>(MeterMap::beatTicks(meter, clockPpq_), 1);
-        if (sounds) {
-            click(false);
-            clickStart_ = tick;
-            clickBeat_ = beat;
-            const Tick measureEnd = nextMeasureStart(seq_->meterMap, own, ppq);
-            clickCap_ = measureEnd > own + clk ? measureEnd - clk - own : 0;
-            clickOffTick_ = tick + beat; // (set from the duration at the next look)
-        }
-        clickTick_ = tick + beat;
-    }
-}
-
 /// A timer run during the count-in. It begins at the first run after the start call where the
 /// clock enters a new MIDI clock, and clicks on the song's beats, counted in MIDI clocks from the
 /// start position: at the runs where the clock enters a MIDI clock that is a whole number of
@@ -626,6 +641,11 @@ void Player::countInRun() {
         countInWaits_ = false;
         countInBegin_ = index;
         clickNow = fromStart % beat == 0;
+        if (clickOn_) {
+            // a click the metronome left sounding ends where the count-in's beat says
+            const std::int64_t ends = clickEnds(seq_->param(qp::kMetroDuration), beat);
+            countInOff_ = index + ((ends - fromStart % beat) % beat + beat) % beat;
+        }
     } else if (crossed_) {
         clickNow = (index - countInBegin_ + fromStart) % beat == 0;
     }
@@ -635,8 +655,8 @@ void Player::countInRun() {
         clickOff();
     }
     if (clickNow) {
-        click(true);
-        countInOff_ = index + clickClocks(static_cast<int>(beat));
+        click();
+        countInOff_ = index + clickEnds(seq_->param(qp::kMetroDuration), beat);
     }
     if (clock_.value() + pOffset_ < countInTarget_) {
         return;
@@ -649,14 +669,16 @@ void Player::countInRun() {
     tickBefore(lastRunMs_);
     pOffset_ = 0;
     lastIndex_ = -1;
-    if (clickOn_) {
-        // the click goes off in the take, as many MIDI clocks after its start as it had left past
-        // the next one (Now 1000, with and without Song Position)
-        clickOffTick_ = recordTick_ + static_cast<Tick>(std::max<std::int64_t>(countInOff_ - index - 1, 0) * clk);
-        clickBeat_ = 0; // (its end is settled)
+    // The take begins as a playback does: the MIDI Clock counter starts again, so the take's
+    // first tick is a MIDI clock. The metronome counts on from the start position; a click that
+    // still sounds ends where the beat says, which is one clock sooner than in the count-in
+    // (Now 1000, with and without Song Position).
+    syncDown_ = 1;
+    if (seq_->param(qp::kMetroRecord) != 0) {
+        metroInit(recordTick_);
+    } else {
+        metronome_ = false;
     }
-    clickTick_ = beatAtOrAfter(seq_->meterMap, recordTick_ + (clickNow ? 1 : 0), seq_->ppq).first;
-    clickShift_ = 0;
 }
 
 // ---- the transport
@@ -730,10 +752,12 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     recordTick_ = tick;
     seek(tick);
     stepNext_ = tick;
-    clickTick_ = beatAtOrAfter(seq_->meterMap, tick, ppq).first;
-    clickShift_ = 0;
-    metronome_ = seq_->param(recording ? qp::kMetroRecord : qp::kMetroPlay) != 0;
-    clickOn_ = false;
+    // the metronome: a start with its parameter set turns it on and sets it to the start; one
+    // without leaves it as it is, clicking or not (a playback on MIDI clock does not touch it;
+    // one on time code sets it when the code locks)
+    if (drive == Drive::Timer && !countIn_ && seq_->param(recording ? qp::kMetroRecord : qp::kMetroPlay) != 0) {
+        metroInit(tick);
+    }
     ended_ = false;
     offs_.clear();
     if (spp && ppq >= 4) {
@@ -755,9 +779,10 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     if (seq_->param(qp::kSearchBack) != 0) {
         searchBack(tick);
     }
-    if (syncOut()) {
+    if (syncOut() && drive == Drive::Timer) {
         // MIDI Start from tick 0, Continue from anywhere else (parameter 5 does not change it),
-        // after the Song Position and what the streams send at a start
+        // after the Song Position and what the streams send at a start; a playback on time code
+        // sends it when the code has locked, and one on MIDI clock sends none
         send(engine_->syncPort(), {static_cast<std::uint8_t>(tick == 0 ? 0xfa : 0xfb)});
     }
     ranSince_ = false;
@@ -765,6 +790,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     stopSent_ = false;
     base_ = 0;
     if (drive != Drive::Timer) {
+        syncDown_ = 1;   // (any start sets the MIDI Clock counter; with these sources it then stands)
         waiting_ = true; // until the sync comes
         return true;
     }
@@ -797,8 +823,18 @@ void Player::go(const Tick from) {
     seq_->now = from;
     seek(from);
     stepNext_ = from;
-    clickTick_ = beatAtOrAfter(seq_->meterMap, from, seq_->ppq).first;
-    clickShift_ = 0;
+    if (drive_ == Drive::Code) {
+        // time code has locked: the MIDI Clock counter starts again as at any start, and the
+        // metronome is set to the position (the DLL's counters, watched)
+        syncDown_ = 1;
+        codePos_ = static_cast<std::int64_t>(from);
+        if (syncOut()) {
+            send(engine_->syncPort(), {static_cast<std::uint8_t>(from == 0 ? 0xfa : 0xfb)});
+        }
+        if (seq_->param(qp::kMetroPlay) != 0) {
+            metroInit(from);
+        }
+    }
     spanTick_ = from;
     clocks_ = 0;
     firstClock_ = true;
@@ -878,7 +914,7 @@ void Player::scheduleClock() {
     for (; clocks_ > 0 && !ended_; --clocks_) {
         const Tick end = spanTick_ + span;
         while (stepNext_ < end) {
-            step(stepNext_, false);
+            step(stepNext_);
         }
         spanTick_ = end;
     }
@@ -890,10 +926,7 @@ void Player::scheduleClock() {
 /// clock of the sequence on, or sooner when something is known to come sooner. What changes
 /// after that (an event inserted, a Time+ set, Now set) is found at that step, not before (the
 /// DLL's step counter, watched; suites playtempo, playedit).
-void Player::step(const Tick now, const bool metronome) {
-    if (metronome && !ended_) {
-        clicks(now);
-    }
+void Player::step(const Tick now) {
     seq_->now = now;
     while (!offs_.empty() && offs_.top().tick <= now) {
         noteOff(offs_.pop());
@@ -907,15 +940,6 @@ void Player::step(const Tick now, const bool metronome) {
     const Tick clk = std::max<Tick>(seq_->ppq / 24U, 1);
     const Tick next = std::min(nextDue(), tempoKnown_);
     stepNext_ = next > now && next - now < clk ? next : now + clk;
-}
-
-Tick Player::limit() const noexcept {
-    if (loop_) {
-        return loopThru_;
-    }
-    // a recording, and a playback that follows time code, play on past the end
-    const Tick end = recording_ || drive_ == Drive::Code ? kNever : lastTick();
-    return stopAt_ ? std::min(stopTick_, end) : end;
 }
 
 /// The playback up to the clock: its steps, in time order with the metronome, and where it goes no
@@ -935,15 +959,13 @@ void Player::schedule() {
             // the auto-shuttle: at its stop, on at its rewind time without a stop
             if (e < loopThru_) {
                 if (stepNext_ <= e) {
-                    step(stepNext_, true);
+                    step(stepNext_);
                     continue;
                 }
-                clicks(e);
                 break;
             }
             // the wrap: the clock goes back by the loop's length and one tick more, keeping what it
             // ran past the stop (so passes come 0 or one run late, by turns, at 120 bpm)
-            clicks(loopThru_ - 1);
             silence();
             clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
             seq_->setParam(qp::kNowJumped, 1);
@@ -951,8 +973,6 @@ void Player::schedule() {
             tempoSeek(loopFrom_);
             seek(loopFrom_);
             stepNext_ = loopFrom_;
-            clickTick_ = beatAtOrAfter(seq_->meterMap, loopFrom_, seq_->ppq).first;
-            clickShift_ = 0;
             continue;
         }
         const Tick stop = stopAt_ ? stopTick_ : kNever;
@@ -963,14 +983,10 @@ void Player::schedule() {
                 // nothing is left to play: the playback has ended, wherever its clock is (a start
                 // past the end ends at the first run). It steps on until SeqIdle sees it, and
                 // plays again when something comes to be there to play.
-                if (!ended_) {
-                    clicks(e);
-                    ended_ = true;
-                    atEnd_ = true;
-                }
+                ended_ = true;
+                atEnd_ = true;
             } else {
                 const Tick end = content == kNever ? lastTick() : stopTick_;
-                clicks(end == stopTick_ && stopAt_ ? std::min(e, stopTick_ - 1) : std::min(e, end));
                 if (end <= e) {
                     ended_ = true;
                     atEnd_ = true;
@@ -983,12 +999,9 @@ void Player::schedule() {
             atEnd_ = false;
         }
         if (stepNext_ > e) {
-            if (!ended_) {
-                clicks(std::min(e, limit()));
-            }
             break;
         }
-        step(stepNext_, true);
+        step(stepNext_);
     }
     if (ended_ && (!atEnd_ || stopAt_)) {
         return;
@@ -1054,6 +1067,23 @@ void Player::advance(const std::uint32_t now) {
 }
 
 void Player::tick() {
+    // The MIDI Clock counter and the metronome take the timer's ticks only while the clock source
+    // is the internal timer. With MIDI sync or time code as the source they stand still, stopped
+    // or playing, except that a playback on time code counts the ticks the code brings (timer()).
+    if (engine_->srcClock() == 0) {
+        clockTick();
+    }
+    if (!playing_ || countIn_ || drive_ != Drive::Timer || seq_ == nullptr || engine_->platform() == nullptr) {
+        return;
+    }
+    if (!ended_ || (atEnd_ && !stopAt_)) {
+        schedule();
+    } else if (atEnd_) {
+        pastEnd();
+    }
+}
+
+void Player::clockTick() {
     // The MIDI Clock of the sync output: a counter of its own, the clock's ppq / 24 ticks long,
     // that every tick counts down, stopped or playing, sync output on or off. At 0 it starts
     // again and, with parameter 6 of the playing sequence set, a MIDI Clock goes out. It begins
@@ -1064,14 +1094,11 @@ void Player::tick() {
         if (syncOut()) {
             send(engine_->syncPort(), {0xf8});
         }
-    }
-    if (!playing_ || countIn_ || drive_ != Drive::Timer || seq_ == nullptr || engine_->platform() == nullptr) {
-        return;
-    }
-    if (!ended_ || (atEnd_ && !stopAt_)) {
-        schedule();
-    } else if (atEnd_) {
-        pastEnd();
+        // the metronome counts the same MIDI clocks, playing or stopped (a count-in clicks by
+        // itself)
+        if (metronome_ && !countIn_ && seq_ != nullptr && engine_->platform() != nullptr) {
+            metroClock();
+        }
     }
 }
 
@@ -1108,6 +1135,14 @@ void Player::timer() {
     if (drive_ == Drive::Clock) {
         return; // the clocks play what they span when they come in
     }
+    if (drive_ == Drive::Code) {
+        // on time code the ticks are those the code has moved the position by, the first of
+        // them in place: the MIDI Clocks and the metronome follow the code
+        const std::int64_t upTo = codeLast_ >= 0 ? static_cast<std::int64_t>(std::floor(codeLast_ + 1e-9)) : position();
+        for (; codePos_ <= upTo; ++codePos_) {
+            clockTick();
+        }
+    }
     schedule();
 }
 
@@ -1136,6 +1171,7 @@ std::uint16_t Player::idle() {
         stopOutput(seq_->param(qp::kZeroControllers) != 0);
     }
     stopSent_ = false;
+    metroStop(false);
     tickBefore(lastRunMs_);
     if (seq_->param(qp::kAutoRewind) != 0) {
         seq_->now = static_cast<Tick>(seq_->param(qp::kRewindTime));
@@ -1150,15 +1186,11 @@ void Player::jump(const Tick tick) {
     const std::int64_t into = position() - static_cast<std::int64_t>(seq_->now);
     clock_.setValue(static_cast<std::int64_t>(tick) + into - base_);
     stepNext_ = tick + (stepNext_ - seq_->now);
-    // the metronome's next beat and the end of its click come when they were due
-    clickTick_ = tick + (clickTick_ - seq_->now);
-    clickOffTick_ = tick + (clickOffTick_ - seq_->now);
-    clickStart_ = tick + (clickStart_ - seq_->now);
-    clickShift_ += static_cast<std::int64_t>(tick) - static_cast<std::int64_t>(seq_->now);
+    // (the metronome counts MIDI clocks, not the position: its clicks come when they were due)
     seq_->now = tick;
 }
 
-bool Player::stop() {
+bool Player::stop(const bool take) {
     if (!playing_) {
         return false;
     }
@@ -1166,6 +1198,7 @@ bool Player::stop() {
     playing_ = false;
     ended_ = false;
     stopOutput(seq_->param(qp::kZeroControllers) != 0);
+    metroStop(take);
     // the clock counts on from one tick before the timer's last run; when no run came since the
     // start, from the start's (the last run itself)
     if (ranSince_) {
@@ -1179,6 +1212,7 @@ void Player::forget(const Sequence& sequence) noexcept {
         seq_ = nullptr;
         playing_ = false;
         ended_ = false;
+        metronome_ = false; // (the DLL goes on reading the sequence that is gone)
         offs_.clear();
     }
 }

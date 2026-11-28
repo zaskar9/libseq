@@ -82,3 +82,6 @@ playports
 metronome
 metronote
 mapgrow
+metrorun
+syncsrc
+metrocode

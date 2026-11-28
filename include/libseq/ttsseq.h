@@ -316,19 +316,23 @@ uint16_t SeqSetPlayingSeq(HSEQ seq);
 /** 103: kept; no effect found. */
 uint16_t SeqSetStandbySeq(HSEQ seq);
 /** 104: 0 the internal clock, 1 MIDI sync, 3 MIDI Time Code; another value returns 0 and changes
- *  nothing, and so does every value while the transport runs. */
+ *  nothing, and so does every value while the transport runs. Starts the timer again. With 1 or
+ *  3 the engine's own MIDI clocks stand still: no MIDI Clock goes out, and the metronome waits. */
 uint16_t SeqSetSrcClock(uint16_t source);
 /** 105. */
 uint16_t SeqGetSrcClock(void);
 /** 106: plays the playing sequence from its Now. 0 when it plays already, or when proc gives up a
- *  wait for sync. proc may be NULL. */
+ *  wait for sync. proc may be NULL. With parameter 13 set it turns the metronome on and sets it
+ *  to the start; without, the metronome stays as it is. */
 uint16_t SeqPlayStart(SEQSTARTPROC proc);
-/** 107: 0 when it does not play. */
+/** 107: 0 when it does not play. Turns the metronome off when parameter 13 is set now; when
+ *  it is not, a metronome that was on goes on clicking after the stop. SeqIdle does the same at
+ *  the end of a playback. */
 uint16_t SeqPlayStop(void);
 /** 108: records into a new take of the playing sequence from its Now, after the count-in, during
  *  which proc gets (1, beats left, 0). A target stream punches from in up to out; 0 for none. */
 uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC proc);
-/** 109: 0 when nothing was recorded. */
+/** 109: 0 when nothing was recorded. Turns the metronome off when parameter 14 is set now. */
 uint16_t SeqRecordStop(void);
 /** 110: ends the take. *stream is read and written: kept with 0 there, the take becomes a new
  *  stream, whose handle goes there; kept with a stream there, the two are merged into a new one.

@@ -61,8 +61,8 @@ public:
     /// The tick of the take at this run: the start position until the count-in is over, then the
     /// clock.
     [[nodiscard]] Tick recordTick() const;
-    /// SeqPlayStop: false when not playing.
-    bool stop();
+    /// SeqPlayStop, or the end of a take (SeqRecordStop): false when not playing.
+    bool stop(bool take = false);
     /// SeqOpen: the timer starts; the clock starts at 0 at the first SeqOpen only.
     void opened(std::uint32_t now);
     /// The running tempo is set (SeqSetTempo and SeqClearTempoMap on the playing sequence, the
@@ -122,6 +122,7 @@ private:
         [[nodiscard]] bool empty() const noexcept { return heap_.empty(); }
         [[nodiscard]] const Off& top() const { return heap_.front(); }
         void clear() noexcept { heap_.clear(); }
+        [[nodiscard]] const std::vector<Off>& entries() const noexcept { return heap_; }
         void push(const Off& off);
         Off pop();
 
@@ -136,6 +137,7 @@ private:
     [[nodiscard]] std::int64_t perMs() const;
     [[nodiscard]] std::int64_t tickSize() const;
     void tick();               // what one tick of the clock brings
+    void clockTick();          // the MIDI Clock counter and the metronome, one tick on
     void pastEnd();            // a step of a playback that has nothing left to play
     void tempoSeek(Tick tick); // the tempo in force at a tick, looked up (a start)
     void tempoStep(Tick now);  // on through the tempo map to a step's tick
@@ -147,10 +149,8 @@ private:
     [[nodiscard]] std::int64_t clockTicks() const;
     [[nodiscard]] static bool audible(const Stream& stream);
     [[nodiscard]] Tick lastTick() const noexcept { return end_; }
-    /// Where the playback goes no further: the loop's stop, the auto-stop time or the end.
-    [[nodiscard]] Tick limit() const noexcept;
     void schedule();
-    void step(Tick now, bool metronome);
+    void step(Tick now);
     void prepare();
     void seek(Tick tick);
     void play(Voice& voice, Tick now);
@@ -173,12 +173,16 @@ private:
     void searchBack(Tick start);
     void stopOutput(bool zeroControllers);
     void silence();
-    void click(bool downbeat);
+    void click();
     void clickOff();
-    void clicks(Tick upTo);
+    /// The metronome (see metroClock): it begins to count at a position; the meter of its
+    /// measure; one MIDI clock of it; and whether the stop of a kind switches it off.
+    void metroInit(Tick tick);
+    void metroMeter();
+    void metroClock();
+    void metroStop(bool take);
     void countInRun();
     void scheduleClock();
-    [[nodiscard]] int clickClocks(int beat) const;
     void send(int port, std::initializer_list<std::uint8_t> bytes);
 
     // (ordered by size, for the padding)
@@ -195,20 +199,19 @@ private:
     std::size_t ringIn_ = 0;
     std::size_t ringOut_ = 0;
     OffHeap offs_;
-    Tick end_ = 0;          // the last tick anything happens, the ends of notes included
-    Tick stepNext_ = 0;     // the tick of the playback's next step
-    Tick clickTick_ = 0;    // the metronome's next beat
-    Tick clickOffTick_ = 0; // the metronome: when the click sounding ends
-    Tick clickStart_ = 0;   // where it began, the beat it is on (0: its end is settled), and how
-    Tick clickBeat_ = 0;    // far the measure lets it go
-    Tick clickCap_ = 0;
-    std::int64_t clickShift_ = 0; // the metronome: how far Now was moved since it began to count
-    unsigned clocks_ = 0;         // MIDI clock: clocks held for the next one
-    Tick spanTick_ = 0;           // MIDI clock: where the next clock's span begins
-    std::int64_t base_ = 0;       // a take after its count-in: its start (the clock counts from -1)
-    double codeLast_ = -1;        // MIDI Time Code: the last quarter frame's time at this run, in ticks
-    double deadline_ = 0;         // MIDI Time Code: the playback ends when the clock passes it
-    Tick recordTick_ = 0;         // recording: where the take starts
+    Tick end_ = 0;                // the last tick anything happens, the ends of notes included
+    Tick stepNext_ = 0;           // the tick of the playback's next step
+    std::int64_t codePos_ = 0;    // time code: the position the MIDI Clock counter has come to
+    std::int64_t metroCount_ = 0; // the metronome: MIDI clocks into its measure,
+    std::int64_t metroBeat_ = 24; // the clocks of a beat and the beats of that measure,
+    std::int64_t metroBeats_ = 4;
+    int metroMeasure_ = 0;  // and which measure it is (from 0)
+    unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one
+    Tick spanTick_ = 0;     // MIDI clock: where the next clock's span begins
+    std::int64_t base_ = 0; // a take after its count-in: its start (the clock counts from -1)
+    double codeLast_ = -1;  // MIDI Time Code: the last quarter frame's time at this run, in ticks
+    double deadline_ = 0;   // MIDI Time Code: the playback ends when the clock passes it
+    Tick recordTick_ = 0;   // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
     Tick loopFrom_ = 0;
@@ -223,7 +226,7 @@ private:
     bool playing_ = false;
     bool ended_ = false; // reached the end; SeqIdle reports it
     bool clickOn_ = false;
-    bool metronome_ = false; // the metronome clicks in this playback (parameter 13 or 14 at the start)
+    bool metronome_ = false; // the metronome is on (a start with parameter 13 or 14 turned it on)
     Drive drive_ = Drive::Timer;
     bool waiting_ = false;    // external sync: the start waits for it
     bool firstClock_ = false; // MIDI clock: the next clock is the first after Start or Continue

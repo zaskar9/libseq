@@ -759,6 +759,55 @@ then on the map takes them during a playback too.
 Suite `mapgrow`. The state matrix has 20 exceptions left: 17 on purpose, and 3 that belong to
 recording.
 
+### 32. The metronome that would not stop (2026-11-28)
+
+Recording was next, and its first open line in the state matrix was `SeqPlayStop` during a
+take: the DLL returns 1 and `SeqExpired` stays 0. A script with scripted input showed more than
+that. The playback stopped, the take's count stood still, and 200 ms later a click went out.
+Then another, every 600 ms, as long as the script waited.
+
+The first guess was that a take keeps its metronome when the playback under it is stopped.
+Scripts with parameters 13 and 14 in all four combinations did not fit that. With 13 set, the
+same stop silenced the clicks. The rule that fits all of them is simpler and has nothing to do
+with recording: `SeqPlayStop` turns the metronome off when parameter 13 is set at that moment,
+`SeqRecordStop` when 14 is. A start turns it on by the same test. Chapter 30 had found that
+clearing 13 during a playback does not stop the clicks. It had not waited after the stop. A
+playback with 13 set, 13 cleared while it runs, and a stop: the DLL clicks on, stopped, through
+the next playback, after the next stop, for as long as the ports are open. A playback that
+reaches its end also clicks on until `SeqIdle` takes note.
+
+So the metronome is a machine of its own, and libseq's was not: it clicked from inside the
+playback's steps, at ticks of the position. To see what the DLL counts, the probe printed the
+data segment around single MIDI clocks of a playback with nothing to play (level 2 of
+`code-reading.md`; no code was read). Five words changed and nothing else: one that is not 0
+while the metronome is on, the clocks of a beat, the beats of the measure, the clocks into the
+measure, and one beside them that did not move. The count grows by one at every MIDI Clock of
+the sync output's counter, clicks at whole beats, and takes the next meter at the end of the
+measure. A start sets it from the position, in whole clocks: from tick 202 the click of tick
+240 comes at 242. libseq had it at 240.
+
+libseq's metronome was written again after these words. The 93 tests passed at the first run,
+and so did most of the new scripts. What did not led further:
+
+- The auto-shuttle's wrap. libseq ended every note there and set the metronome anew. The DLL
+  ends the notes the playback has sounding. The click stays, and so does a key held on the
+  input and echoed.
+- Time code. The clicks came 70 ms early. The DLL's counters stood still for 100 ms after the
+  lock: on time code the ticks are the ones the code brings, not the timer's.
+- MIDI sync output with an external source, tried because the metronome hangs on the same
+  counter. With MIDI sync or time code as the clock source the DLL sends no MIDI Clock at all
+  while stopped, and a playback on MIDI clock sends no Start, no Clock and no Stop. libseq sent
+  all of them. `SeqSetSrcClock` also starts the timer again, which the survey of chapter 24 had
+  in its table and nobody had read.
+
+The click's length changed its wording, not its numbers. It is a place in the beat, and only
+the clock at that place ends the click.
+
+One thing is not copied. `SeqClose` destroys the sequences, and the DLL's metronome goes on
+with the one that is gone. libseq turns it off.
+
+Suites `metrorun`, `syncsrc` and `metrocode`.
+
 ## In this folder
 
 | File | Content |
@@ -766,7 +815,7 @@ recording.
 | `installation-media.md` | Step 1: the files on the installation disk, the API by group, the `.WRK` format |
 | `alternatives.md` | Step 2: the questions left after step 1 and how running the program answered them |
 | `code-reading.md` | Step 21: the protocol for watching the DLL run and for reading its code, and the log of the questions asked that way |
-| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch. Step 26: the clock's state there, byte by byte |
+| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch. Step 26: the clock's state there, byte by byte. Step 30: the metronome's words |
 | `ttsseq-api.md` | Everything known about the engine's interface and behaviour, with the source of each statement |
 | `api-catalogue.md` | Every export of the three versions with its ordinal and argument size |
 | `signatures.md` | Call layouts and result types, as the oracle scripts use them |

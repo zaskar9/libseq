@@ -508,6 +508,10 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   %02u:%02u:%02u:%02u." belong to the full program.
 - On the internal clock, incoming Start, Continue, Stop and clocks are ignored [probe, Apprentice
   under Wine].
+- `SeqSetSrcClock` starts the engine's timer again, as `SeqSetPlayingSeq` does [watch: the
+  count of timer starts goes up and the clock's two times are 0]. With source 1 or 3 the
+  engine's clock does not count the timer's ticks: no MIDI Clock goes out and the metronome
+  stands still (Timing, MIDI sync output; suite `syncsrc`).
 
 ### Waiting for Start
 
@@ -795,6 +799,12 @@ none of the songs turned it on, and the state matrix found it [probe, virtual ti
   start (patch, volume, pan, the search-back), then Start (`FA`) when the start tick is 0 and
   Continue (`FB`) otherwise. A recording does the same. Parameter 5 ("use Continue") changes
   nothing here. With Song Position on a start below one MIDI beat is a start at 0, so Start.
+- The counter takes the timer's ticks only while the internal timer is the clock source. With
+  MIDI sync or time code as the source no Clock goes out, stopped or playing; back on the
+  timer they go on from where the counter stood. A playback on MIDI clock sends no Start, no
+  Clock and no Stop. A playback on time code sends nothing while it waits, Start or Continue
+  when the code has locked, Clocks as the code moves the position, and Stop at its end (suites
+  `syncsrc`, `metrocode`).
 - A stop sends Stop (`FC`) first, then ends the notes. The end of a playback sends it when
   `SeqIdle` takes note of the end.
 - Setting or clearing the parameter, stopped or playing, only starts and stops the Clocks. A
@@ -887,31 +897,59 @@ that a sysex event goes out a little after its time. libseq keeps the ring as it
   - After the last event the playback steps on until `SeqIdle` takes note of the end. An event
     appended meanwhile plays.
 - The auto-shuttle wraps at its stop: E goes back by the loop's length and one tick more, keeping
-  the rest, and the events after the rewind time play in the same run (E3_SHTL).
+  the rest, and the events after the rewind time play in the same run (E3_SHTL). The wrap ends
+  the notes the playback has sounding. A note held on the input and echoed (MIDI thru) and the
+  metronome's click stay on (suite `metrorun`).
 - `SeqClose` sends nothing itself. The All Sound Off and sustain off on every channel seen before
   came from Wine's ALSA driver (`midiOutReset`), which virtual time leaves out.
 
 ### The metronome
 
-During a playback or a recording [probe, virtual time; suites `metronome`, the `play_*METR`
-and `play_E3_M*` suites]:
+The metronome is a machine of its own. It is switched on and off by the transport calls, and in
+between it counts the engine's MIDI clocks, whether anything plays or not [probe, virtual time;
+watch; suites `metronome`, `metrorun`, the `play_*METR` and `play_E3_M*` suites]:
 
-- Whether it clicks is settled at the start: parameter 13 for a playback, 14 for a recording.
-  Setting 13 during a playback changes nothing, in either direction.
-- The first click is on the first beat of the meter at or after the start. From there the
-  metronome counts its beats down by itself: a beat is the beat of the meter where it stands,
-  in the clock's ppq. `SeqSetNow`, `SeqRewind` and `SeqSetPPQ` during the playback do not move
-  the clicks. A meter inserted ahead counts when the metronome comes to its measure.
+- A start turns it on when its parameter is set at that moment: 13 for `SeqPlayStart`, 14 for
+  `SeqRecordStart`. A start without the parameter leaves it as it is, on or off. Setting the
+  parameters during a playback changes nothing by itself, in either direction.
+- A stop turns it off when its parameter is set at that moment: 13 for `SeqPlayStop` and for
+  the `SeqIdle` that ends a playback, 14 for `SeqRecordStop`. So a metronome whose parameter
+  was cleared during the playback is left on by the stop. It then clicks on while the engine is
+  stopped, through later playbacks and takes, and after their stops, until a stop finds its
+  parameter set. A playback that has reached its end clicks until `SeqIdle`.
+- Turned on, it is set to the start position: the measure, and the whole MIDI clocks into it
+  (the position in ticks divided by ppq / 24, rounded down). From tick 202 at 120 ppq it stands
+  40 clocks into the measure, as from tick 200, and the click of tick 240 comes 8 clocks after
+  the start, at tick 242.
+- A clock of the metronome is a MIDI Clock of the engine's own clock (MIDI sync output, above):
+  the same counter, so a start, which sets that counter to 1, brings the metronome's next clock
+  at once. At each clock: when the clocks into the measure are a whole number of beats, it
+  clicks; then it counts one more; at the end of the measure it takes the meter of the next
+  one. A meter inserted ahead counts when the metronome comes to its measure. `SeqSetNow`,
+  `SeqRewind`, `SeqSetPPQ` and the auto-shuttle's wrap do not touch it.
+- It keeps the sequence it was started with: when another sequence becomes the playing
+  sequence, the beats stay those of the first one's meters.
 - The note, the velocity and the duration are read from the engine's copy (Files, The
   metronome's note) at each beat. Velocity 0 and duration 0 give no click; the beats go on.
 - The click is a note in the table of notes on. Its end is the end of the metronome's note as
   it is set then: when the key or the channel was changed while a click sounded, that click
-  stays on until the stop. A stop ends the click that sounds first, then the other notes.
-- How long a click lasts is counted in MIDI clocks and read when the end is due, not when the
-  click begins. Duration 1 is the beat less one clock. Otherwise it is the duration less 2
-  (duration 2 ends the click at once); from the beat less one clock on, the click lasts until
-  the next click ends it. No click goes into the last clock of a measure. (Durations 0 to 127
-  in 4/4, 3/8, 6/4 and 2/16.)
+  stays on until the stop. A stop ends the click that sounds first, then the other notes, also
+  when it leaves the metronome on.
+- How long a click lasts is a place in the beat, looked for at every clock. Duration 1 ends it
+  one clock before the next beat. Otherwise it ends duration - 2 clocks into the beat (duration
+  2 ends the click at once); from one clock less than the beat on, the next click ends it. The
+  last clock of a measure ends any click. (Durations 0 to 127 in 4/4, 3/8, 6/4 and 2/16.) Only
+  the clock at that place ends the click: one that sounds when a start sets the metronome
+  further into the beat lasts until the next click.
+- With MIDI sync or time code as the clock source the MIDI clocks stand still (External sync,
+  The clock source), and the metronome with them. A playback on MIDI clock has no metronome. One
+  on time code sets it when the code has locked, and it then counts the clocks the code brings
+  (suites `syncsrc`, `metrocode`).
+- After `SeqClose` the DLL's metronome goes on with the sequence that `SeqClose` destroyed.
+  libseq turns it off when its sequence goes.
+
+The DLL keeps this in five words [watch, `state/clock-101.md`]: on or off, the measure, the
+clocks of a beat, the beats of the measure, and the clocks into the measure.
 
 ### The count-in (parameter 16)
 
@@ -937,7 +975,12 @@ and `play_E3_M*` suites]:
   but begins the next count-in one run late and ends its clicks 10 ms early (Now 2 to 500, 38
   count-ins).
 - A click still sounding at the end goes off in the take, as many MIDI clocks after its start as
-  it had left, less one (Now 1000).
+  it had left, less one (Now 1000). The metronome explains the one: the take begins as a start
+  does, with a MIDI clock at its first tick, and the click ends at its place in the beat (The
+  metronome).
+- A click that the metronome left sounding when the take was started ends in the count-in at
+  that same place of the beat. Without parameter 14 the take has no metronome, and the
+  count-in's last click lasts until the stop (suite `metrorun`).
 - 3,568 count-ins at 100 and 120 bpm, after plays and stops at every phase, reproduce at the
   millisecond with these rules.
 

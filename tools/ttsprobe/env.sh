@@ -15,7 +15,7 @@ PROBE_C=$WINEPREFIX/drive_c/PROBE
 FAKESEQ_LIB=${FAKESEQ_LIB:-$TTSPROBE_WORK/libfakeseq.so}
 TTSSEQ_DATA=${TTSSEQ_DATA:-$REPO/tests/data/ttsseq}
 SONGS=${SONGS:-$REPO/tests/data/songs}
-INPUTS=$REPO/tests/data/ttsseq/input     # scripted MIDI input for the suites that record
+INPUTS=${INPUTS:-$REPO/tests/data/ttsseq/input}     # scripted MIDI input for the suites that record
 EXPORTS=$REPO/docs/reverse-engineering/exports
 RUNCW=$TTSPROBE/wine/runcw.sh
 # the DLL file name and module name of a version (101, 210, 300)

@@ -80,6 +80,7 @@ bool Engine::setSrcClock(const std::uint16_t source) {
         return false; // not while the transport runs
     }
     clockSource_ = source;
+    restartTimer(); // (the DLL's timer start count goes up, and its clock begins again)
     return true;
 }
 

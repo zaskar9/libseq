@@ -1,0 +1,22 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+== 25 fps code from 2000 (MTC.TXT), 6 and 13 set: nothing while the start waits; MIDI Continue when the code has locked; then clocks and clicks as the code moves the position; MIDI Stop at the end; no clock after it
+SEQLOADCAKEWALKFILE("C:\PROBE\ORC\ENG_ORDR.WRK",0000,null,0000,0000) -> 0001
+SEQSETSRCCLOCK(0003) -> 0001
+SEQSETFPS(0001,0019) -> 0001
+SEQSETSEQPARAM(0001,000d,d:00000001) -> 0001
+SEQSETSEQPARAM(0001,0006,d:00000001) -> 0001
+SEQSETPLAYINGSEQ(0001) -> 0001
+SEQSETSTANDBYSEQ(0000) -> 0001
+SEQPLAYSTART(cb3) -> 0001
+callback cb3(0003,----,0000)
+callback cb3(0005,----,0000), repeated
+callback cb3(0004,----,0000), repeated
+SEQGETNOW(0001) -> 00000b7c
+SEQIDLE() -> 0001
+SEQGETNOW(0001) -> 00000c49
+SEQPLAYSTOP() -> 0000
+SEQSETSRCCLOCK(0000) -> 0001
+SEQSETSEQPARAM(0001,0006,d:00000000) -> 0001
+SEQDESTROYSEQ(0001) -> 0001
+SEQCLOSE() -> 0001

@@ -238,7 +238,7 @@ bool Engine::recordStop() {
     take_.open.clear();
     take_.recording = false;
     take_.pending = true;
-    player_->stop();
+    player_->stop(true);
     return recCount_ != 0; // 1.01 answers 0 for an empty take (suite param3)
 }
 
