@@ -1,0 +1,214 @@
+mode oracle
+#! secs 30
+# What waits for SeqIdle is kept in two rings of 64: the numbers of sysex banks in one, copies of string events in the other.
+load TTSSEQ.DLL
+call.w SEQOPEN 0000 0000
+buf 1 128
+buf 2 16
+cbmask 6
+cbret 0
+echo == ENG_SYSX.WRK has two sysex events in its first 2.3 s; a stream with 63 string events at tick 1 is added. After 2.4 s without SeqIdle 65 things wait. One ring of 64 would be left with one. SeqIdle sends the two banks and calls the event procedure 63 times
+call.w SEQREGISTEREVENTKIND "V0" cb4 d:00000000
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQCREATESTREAM 0001 0000 0000
+let 1
+fill 2 0 01 00 00 01 00 00 00 00
+call.d SEQSEEK %1 0000 d:00000000
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 01 00 00 00
+call.d SEQSEEK %1 0000 d:00000001
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 02 00 00 00
+call.d SEQSEEK %1 0000 d:00000002
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 03 00 00 00
+call.d SEQSEEK %1 0000 d:00000003
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 04 00 00 00
+call.d SEQSEEK %1 0000 d:00000004
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 05 00 00 00
+call.d SEQSEEK %1 0000 d:00000005
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 06 00 00 00
+call.d SEQSEEK %1 0000 d:00000006
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 07 00 00 00
+call.d SEQSEEK %1 0000 d:00000007
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 08 00 00 00
+call.d SEQSEEK %1 0000 d:00000008
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 09 00 00 00
+call.d SEQSEEK %1 0000 d:00000009
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0a 00 00 00
+call.d SEQSEEK %1 0000 d:0000000a
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0b 00 00 00
+call.d SEQSEEK %1 0000 d:0000000b
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0c 00 00 00
+call.d SEQSEEK %1 0000 d:0000000c
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0d 00 00 00
+call.d SEQSEEK %1 0000 d:0000000d
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0e 00 00 00
+call.d SEQSEEK %1 0000 d:0000000e
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 0f 00 00 00
+call.d SEQSEEK %1 0000 d:0000000f
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 10 00 00 00
+call.d SEQSEEK %1 0000 d:00000010
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 11 00 00 00
+call.d SEQSEEK %1 0000 d:00000011
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 12 00 00 00
+call.d SEQSEEK %1 0000 d:00000012
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 13 00 00 00
+call.d SEQSEEK %1 0000 d:00000013
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 14 00 00 00
+call.d SEQSEEK %1 0000 d:00000014
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 15 00 00 00
+call.d SEQSEEK %1 0000 d:00000015
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 16 00 00 00
+call.d SEQSEEK %1 0000 d:00000016
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 17 00 00 00
+call.d SEQSEEK %1 0000 d:00000017
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 18 00 00 00
+call.d SEQSEEK %1 0000 d:00000018
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 19 00 00 00
+call.d SEQSEEK %1 0000 d:00000019
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1a 00 00 00
+call.d SEQSEEK %1 0000 d:0000001a
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1b 00 00 00
+call.d SEQSEEK %1 0000 d:0000001b
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1c 00 00 00
+call.d SEQSEEK %1 0000 d:0000001c
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1d 00 00 00
+call.d SEQSEEK %1 0000 d:0000001d
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1e 00 00 00
+call.d SEQSEEK %1 0000 d:0000001e
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 1f 00 00 00
+call.d SEQSEEK %1 0000 d:0000001f
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 20 00 00 00
+call.d SEQSEEK %1 0000 d:00000020
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 21 00 00 00
+call.d SEQSEEK %1 0000 d:00000021
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 22 00 00 00
+call.d SEQSEEK %1 0000 d:00000022
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 23 00 00 00
+call.d SEQSEEK %1 0000 d:00000023
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 24 00 00 00
+call.d SEQSEEK %1 0000 d:00000024
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 25 00 00 00
+call.d SEQSEEK %1 0000 d:00000025
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 26 00 00 00
+call.d SEQSEEK %1 0000 d:00000026
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 27 00 00 00
+call.d SEQSEEK %1 0000 d:00000027
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 28 00 00 00
+call.d SEQSEEK %1 0000 d:00000028
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 29 00 00 00
+call.d SEQSEEK %1 0000 d:00000029
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2a 00 00 00
+call.d SEQSEEK %1 0000 d:0000002a
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2b 00 00 00
+call.d SEQSEEK %1 0000 d:0000002b
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2c 00 00 00
+call.d SEQSEEK %1 0000 d:0000002c
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2d 00 00 00
+call.d SEQSEEK %1 0000 d:0000002d
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2e 00 00 00
+call.d SEQSEEK %1 0000 d:0000002e
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 2f 00 00 00
+call.d SEQSEEK %1 0000 d:0000002f
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 30 00 00 00
+call.d SEQSEEK %1 0000 d:00000030
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 31 00 00 00
+call.d SEQSEEK %1 0000 d:00000031
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 32 00 00 00
+call.d SEQSEEK %1 0000 d:00000032
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 33 00 00 00
+call.d SEQSEEK %1 0000 d:00000033
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 34 00 00 00
+call.d SEQSEEK %1 0000 d:00000034
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 35 00 00 00
+call.d SEQSEEK %1 0000 d:00000035
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 36 00 00 00
+call.d SEQSEEK %1 0000 d:00000036
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 37 00 00 00
+call.d SEQSEEK %1 0000 d:00000037
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 38 00 00 00
+call.d SEQSEEK %1 0000 d:00000038
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 39 00 00 00
+call.d SEQSEEK %1 0000 d:00000039
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 3a 00 00 00
+call.d SEQSEEK %1 0000 d:0000003a
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 3b 00 00 00
+call.d SEQSEEK %1 0000 d:0000003b
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 3c 00 00 00
+call.d SEQSEEK %1 0000 d:0000003c
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 3d 00 00 00
+call.d SEQSEEK %1 0000 d:0000003d
+call.w SEQINSEVT %1 @2
+fill 2 0 01 00 00 01 3e 00 00 00
+call.d SEQSEEK %1 0000 d:0000003e
+call.w SEQINSEVT %1 @2
+call.w SEQSETSTREAMPARAM %1 0007 d:00000000
+cbdo cb4 * dumpcb 1 0 8
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQPLAYSTART null
+sleep 2400
+call.w SEQIDLE
+sleep 50
+call.w SEQIDLE
+call.w SEQPLAYSTOP
+cbdo -
+call.w SEQCLOSE

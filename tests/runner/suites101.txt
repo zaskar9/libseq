@@ -106,3 +106,4 @@ nameless
 ratiosrc
 codedrop
 codeslow
+idlerings

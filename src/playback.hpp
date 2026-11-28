@@ -220,9 +220,12 @@ private:
     std::int64_t countInOff_ = 0;    // the MIDI clock its click ends at
     std::int64_t pOffset_ = 0;       // the position counter: the clock plus this
     std::vector<Voice> voices_;
-    std::array<Deferred, 64> ring_{};
+    std::array<Event, 64> ring_{}; // string events that wait for SeqIdle
     std::size_t ringIn_ = 0;
     std::size_t ringOut_ = 0;
+    std::array<int, 64> sysxRing_{}; // the numbers of sysex banks that wait for SeqIdle
+    std::size_t sysxIn_ = 0;
+    std::size_t sysxOut_ = 0;
     OffHeap offs_;
     Tick end_ = 0;                // the last tick anything happens, the ends of notes included
     Tick stepNext_ = 0;           // the tick of the playback's next step

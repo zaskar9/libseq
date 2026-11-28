@@ -368,29 +368,38 @@ void Player::noteOff(const Off& off) {
 }
 
 void Player::defer(const Deferred& d) {
-    // the ring does not know when it is full: the 64th waiting event leaves it empty again
-    ring_.at(ringIn_) = d;
-    ringIn_ = (ringIn_ + 1) % ring_.size();
+    // Two rings of 64, one for the numbers of sysex banks and one for copies of string events
+    // (the engine's SeqIdle, read for question C2; suite idlerings). Neither knows when it is
+    // full: the 64th waiting entry leaves it empty again.
+    if (d.sysex) {
+        sysxRing_.at(sysxIn_) = d.bank;
+        sysxIn_ = (sysxIn_ + 1) % sysxRing_.size();
+    } else {
+        ring_.at(ringIn_) = d.event;
+        ringIn_ = (ringIn_ + 1) % ring_.size();
+    }
 }
 
 void Player::deliver() {
-    while (ringOut_ != ringIn_) {
-        const Deferred d = ring_.at(ringOut_);
-        ringOut_ = (ringOut_ + 1) % ring_.size();
-        if (!d.sysex) {
-            engine_->playStringEvent(d.event);
-            continue;
-        }
+    // the sysex banks first, then the string events
+    while (sysxOut_ != sysxIn_) {
+        const int number = sysxRing_.at(sysxOut_);
+        sysxOut_ = (sysxOut_ + 1) % sysxRing_.size();
         // the bank of that number in the sequence that plays now, to the bank's own port
         const Platform* p = engine_->platform();
         for (const auto& [id, bank] : seq_ != nullptr ? seq_->sysxBanks : decltype(seq_->sysxBanks){}) {
-            if (bank.number == d.bank) {
+            if (bank.number == number) {
                 if (p != nullptr && bank.port >= 0 && bank.port < p->outputPorts() && !bank.data.empty()) {
                     engine_->send(bank.port, bank.data);
                 }
                 break;
             }
         }
+    }
+    while (ringOut_ != ringIn_) {
+        const Event e = ring_.at(ringOut_);
+        ringOut_ = (ringOut_ + 1) % ring_.size();
+        engine_->playStringEvent(e);
     }
 }
 
