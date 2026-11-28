@@ -1010,6 +1010,10 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
   that run; Now becomes the last event sent, else Now + ppq / 24 (not for the first clock after
   the start). Runs without a clock send nothing.
 - Stop: All Notes Off at the run that takes it (sent through `SeqIdle`); Now stays.
+- `SeqSetNow` and `SeqRewind` during the playback move the position, and the next clock goes on
+  from there. `SeqSetPPQ` rescales Now, and a clock still brings the ticks of the engine's
+  clock (ppq / 24 of the ppq it had when `SeqSetPlayingSeq` took it), not of the new ppq (1.01;
+  state matrix, states "clockplay" and "clockrec").
 - 19 runs with clocks 1 to 37 ms apart at random, events every 1, 7 or 23 ticks: every event and
   every Now reading at the millisecond.
 

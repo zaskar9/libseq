@@ -296,6 +296,7 @@ struct Setup {
     fs::path outDir;
     std::string inputName;
     std::string iniName;
+    fs::path inputs; // where the input scripts are; empty: "input" beside the script's folder
 };
 
 /// The suite's TTSSEQ.INI ("#! ini FILE", in tests/data/ttsseq/input): the output devices in
@@ -345,11 +346,12 @@ Pass runPass(const Setup& setup) {
     Capture capture(probe);
     // a new engine for the pass, as when Windows loads the DLL
     LibSeqUnload();
+    const fs::path inputs = setup.inputs.empty() ? setup.script.parent_path().parent_path() / "input" : setup.inputs;
     if (!setup.inputName.empty()) {
-        capture.input = readInput(setup.script.parent_path().parent_path() / "input" / setup.inputName);
+        capture.input = readInput(inputs / setup.inputName);
     }
     if (!setup.iniName.empty()) {
-        readIni(setup.script.parent_path().parent_path() / "input" / setup.iniName, capture);
+        readIni(inputs / setup.iniName, capture);
     }
     probe.advance = [&capture](std::uint32_t ms) {
         while (ms-- > 0) {
@@ -434,12 +436,23 @@ int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
     fs::create_directories(work);
     setup.script = work / "section.txt";
     setup.outDir = work / "out";
+    // the input scripts of the states that need MIDI sync: tests/data/ttsseq/input, two folders up
+    // from the matrix files
+    setup.inputs = file.parent_path().parent_path().parent_path() / "input";
     int bad = 0;
     std::size_t differing = 0;
     for (const Section& sec : sections) {
         {
             std::ofstream f(setup.script);
             f << sec.script;
+        }
+        // a section's header lines, as a suite's
+        setup.inputName.clear();
+        std::istringstream header(sec.script);
+        for (std::string l; std::getline(header, l) && (l.empty() || l[0] == '#' || l.starts_with("mode"));) {
+            if (l.starts_with("#! input ")) {
+                setup.inputName = l.substr(9);
+            }
         }
         const Pass pass = runPass(setup);
         const auto got = lines(pass.out);

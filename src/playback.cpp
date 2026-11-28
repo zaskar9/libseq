@@ -930,7 +930,8 @@ void Player::follow(const Tick tick, const double deadline, const bool first, co
 /// Now is then the tick of the last thing it played (a note's end too), or else ppq / 24 more than
 /// before, but the first clock after Start or Continue does not move it (suite sync).
 void Player::scheduleClock() {
-    const Tick span = std::max<Tick>(seq_->ppq / 24U, 1);
+    // (a clock's ticks are those of the engine's clock: SeqSetPPQ during the playback leaves them)
+    const auto span = static_cast<Tick>(clockTicks());
     for (; clocks_ > 0 && !ended_; --clocks_) {
         // The take's counter on MIDI clock: the first clock after Start or Continue is the start
         // itself (the counter is 240 after it, and a take records from here on); every clock
@@ -1248,6 +1249,7 @@ void Player::jump(const Tick tick) {
     const std::int64_t into = position() - static_cast<std::int64_t>(seq_->now);
     clock_.setValue(static_cast<std::int64_t>(tick) + into - base_);
     stepNext_ = tick + (stepNext_ - seq_->now);
+    spanTick_ = tick + (spanTick_ - seq_->now); // (on MIDI clock: the next clock's span moves with it)
     // (the metronome counts MIDI clocks, not the position: its clicks come when they were due)
     seq_->now = tick;
 }

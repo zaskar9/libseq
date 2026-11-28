@@ -938,6 +938,28 @@ counter starts at 240 here, not 241: the first tick counts. That is one tick's d
 every time of the take, and only the recorded times could show it. When the code ends,
 `SeqIdle` ends the take. Suite `takecode`.
 
+### 41. The matrix on MIDI clock (2026-11-28)
+
+The state that had been dropped came back, in two forms: a playback and a take that follow
+MIDI clock, a few clocks after Start. Each run of these states gets an input script with the
+Start and the clocks, and the calls run without the watch, which costs real time and would
+shift a run that waits for input. The test runner learned to give a matrix section its input.
+
+Of the 418 calls, three answered differently in libseq, the same three in both states:
+`SeqSetNow`, `SeqRewind` and `SeqSetPPQ`. On the internal timer they move the position and
+nothing else, and libseq did that. On MIDI clock libseq had left the clock's own place where
+it was, so the next clock went on from the old position. And a clock brought the ticks of the
+sequence's new ppq, where the DLL brings those of the engine's clock, as its timer does.
+
+One more correction came from the take's suite. The work on external sync (chapter 7) had written that a MIDI Stop
+received while the start waits makes the playback "stop at once" after the Start. The script
+of that time called `SeqIdle` every millisecond. Without that the playback runs, and a take
+records, until the first `SeqIdle`, which ends it. The Stop is kept for `SeqIdle`, not for the
+start.
+
+The matrix has eleven states and 2,299 calls. libseq differs in 26, all on purpose. Time code
+as the source and a start that still waits are not in it yet.
+
 ## In this folder
 
 | File | Content |

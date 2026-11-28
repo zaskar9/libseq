@@ -8,20 +8,27 @@ record 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crash
 closedplay 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
 ended 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
 recpause 002 SEQCLOSE # the DLL keeps the take of a sequence that is gone (not expired); libseq ends it
+clockplay 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+clockrec 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
 play 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 record 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 closedplay 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 ended 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 recpause 008 SEQDESTROYSEQ playing # as SeqClose: the DLL keeps the take of the destroyed sequence; libseq ends it
+clockplay 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+clockrec 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
 play 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 record 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 closedplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+clockplay 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+clockrec 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 ended 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
 open 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 play 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 closed 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 closedplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+clockplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 #
 # Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
 # (none)

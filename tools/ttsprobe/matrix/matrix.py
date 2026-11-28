@@ -73,7 +73,19 @@ STATES = collections.OrderedDict([
                   'a recording that SeqPlayStop has stopped')),
     ('recstop', ('@open\n', 'call.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\ncall.w SEQRECORDSTOP\n',
                  'a take that was stopped and waits for SeqRecordCleanup')),
+    ('clockplay', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\n@play\nsleep 150\n',
+                   'a playback on MIDI clock, a few clocks after Start')),
+    ('clockrec', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\ncall.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\n',
+                  'a take on MIDI clock, a few clocks after Start')),
 ])
+
+# States that need MIDI sync from outside: the suite header lines of their scripts (the input
+# script is in tests/data/ttsseq/input). Their calls run without "watch on": copying the data
+# segment takes real time, which shifts a run that waits on the watchdog.
+SYNCED = {
+    'clockplay': '#! irq\n#! input MXCLOCK.TXT\n',
+    'clockrec': '#! irq\n#! input MXCLOCK.TXT\n',
+}
 
 
 def calls():
@@ -92,13 +104,16 @@ def gen(d, states):
         before, after, _ = STATES[st]
         for i, (label, call, setup) in enumerate(calls()):
             with open(os.path.join(d, f'{st}__{i:03d}.tpl'), 'w') as f:
-                f.write('#! secs 20\n')
+                f.write('#! secs 20\n' + SYNCED.get(st, ''))
                 f.write(f'# state matrix: {label} in state "{st}"\n')
                 f.write(before + FIXTURE)
                 for s in setup:
                     f.write(s.strip() + '\n')
                 f.write(after)
-                f.write('echo == call\nwatch on\n' + call + '\nwatch off\n')
+                if st in SYNCED:
+                    f.write('echo == call\n' + call + '\n')
+                else:
+                    f.write('echo == call\nwatch on\n' + call + '\nwatch off\n')
                 # after a call that destroys sequence 0001 or its stream, questions about them
                 # only read what is left in memory
                 gone = any(k in label for k in ('SEQCLOSE', 'SEQDESTROYSEQ playing', 'SEQDESTROYSTREAM playing'))
