@@ -94,9 +94,10 @@ uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
  *  out, and the engine works on as if it had. Notes left on stay on in its table. Returns 1. */
 uint16_t SeqClose(void);
 /** 5: 1 once when the playback has ended by itself; its stop output goes out then, and a take
- *  that was running ends as after SeqRecordStop. While a playback runs, it also sends the sysex
- *  events and calls the string events whose time has come: the timer leaves them to this call,
- *  in a ring of 64. Call it often. */
+ *  that was running ends as after SeqRecordStop. Nothing else ends a playback: one whose time
+ *  code has stopped or jumped plays on until this call. While a playback runs, it also sends
+ *  the sysex events and calls the string events whose time has come: the timer leaves them to
+ *  this call, in a ring of 64. Call it often. */
 uint16_t SeqIdle(void);
 /** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. The engine has
  *  8 places for sequences; with all taken TTSSEQ.DLL crashes, here and in the loads, and libseq

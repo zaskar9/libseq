@@ -55,14 +55,14 @@ public:
     void keptStop() noexcept { stopKept_ = true; }
     /// A quarter frame of MIDI Time Code, while the playback follows it: the code's time has
     /// moved on by `moved` since the last one, in the clock's units. The clock's time is then the
-    /// code's; between quarter frames the timer moves it. The playback ends when the timer has
-    /// moved it by more than `flywheel` without code (FlywheelAmount).
+    /// code's; between quarter frames the timer moves it. When the timer has moved it by more
+    /// than `flywheel` without code (FlywheelAmount), the next SeqIdle ends the playback.
     void code(std::int64_t moved, std::int64_t flywheel);
     /// The clock's units of a millisecond on time code: the tempo ratio does not count there.
     [[nodiscard]] std::int64_t codePerMs() const noexcept { return 1000LL * clockPpq_ * 64; }
     /// The Song Position a start sends, alone (a take refused for want of a stream).
     void songPositionOnly(Sequence& sequence);
-    /// MIDI Time Code that jumped: the playback ends at this run, after what the run plays.
+    /// MIDI Time Code that jumped: the next SeqIdle ends the playback.
     void codeStop() noexcept { codeStop_ = true; }
     /// The count-in's beats that have not clicked yet, while it lasts (0 at its last beat).
     [[nodiscard]] std::uint16_t countInLeft() const noexcept {
@@ -251,13 +251,13 @@ private:
     bool waiting_ = false;    // external sync: the start waits for it
     bool firstClock_ = false; // MIDI clock: the next clock is the first after Start or Continue
     bool recording_ = false;
-    bool stopKept_ = false;     // a MIDI Stop came before the Start: SeqIdle ends the playback
+    bool stopKept_ = false;     // SeqIdle ends the playback: a MIDI Stop before the Start, lost time code
     bool takeFresh_ = false;    // a take from its beginning (not one that goes on after SeqPlayStop)
     bool countIn_ = false;      // counting in
     bool countInWaits_ = false; // the count-in waits for the clock's next MIDI clock
     bool loop_ = false;
     bool stopAt_ = false;
-    bool codeStop_ = false;   // MIDI Time Code jumped: the playback ends after this run
+    bool codeStop_ = false;   // MIDI Time Code jumped: noted after this run, for SeqIdle
     bool ranSince_ = false;   // a timer run came since the start
     bool everOpened_ = false; // SeqOpen came once (the clock carries over a close and open)
     /// The tempo map entry in force in the playback, by index, and the tick of the entry after it

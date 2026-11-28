@@ -28,12 +28,12 @@
 // then, with Now one MIDI beat past the code's time rounded down to a MIDI beat. Following: the
 // clock is the timer's clock, and only its time comes from the code. At the lock its time is the
 // code's since the SMPTE offset; each quarter frame sets it again, and the timer moves it on
-// between them (Player::go, Player::code). The playback stops when the timer has moved it on by
-// more than FlywheelAmount without code. A label of another group is a jump: the decoder
-// goes on with the group it expects, and the playback stops at the run that takes the 24th
-// quarter frame after the jump group began, after what that run plays; while following, the
-// label of a group that began inside another is not read. A start that gives up sends the stop
-// output.
+// between them (Player::go, Player::code). When the timer has moved it on by more than
+// FlywheelAmount without code, the next SeqIdle ends the playback; until then it plays on. A
+// label of another group is a jump: the decoder goes on with the group it expects, and from the
+// run that takes the 24th quarter frame after the jump group began the next SeqIdle ends the
+// playback, which goes on with the code until then; while following, the label of a group that
+// began inside another is not read. A start that gives up sends the stop output.
 #include "playback.hpp"
 
 #include "libseq/engine.hpp"
@@ -280,8 +280,7 @@ void Engine::quarterFrame(const std::uint8_t data) {
     const std::int64_t ms = player_->codePerMs();
     player_->code(moved * 250 * ms / static_cast<std::int64_t>(nominal(c.rate)), std::int64_t{flywheel_} * 100 * ms);
     if (c.jumpAt >= 0 && qf == c.jumpAt + 24) {
-        c.following = false;
-        player_->codeStop(); // the run still plays up to where the code stands
+        player_->codeStop(); // SeqIdle ends the playback; until then it goes on with the code
     }
 }
 

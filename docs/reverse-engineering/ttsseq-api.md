@@ -577,9 +577,10 @@ constant 120 bpm and no SMPTE offset:
   12:03 for code that began at 10:00; `ChaseDelay` in `TTSSEQ.INI`, in tenths of a second). Then
   the start call returns, and `SeqGetNow` is the time
   of the code in ticks (12.25 s: 2940 at 120 bpm and 120 ppq; 3.00's pointer gets the same).
-- The playback follows the code. When the code stops, the engine runs on for about 0.5 s
-  (`FlywheelAmount`, in tenths of a second), then stops (All Notes Off, `SeqIdle` returns 1). Code that starts after the song's end runs on past
-  it.
+- The playback follows the code. When the code stops, the engine runs on. Once it has run on
+  for about 0.5 s (`FlywheelAmount`, in tenths of a second), `SeqIdle` stops it (All Notes
+  Off, `SeqIdle` returns 1). The stop is `SeqIdle`'s: without it the playback plays on (Timing
+  below; suite `codeend`). Code that starts after the song's end runs on past it.
 
 Frame rates, SMPTE offsets and tempo maps, the same in all three versions [probe, suite `mtc`, and
 single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
@@ -1078,11 +1079,19 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
   once, at the lock [state matrix, states "codeplay" and "coderec"; suite `codemove`].
 - The tempo ratio does not count on time code: neither the code's time nor the timer's part
   between quarter frames is scaled by it [watch; suite `codemove`].
-- When the code stops the clock runs on, and the playback stops (All Notes Off) at the first run
-  where it has passed the last code time plus `FlywheelAmount`, after that run's events.
-- A label whose group differs from G is a jump. The decoder goes on with the group it expected,
-  and the playback stops at the run that takes the 24th quarter frame after the jump group's
-  piece 0, after what that run plays. While following, the label of a group that began inside
+- When the code stops, the timer moves the clock on and the playback plays on. At the first
+  run where the timer has moved the clock by more than `FlywheelAmount` since the last quarter
+  frame, the end is noted, and the next `SeqIdle` ends the playback: the stop output goes
+  out and `SeqIdle` returns 1. With `SeqIdle` called all the time, as a program does, that is
+  the stop seen before. Without `SeqIdle` the playback runs on, by the timer, for as long as
+  there is something to play, and `SeqExpired` stays 0 (one second and 3.6 s tried). It is a
+  matter of time and not of position: `SeqSetNow` before the code stops changes nothing
+  [watch, then suite `codeend`].
+- A label whose group differs from G is a jump. The decoder goes on with the group it expected.
+  At the run that takes the 24th quarter frame after the jump group's piece 0 the end is noted,
+  and the next `SeqIdle` ends the playback. Until then the playback goes on with the code as
+  if it had not jumped: the clock's time moves on by the quarter frames counted (a jump of 10
+  s forward, no `SeqIdle` for 600 ms; suite `codeend`). While following, the label of a group that began inside
   another is not read, so such a jump stops the playback one group later (jumps of -60 to +60
   frames; breaks inside a group). Comparing that label too stops it a group early; dropping the
   group altogether also drops it in the chase, where code that comes back after a pause locks a

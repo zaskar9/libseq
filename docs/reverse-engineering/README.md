@@ -1043,6 +1043,29 @@ twenty open sections of the matrix agree. The tempo ratio turned out not to coun
 code, which libseq had wrong while the clock ran on without code. The suite `codemove` holds
 the moves. 36 exceptions are left in the matrix, all on purpose.
 
+### 46. The flywheel has no brake (2026-11-28)
+
+A probe for chapter 45 let the code stop and waited, to watch the clock run on. It ran on, and
+so did the playback: notes went on playing 600 ms after the last quarter frame, 100 ms past
+the half second of `FlywheelAmount`. libseq had stopped. A longer wait showed the same after
+3.6 s.
+
+The difference between this script and every suite before it was one word. The suites wait
+with `idle`, which calls `SeqIdle` every millisecond, as a program's message loop does. This
+script waited with `sleep`. With `SeqIdle` back, the playback stopped where it always had. A
+single `SeqIdle` 1.5 s after the code's end stopped it then.
+
+So the engine does not stop a playback whose code is gone. At the run where the clock has run
+on by more than `FlywheelAmount` it notes that, and the next `SeqIdle` ends the playback. A
+jump in the code is the same: the end is noted at the 24th quarter frame after the jump, and
+until `SeqIdle` comes the playback goes on with the code as if nothing had happened. Chapter
+25 had found this for the end of a song, chapter 38 for a take, chapter 39 for a MIDI Stop
+during the wait. It is one rule: nothing but `SeqIdle` and the stop calls ends a playback.
+
+In libseq the two places that ended the playback now leave a note for `SeqIdle`, the same
+note a MIDI Stop during the wait leaves. Suite `codeend`: the code stops, or jumps, with and
+without `SeqIdle`, and after `SeqSetNow`.
+
 ## In this folder
 
 | File | Content |

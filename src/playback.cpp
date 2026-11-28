@@ -1196,11 +1196,11 @@ void Player::timer() {
     }
     if (drive_ == Drive::Code) {
         // the ticks of the run have played (tick()). The code jumped, or it stopped and the
-        // timer has moved the clock on by more than FlywheelAmount: the playback ends after
-        // this run
+        // timer has moved the clock on by more than FlywheelAmount: the next SeqIdle ends the
+        // playback. Until then it runs on, by the timer or by the code (suite codeend).
         if (codeStop_ || sinceCode_ > flywheel_) {
             codeStop_ = false;
-            ended_ = true;
+            stopKept_ = true;
         }
         return;
     }
