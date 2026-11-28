@@ -35,7 +35,13 @@ public:
     /// accumulators, watched run by run; suites syncout, runtempo).
     template <class TickSize, class OnTick>
     void run(std::uint32_t now, std::int64_t perMs, TickSize tickSize, OnTick onTick) {
-        rest_ += static_cast<std::int64_t>(now - last_) * perMs;
+        runBy(now, static_cast<std::int64_t>(now - last_) * perMs, tickSize, onTick);
+    }
+    /// The same, for a run that moves the time by `units` (on time code the timer's part is
+    /// not its period: the engine measures the code's speed).
+    template <class TickSize, class OnTick>
+    void runBy(std::uint32_t now, std::int64_t units, TickSize tickSize, OnTick onTick) {
+        rest_ += units;
         last_ = now;
         if (first_) {
             first_ = false;

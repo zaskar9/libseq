@@ -32,9 +32,17 @@ public:
         if (p_.options == nullptr) {
             return o;
         }
-        LIBSEQOPTIONS c{o.syncOutputPort,  o.sendLocalOff,       o.timebase,           o.timerPeriod,
-                        o.timerResolution, o.sysxSendPacketSize, o.sysxReceiveBuffers, o.sysxReceiveBuffersSize,
-                        o.chaseDelay,      o.flywheelAmount};
+        LIBSEQOPTIONS c{o.syncOutputPort,
+                        o.sendLocalOff,
+                        o.timebase,
+                        o.timerPeriod,
+                        o.timerResolution,
+                        o.sysxSendPacketSize,
+                        o.sysxReceiveBuffers,
+                        o.sysxReceiveBuffersSize,
+                        o.chaseDelay,
+                        o.flywheelAmount,
+                        o.syncAllowRateTweak ? 1 : 0};
         p_.options(p_.context, &c);
         o.syncOutputPort = c.syncOutputPort;
         o.sendLocalOff = c.sendLocalOff;
@@ -46,6 +54,7 @@ public:
         o.sysxReceiveBuffersSize = c.sysxReceiveBuffersSize;
         o.chaseDelay = c.chaseDelay;
         o.flywheelAmount = c.flywheelAmount;
+        o.syncAllowRateTweak = c.syncAllowRateTweak != 0;
         return o;
     }
     void send(const int port, const std::span<const std::uint8_t> message) override {

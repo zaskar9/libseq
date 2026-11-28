@@ -60,6 +60,12 @@ public:
     [[nodiscard]] std::int64_t tickLength() const { return tickSize(); }
     /// The clock's units of a millisecond on time code: the tempo ratio does not count there.
     [[nodiscard]] std::int64_t codePerMs() const noexcept { return 1000LL * clockPpq_ * 64; }
+    /// What a timer run of `period` ms adds to the clock on time code (the engine's measured
+    /// part, in the clock's units).
+    void setCodePart(std::int64_t part, std::uint32_t period) noexcept {
+        codePart_ = part;
+        codePeriod_ = period == 0 ? 1 : period;
+    }
     /// The Song Position a start sends, alone (a take refused for want of a stream).
     void songPositionOnly(Sequence& sequence);
     /// The count-in's beats that have not clicked yet, while it lasts (0 at its last beat).
@@ -223,11 +229,13 @@ private:
     std::int64_t metroCount_ = 0; // the metronome: MIDI clocks into its measure,
     std::int64_t metroBeat_ = 24; // the clocks of a beat and the beats of that measure,
     std::int64_t metroBeats_ = 4;
-    int metroMeasure_ = 0;  // and which measure it is (from 0)
-    unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one
-    Tick spanTick_ = 0;     // MIDI clock: where the next clock's span begins
-    std::int64_t base_ = 0; // a take after its count-in: its start (the clock counts from -1)
-    Tick recordTick_ = 0;   // recording: where the take starts
+    int metroMeasure_ = 0;          // and which measure it is (from 0)
+    unsigned clocks_ = 0;           // MIDI clock: clocks held for the next one
+    Tick spanTick_ = 0;             // MIDI clock: where the next clock's span begins
+    std::int64_t base_ = 0;         // a take after its count-in: its start (the clock counts from -1)
+    std::int64_t codePart_ = 0;     // time code: what a timer run adds to the clock,
+    std::uint32_t codePeriod_ = 10; // and the timer's period it is for
+    Tick recordTick_ = 0;           // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
     Tick loopFrom_ = 0;

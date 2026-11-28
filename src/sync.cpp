@@ -67,6 +67,7 @@ bool Engine::setSrcClock(const std::uint16_t source) {
     }
     clockSource_ = source;
     restartTimer(); // (the DLL's timer start count goes up, and its clock begins again)
+    code_.part = 0; // (and the timer's part is the timer's period again)
     return true;
 }
 
@@ -243,14 +244,46 @@ void Engine::codeCatchUp() {
     }
 }
 
-void Engine::codeSet() {
-    // the clock's time is the code's
+std::int64_t Engine::codePart() const {
+    // what a timer run adds to the clock on time code: the timer's period, until the code's
+    // speed has been measured
+    return code_.part != 0 ? code_.part : static_cast<std::int64_t>(timerPeriod_) * (player_->codePerMs() / 64);
+}
+
+void Engine::codeSet(const bool measure) {
+    // The clock's time is the code's. On the way the engine measures the code's speed, so that
+    // its timer moves the clock at the code's pace between quarter frames (SyncAllowRateTweak).
+    // It keeps a reference, the code's time when it last measured, and the sum of the
+    // corrections since. Once the clock has moved by 128 timer parts by itself, and the
+    // corrections add up to 8 parts or more, the part becomes what the code moved per run, if
+    // that is between half and twice the timer's period.
     CodeSync& c = code_;
+    if (!measure || !options_.syncAllowRateTweak) {
+        c.ref = c.n;
+        c.sum = 0;
+    } else {
+        const std::int64_t part = codePart();
+        const std::int64_t code = c.n - c.ref;
+        c.sum += c.n - c.t;
+        const std::int64_t clock = code - c.sum;
+        const auto u32 = [](const std::int64_t v) { return static_cast<std::uint32_t>(v); };
+        if (u32(clock) >= u32(128 * part) && (u32(std::abs(c.sum)) >= u32(8 * part) || u32(code) >= 0xe0000000U)) {
+            const std::int64_t runs = std::max<std::int64_t>(clock / part, 1);
+            const std::int64_t measured = (code + runs / 2) / runs;
+            const std::int64_t period = static_cast<std::int64_t>(timerPeriod_) * (player_->codePerMs() / 64);
+            if (measured >= period / 2 && measured <= period * 2) {
+                c.part = measured;
+            }
+            c.ref = c.n;
+            c.sum = 0;
+        }
+    }
     if (c.following) {
         player_->code((c.n - c.t) * 64);
     }
     c.t = c.n;
     c.since = 0;
+    player_->setCodePart(codePart() * 64, timerPeriod_);
 }
 
 void Engine::codeLost() {
@@ -276,8 +309,8 @@ void Engine::codeRun(const std::uint32_t now) {
         c.chasing = false;
     }
     if (c.chasing || c.following) {
-        // (on time code the timer moves the clock by its period, whatever the tempo ratio)
-        c.t += static_cast<std::int64_t>(now - c.lastMs) * (player_->codePerMs() / 64);
+        // (on time code the timer moves the clock by its part, whatever the tempo ratio)
+        c.t += static_cast<std::int64_t>(now - c.lastMs) * codePart() / static_cast<std::int64_t>(timerPeriod_);
         codeCatchUp();
         if (c.since > c.flywheel) {
             codeLost();
@@ -329,7 +362,10 @@ void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
     c.n = (frame - offset) * 4 * c.unit;
     c.carry = 0;
     c.t = c.n;
+    c.ref = c.n;
+    c.sum = 0;
     c.since = 0;
+    player_->setCodePart(codePart() * 64, timerPeriod_);
     c.waiting = false;
     c.ready = false;
     c.due = false;
@@ -402,7 +438,7 @@ void Engine::quarterFrame(const std::uint8_t data) {
         }
     }
     codeMove(move);
-    codeSet();
+    codeSet(c.since < 50); // (after 50 or more counted with no quarter frame the reference starts again)
 }
 
 bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool recording, const bool resume) {

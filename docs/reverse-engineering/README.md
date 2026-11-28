@@ -1170,6 +1170,25 @@ a second late; an offset or a rate set on another sequence counts; after a load 
 the old rate is refused. One trap on the way: a load also sets the clock source to the file's,
 so the first version of that section played on the timer and showed nothing.
 
+### 51. The option that did nothing (2026-11-28)
+
+`SyncAllowRateTweak` had been in the table of options since chapter 8 with "no visible
+effect". It has one, and the reading said where to look. Between two quarter frames the timer
+moves the clock. With the option on, it moves it by what the code moved per run when the
+engine last measured: after the clock has run 128 parts by itself and the corrections add up
+to 8 or more, the part is measured again, between half and twice the timer's period. With
+the option off the timer adds its period.
+
+For code at its own speed that is the same thing. For code at 0.75 times its speed an event
+that falls between two quarter frames comes a run later with the option on. That is all, and
+it is why the tries of chapter 12 saw nothing: they looked at the playback's speed, which
+follows the code either way.
+
+Two suites with the same playbacks, `codespeed` and `codespeed0`, differ only in the option.
+The DLL's two recordings differ in 120 message times, and libseq gives each. Their last
+playback shows one more thing the reading had said: the measured part outlives a stop, until
+`SeqSetSrcClock` sets it again.
+
 ## In this folder
 
 | File | Content |

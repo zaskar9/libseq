@@ -621,7 +621,8 @@ private:
     void codeRun(std::uint32_t now);
     void codeCatchUp();
     void codeMove(std::int64_t quarters);
-    void codeSet();
+    void codeSet(bool measure);
+    [[nodiscard]] std::int64_t codePart() const;
     void codeLost();
     void codeLock(const Sequence& s, std::int64_t frame);
     /// The time code's time in seconds, minus the sequence's SMPTE offset, in ticks with their
@@ -669,6 +670,9 @@ private:
         std::int64_t endCount = 0; // the count at which the chase ends
         Tick start = 0;            // where the playback starts
         std::int64_t t = 0;        // the clock's time
+        std::int64_t ref = 0;      // the code's time when its speed was last measured
+        std::int64_t sum = 0;      // the corrections made to the clock since
+        std::int64_t part = 0;     // what a timer run adds to the clock (0: the timer's period)
         std::uint32_t lastMs = 0;  // the timer's last run
     };
     CodeSync code_;

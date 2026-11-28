@@ -111,6 +111,7 @@ alone had suggested.
 | 79E8 | dword | what the timer adds to T at a run: 1,200,000 for code at its own speed, 900,000 after a chase of code at 0.75 times, 1,790,625 at 1.5 times |
 | 79E4 | dword | 128 times 79E8 (153,600,000; 115,200,000; 229,200,000): the span after which the code's speed is measured again [code] |
 | 79DC | dword | 8 times 79E8 [code] |
+| 79B4, 79B8 | dwords | the bounds of 79E8: half and twice the timer's period in these units [code] |
 | 79EC | dword | A: by how much the clock moved by itself since the last measurement; it changes only at a run that takes a quarter frame |
 | 79F0 | dword | B: by how much the code moved since the last measurement. One quarter frame's time more for each; after a gap in the arrivals it jumps (9 after gaps of 50 and 100 ms, 33 after 300 ms). T is B plus a constant at every run that takes a quarter frame |
 | 76DA | word | by how many quarter frames the last one moved the count: its piece less the count, modulo 8, between -3 and 4 [code] (0 and 1 in step; -2, 2 and 3 after gaps) |

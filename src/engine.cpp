@@ -751,6 +751,7 @@ bool Engine::setPlayingSeq(const SeqHandle seq) {
     const Sequence* s = sequence(seq);
     if (s != nullptr) {
         player_->setClockPpq(s->ppq); // the clock takes its ppq here, and only here
+        code_.part = 0;               // (the timer's part for time code is worked out again)
         takeMetronome(*s);            // and the engine the sequence's metronome note
     }
     for (int p = qp::kThruMode; p <= qp::kLocalOnPort; ++p) {

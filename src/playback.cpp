@@ -1093,7 +1093,13 @@ void Player::advance(const std::uint32_t now) {
     // (on time code the timer moves the clock between quarter frames, and on when the code
     // stops; the tempo ratio does not count there)
     const bool onCode = playing_ && drive_ == Drive::Code;
-    clock_.run(now, onCode ? codePerMs() : perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
+    if (onCode) {
+        clock_.runBy(
+            now, static_cast<std::int64_t>(now - lastRunMs_) * codePart_ / codePeriod_, [this]() { return tickSize(); },
+            [this]() { tick(); });
+    } else {
+        clock_.run(now, perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
+    }
     lastRunMs_ = now;
     ranSince_ = true;
     const std::int64_t index = floorDiv(clock_.value(), clockTicks());

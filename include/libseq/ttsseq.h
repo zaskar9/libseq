@@ -466,6 +466,7 @@ typedef struct LIBSEQOPTIONS {
     unsigned sysxReceiveBuffersSize; /* SysxReceiveBuffersSize */
     unsigned chaseDelay;             /* ChaseDelay, tenths of a second */
     unsigned flywheelAmount;         /* FlywheelAmount, tenths of a second */
+    int syncAllowRateTweak;          /* SyncAllowRateTweak: 0 for no measuring of the time code's speed */
 } LIBSEQOPTIONS;
 
 /** The MIDI ports and the clock (1.01 has them from Windows). Every member may be NULL but send and

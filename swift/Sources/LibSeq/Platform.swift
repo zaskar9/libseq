@@ -22,6 +22,8 @@ public struct SeqOptions: Equatable, Sendable {
     /// Tenths of a second.
     public var chaseDelay: UInt32
     public var flywheelAmount: UInt32
+    /// False for no measuring of the time code's speed.
+    public var syncAllowRateTweak: Bool
 
     init(_ o: LIBSEQOPTIONS) {
         syncOutputPort = Int(o.syncOutputPort)
@@ -34,6 +36,7 @@ public struct SeqOptions: Equatable, Sendable {
         sysxReceiveBuffersSize = UInt32(o.sysxReceiveBuffersSize)
         chaseDelay = UInt32(o.chaseDelay)
         flywheelAmount = UInt32(o.flywheelAmount)
+        syncAllowRateTweak = o.syncAllowRateTweak != 0
     }
 
     func write(to o: inout LIBSEQOPTIONS) {
@@ -47,6 +50,7 @@ public struct SeqOptions: Equatable, Sendable {
         o.sysxReceiveBuffersSize = sysxReceiveBuffersSize
         o.chaseDelay = chaseDelay
         o.flywheelAmount = flywheelAmount
+        o.syncAllowRateTweak = syncAllowRateTweak ? 1 : 0
     }
 }
 

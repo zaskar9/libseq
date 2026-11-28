@@ -99,3 +99,5 @@ codemove
 codeend
 codegap
 codereg
+codespeed
+codespeed0

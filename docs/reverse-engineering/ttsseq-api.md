@@ -613,7 +613,8 @@ single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
   `SeqFrame2TickRndOpt` of frames 367 and 368.
 - The chase lasts `ChaseDelay` of code time: with code running 1.5 times too fast the start call
   returns after 1.4 s, with Now 2940 as usual. Then the playback follows the code's speed (1.5,
-  1.1 and 0.9 times tried). `SyncAllowRateTweak=0` changed nothing here either.
+  1.1 and 0.9 times tried). `SyncAllowRateTweak=0` changed nothing that these tries looked at;
+  what it does is under Timing.
 - A jump in the code while the engine follows it stops the playback within about 0.3 s (All
   Notes Off, `SeqExpired` 1, Now where it stopped), whatever `FlywheelAmount` says; the engine
   does not chase the new time. 1.01 and 2.10 stop at any jump, even of 2 frames forward or back.
@@ -1143,8 +1144,9 @@ which the chase ends is 4 times the target, less the quarter frames a tick lasts
 up); N is F less the engine's offset, in quarter frame times; and the clock's time is set to
 N. From here the chase runs, and the clock with it.
 
-**The count runs with the clock.** At every timer run, and before every quarter frame is
-looked at, the count catches up: while N is not above the clock's time less one quarter
+**The count runs with the clock.** At every tick the clock counts (at the usual tempos that
+is at least once in every timer run), and before every quarter frame is looked at, the count
+catches up: while N is not above the clock's time less one quarter
 frame's time, N grows by a quarter frame's time and the count by one. So the engine counts
 quarter frames by its own clock, with code or without. When four or more are counted with no
 quarter frame between, the counter of groups is 0 again.
@@ -1157,7 +1159,7 @@ the nearest place its piece fits: the "whole groups after a gap" seen by watchin
 corrected count. The third label in a row that is not is a jump: a chase goes back to waiting,
 and in a playback the end is noted for `SeqIdle`. Then the clock's time is set to N.
 
-**The timer.** After its catch-up: when more quarter frames than the flywheel's were counted
+**The timer.** At a tick, after the catch-up: when more quarter frames than the flywheel's were counted
 since the last one arrived, a chase goes back to waiting and in a playback the end is noted
 for `SeqIdle`. In a chase, when the count has reached the count at which the chase ends, the
 playback starts.
@@ -1170,7 +1172,11 @@ timer parts or more, and the sum is 8 timer parts or more either way, the timer'
 measured again: B divided by the runs A stands for, rounded, if that lies within its bounds.
 The reference is N then, and the sum 0. A sum below 8 parts changes nothing and the span runs
 on. When 50 or more quarter frames were counted since the last one arrived, the time is set
-without measuring and the reference starts again.
+without measuring and the reference starts again. The bounds are half and twice the timer's
+period. `SeqSetSrcClock` sets the timer's part again: to the period for MIDI sync and time
+code, where the tempo ratio does not count, and to the period times the ratio for the
+internal clock. So a measured part lasts over a stop and a new start, until the clock source
+is set again (suite `codespeed`, its last playback).
 
 **What a new wait keeps.** A start sets the counter of groups to 0 and clears the flags of a
 chase or a playback. The rest of the decoder stays as the last code left it: the piece
@@ -1203,7 +1209,10 @@ of 30 fps code run into a wait at 25 fps (the lock one group early, one group la
 `codereg` shows the rate and the offset the engine keeps for itself: a new sequence played
 after one that had an offset starts at its own position and late by that offset; an offset or
 a rate set on another sequence counts; and after a Cakewalk load both are the file's, so code
-of the old rate is refused. One part is not in libseq yet: the measured timer part (Open).
+of the old rate is refused. `codespeed` plays code at 0.75, 1.5 and 0.9 times its speed, and
+a second playback after one on slow code without `SeqSetSrcClock` between; `codespeed0` is
+the same with `SyncAllowRateTweak=0`. The two recordings of the DLL differ in 120 message
+times, and libseq gives each.
 
 ### What is still open here
 
@@ -1523,7 +1532,7 @@ with which default, and when; changing one key at a time showed what each does [
 | `RecordLengthDesired` | 16 | `SeqOpen` (2.10, 3.00) | the record buffer: n × 8 KB + 256 bytes (`GlobalReAlloc`), 1024 events per 8 KB. Events beyond it are lost: with 1, a take of 1100 notes keeps 1024 (2.10's `SeqRecCount`, 3.00's record buffer). 0 counts as 16. 1.01 does not read it and kept all 1100 |
 | `ChaseDelay` | 20 | `SeqOpen` | MIDI Time Code: how long the engine locks to the code before the start call returns, in tenths of a second (5: 0.5 s, 40: 4 s). No effect on MIDI clock |
 | `FlywheelAmount` | 5 | `SeqOpen` | MIDI Time Code: how long the engine runs on when the code stops, in tenths of a second (1: 0.1 s, 20: 2 s). No effect on MIDI clock |
-| `SyncAllowRateTweak` | 1 | with the timer keys | no visible effect: not on following MIDI clock, not on time code 5 % fast, not on the sync output |
+| `SyncAllowRateTweak` | 1 | with the timer keys | on time code: the engine measures the code's speed and lets its timer move the clock by that between quarter frames; with 0 the timer moves it by its period (Timing, How the engine follows time code; suites `codespeed`, `codespeed0`). It shows only with code that runs slow or fast, and then in single timer runs, which is why the first tries found nothing |
 
 Other names in the files: `ConfigMIDI` (the dialog). Defaults and times are the same in all three
 versions except where noted. `SyncOutputPort`, `TimerPeriod` and `TimerResolution` are written by
@@ -1948,17 +1957,15 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- MIDI Time Code in 1.01: one behaviour seen on 2026-11-28 while watching the DLL's data
-  [watch; `state/clock-101.md`, On time code] that libseq does not have yet. (Three more are
-  in libseq since the count was rebuilt: the gaps in the code and the lock after a playback
-  at another rate, suite `codegap`; the engine's own rate and offset, suite `codereg`.)
-  - **The code's speed is measured.** During the chase the engine takes the code's time over
-    128 timer runs. A 128th of it is what the timer adds to the clock at a run, in place of
-    its period: 0.75 of the period for code at 0.75 times its speed, 1.492 for code at 1.5
-    times. libseq adds the period. For code at its own speed both are the same. Code at 1.5
-    times its speed still agreed at 100 bpm; code at 0.75 locks at another run than in
-    libseq. `SyncAllowRateTweak` may be the switch for this; that has not been tried.
-  How the engine comes to it has been read (Timing, How the engine follows time code).
+- MIDI Time Code in 1.01, from the reading for C10 (Timing, How the engine follows time code),
+  not in libseq or not shown by a suite:
+  - The engine does its counting at every tick its clock counts, not at every timer run. At
+    the usual tempos a run counts at least one tick, and libseq does it once a run. At a
+    tempo where a tick is longer than the timer's period the two can differ by a run.
+  - The label of drop frame code goes through a conversion that was not read. libseq takes
+    the label at 30 frames a second, as the scripts of 2026-11-02 found for whole minutes.
+  - While MIDI sync or time code is the clock source, selecting a tempo ratio does not reach
+    the clock [code]. Not tried with a script; libseq lets it through.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
@@ -1966,8 +1973,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
   not from any dialog, no effect on playback; probably recording.
 - The parameters of `SeqSetRecordBufferParams` (3.00); punch-in and loop recording in 3.00
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
-- `SyncAllowRateTweak` in `TTSSEQ.INI`: no visible effect found (see the measured speed of
-  time code above).
 - MIDI Time Code: the limit after the offset is the Song Position of the start, which must not
   be above 16383 [code]; a suite that shows the exact place is still to be written.
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code

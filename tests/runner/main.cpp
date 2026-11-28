@@ -196,6 +196,8 @@ public:
                 o.chaseDelay = u;
             } else if (key == "FlywheelAmount") {
                 o.flywheelAmount = u;
+            } else if (key == "SyncAllowRateTweak") {
+                o.syncAllowRateTweak = u != 0 ? 1 : 0;
             }
         }
     }

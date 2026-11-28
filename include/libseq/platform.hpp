@@ -30,6 +30,9 @@ struct Options {
     /// ChaseDelay and FlywheelAmount: MIDI Time Code's chase and run-on, in tenths of a second.
     unsigned chaseDelay = 20;
     unsigned flywheelAmount = 5;
+    /// SyncAllowRateTweak: on time code the engine measures the code's speed and lets its timer
+    /// move the clock by that between quarter frames; off, the timer moves it by its period.
+    bool syncAllowRateTweak = true;
 };
 
 /// The MIDI ports and the clock, which 1.01 has from Windows (`midiOutShortMsg`,
