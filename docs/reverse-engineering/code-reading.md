@@ -160,7 +160,8 @@ the routines it names were read: the first reading under this protocol. Every ot
 from scripts (level 1) or from watching the data segment (level 2). C10 was closed the same
 day, and the working listings were deleted. C2 and C6 were approved after it, read and closed
 on the same day, and their working listings were deleted too. C5, C7 and C3 were approved for
-reading on the same evening.
+reading on the same evening, read and closed that night, and their working listings were
+deleted. Still open: C1, C4, C8 and the state survey S1.
 
 ### Level 1 first (no watching or reading needed yet)
 
