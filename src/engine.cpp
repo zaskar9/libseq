@@ -851,7 +851,15 @@ bool Engine::playStop() {
 }
 
 std::uint16_t Engine::idle() {
-    return player_->idle();
+    // When SeqIdle takes note that a take's playback has ended by itself (the auto-stop time, a
+    // MIDI Stop from outside), the take is over too, as after SeqRecordStop: it goes into its
+    // stream, and the metronome follows parameter 14 (suite takeidle).
+    const bool take = take_.recording && player_->playing();
+    const std::uint16_t ended = player_->idle(take);
+    if (ended != 0 && take) {
+        finishTake();
+    }
+    return ended;
 }
 
 bool Engine::expired() const noexcept {

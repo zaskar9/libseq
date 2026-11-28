@@ -602,6 +602,8 @@ private:
     /// External sync (src/sync.cpp).
     bool startOnClock(Sequence& s, const StartProc& callback);
     bool startOnCode(Sequence& s, const StartProc& callback);
+    /// The take that runs is over: it goes into its stream.
+    void finishTake();
     /// A system message that came in: MIDI sync or a quarter frame.
     void syncInput(std::span<const std::uint8_t> message);
     void quarterFrame(std::uint8_t data);

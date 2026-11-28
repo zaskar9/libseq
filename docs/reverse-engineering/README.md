@@ -901,6 +901,15 @@ The playback does not stop there. It steps on with nothing to play until `SeqIdl
 moves on from where it was. libseq had stopped only starts before the stop time, and had set
 Now to the stop time. Suite `autostop`.
 
+### 38. SeqIdle ends a take (2026-11-28)
+
+The second is what `SeqIdle` does when the playback of a take has ended by itself, at the
+auto-stop time or at a MIDI Stop from outside. It ends the take: the take goes into its
+stream, `SeqExpired` turns 1, and `SeqRecordStop` after it returns 0. The metronome follows
+parameter 14, as at `SeqRecordStop`. libseq had left the take in the state of chapter 36, a
+take stopped by `SeqPlayStop`, waiting for a `SeqPlayStart` that a program would not send.
+This is the fifth thing `SeqIdle` is known to do. Suite `takeidle`.
+
 ## In this folder
 
 | File | Content |

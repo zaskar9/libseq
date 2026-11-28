@@ -91,8 +91,9 @@ public:
     void timer();
     /// Now is set while playing: the position moves, and nothing else.
     void jump(Tick tick);
-    /// SeqIdle: 1 once after the playback ended by itself (the stop output goes out then).
-    std::uint16_t idle();
+    /// SeqIdle: 1 once after the playback ended by itself (the stop output goes out then). `take`:
+    /// it was a take's playback, and the take ends with it.
+    std::uint16_t idle(bool take = false);
     [[nodiscard]] bool playing() const noexcept { return playing_; }
     /// The sequence playing, null when none.
     [[nodiscard]] const Sequence* sequence() const noexcept { return seq_; }

@@ -1196,7 +1196,7 @@ Tick Player::takeStamp() {
     return takeLast_;
 }
 
-std::uint16_t Player::idle() {
+std::uint16_t Player::idle(const bool take) {
     if (!playing_) {
         return 0;
     }
@@ -1210,7 +1210,7 @@ std::uint16_t Player::idle() {
         stopOutput(seq_->param(qp::kZeroControllers) != 0);
     }
     stopSent_ = false;
-    metroStop(false);
+    metroStop(take);
     tickBefore(lastRunMs_);
     if (seq_->param(qp::kAutoRewind) != 0) {
         seq_->now = static_cast<Tick>(seq_->param(qp::kRewindTime));

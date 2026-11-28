@@ -90,3 +90,4 @@ takeclock
 takeend
 takestop
 autostop
+takeidle

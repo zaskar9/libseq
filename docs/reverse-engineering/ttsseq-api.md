@@ -1516,6 +1516,14 @@ The take is not over:
   and 13 not, the stop leaves it clicking and the start leaves it as it is; with 13 set, the
   stop turns it off and the start sets it to Now.
 
+A take that ends by itself (1.01) [probe; suite `takeidle`]. A take plays on past the end of the
+sequence, but its playback can still end by itself: at the auto-stop time, at a MIDI Stop from
+outside, or when the time code ends. Until `SeqIdle` takes note, the take is not expired. After
+the auto-stop time it goes on recording until then; after a Stop from outside it records
+nothing more. The `SeqIdle` that ends the playback ends the take as `SeqRecordStop` does: the
+take goes into its stream, and the metronome follows parameter 14. `SeqRecordStop` after that
+returns 0.
+
 Ending a take (1.01 and 2.10; suite `punch`) [probe, trace]. `SeqRecordCleanup(seq, keep, 0,
 &stream)` reads the word at the pointer before it writes it:
 

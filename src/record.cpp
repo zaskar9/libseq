@@ -230,10 +230,7 @@ bool Engine::recordEvent(const Event& event) {
     return true;
 }
 
-bool Engine::recordStop() {
-    if (!take_.recording || !player_->playing()) {
-        return false; // no take, or one that SeqPlayStop has stopped: nothing happens
-    }
+void Engine::finishTake() {
     Sequence* s = sequence(take_.seq);
     Stream* st = s != nullptr ? s->stream(take_.stream) : nullptr;
     if (!take_.events.empty()) {
@@ -251,6 +248,13 @@ bool Engine::recordStop() {
     take_.events.clear();
     take_.open.clear();
     take_.recording = false;
+}
+
+bool Engine::recordStop() {
+    if (!take_.recording || !player_->playing()) {
+        return false; // no take, or one that SeqPlayStop has stopped: nothing happens
+    }
+    finishTake();
     player_->stop(true);
     return recCount_ != 0; // 1.01 answers 0 for an empty take (suite param3)
 }
