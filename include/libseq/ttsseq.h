@@ -7,6 +7,10 @@
  * mixed case of the documentation. The functions come in the order of the export table, with the
  * ordinal in the comment. DESIGN.md maps every export, also those that have no function here.
  *
+ * A result is uint16_t where the DLL returns in AX and uint32_t where it returns in DX:AX, as its
+ * code sets them (signatures.md, What the code says about results). Some functions of the DLL end
+ * without loading a result; where what they leave is stable, the function here returns it.
+ *
  * There is one engine per process, as there was one TTSSEQ.DLL per Windows session. A host
  * installs its MIDI ports and clock with LibSeqSetPlatform before SeqOpen. Functions whose names
  * begin with LibSeq are libseq's own: they do what Windows did for the DLL.
@@ -117,7 +121,7 @@ HSTREAM SeqCreateStream(HSEQ seq, uint16_t reserved1, uint16_t reserved2);
 /** 11: the stream goes, after its string events are freed. */
 uint16_t SeqDestroyStream(HSTREAM stream);
 /** 12: calls proc(seq, stream, value) per stream, then (0, 0, value). Returns 1. */
-uint32_t SeqEnumStreams(HSEQ seq, SEQENUMPROC proc, uint32_t value);
+uint16_t SeqEnumStreams(HSEQ seq, SEQENUMPROC proc, uint32_t value);
 /** 13: a kind of string event: the lowest free number from 1, 0 when all 127 are taken. A name
  *  may be registered twice. TTSSEQ.DLL keeps the name's pointer; libseq keeps a copy. Flags: 1 no
  *  message when the events play, 2 none when they are freed. */
@@ -135,7 +139,7 @@ uint32_t SeqStreamDur(HSTREAM stream);
 uint32_t SeqEvtAtTimeGE(HSTREAM stream, uint32_t tick);
 uint32_t SeqEvtAtTimeGT(HSTREAM stream, uint32_t tick);
 /** 20: 1 when the stream has events in the measure (from 1). */
-uint32_t SeqMeasHasEvts(HSTREAM stream, uint16_t measure);
+uint16_t SeqMeasHasEvts(HSTREAM stream, uint16_t measure);
 /* 21 ___EXPORTEDSTUB: not here (DESIGN.md). */
 /** 22: the cursor. */
 uint32_t SeqTell(HSTREAM stream);
@@ -147,7 +151,7 @@ uint16_t SeqEos(HSTREAM stream);
  *  unchecked (libseq keeps it within the stream). The programs pass 0. */
 uint32_t SeqSeek(HSTREAM stream, uint16_t origin, uint32_t offset);
 /** 25: moves the cursor on; 1 while it is at an event. */
-uint32_t SeqNxtEvt(HSTREAM stream);
+uint16_t SeqNxtEvt(HSTREAM stream);
 /** 26, 27: the event at the cursor; 0 at the end. */
 uint16_t SeqGetEvt(HSTREAM stream, SEQEVENT* event);
 uint16_t SeqGetEvtCopy(HSTREAM stream, SEQEVENT* event);
@@ -174,7 +178,7 @@ HSTREAM SeqAdoptStream(HSEQ seq, HSTREAM stream);
 HSTREAM SeqMergeStreams(HSEQ seq, HSTREAM a, uint16_t destroyA, HSTREAM b, uint16_t destroyB, uint32_t offset);
 /** 35: inserts copies of all events of src before index, keeping their times, without sorting.
  *  Returns 1. */
-uint32_t SeqInsertRange(HSTREAM dst, uint32_t index, HSTREAM src);
+uint16_t SeqInsertRange(HSTREAM dst, uint32_t index, HSTREAM src);
 /** 36: deletes the events from first up to end (not included); string events are freed first. 1;
  *  the first index when the range is empty, the length when nothing changes (ttsseq-api.md). */
 uint32_t SeqDeleteRange(HSTREAM stream, uint32_t first, uint32_t end);
@@ -192,7 +196,7 @@ uint16_t SeqSetStreamParam(HSTREAM stream, uint16_t param, int32_t value);
 int32_t SeqGetStreamParam(HSTREAM stream, uint16_t param);
 /** 42: the buffer's first word says how many bytes the caller has. With 22 or more the 22 bytes
  *  of the parameters are written; with fewer only that word is set, to 22. Returns 22. */
-uint32_t SeqGetStreamAllParams(HSTREAM stream, uint8_t* buffer);
+uint16_t SeqGetStreamAllParams(HSTREAM stream, uint8_t* buffer);
 /** 43. */
 uint16_t SeqSetStreamName(HSTREAM stream, const char* name); /* an empty name takes the name away: 0 */
 /** 44: as much of the name as fits in size bytes with its 0; returns 1. */
@@ -201,7 +205,7 @@ uint16_t SeqGetStreamName(HSTREAM stream, char* buffer, uint16_t size);
 uint16_t SeqGetMaxPPQ(void);
 /** 46: scales the sequence's times, and Now: 24 to 480 in steps of 24, 0 for anything else (the
  *  DLL also takes 0). The engine's clock keeps the ppq it took at SeqSetPlayingSeq. */
-uint32_t SeqSetPPQ(HSEQ seq, uint16_t ppq);
+uint16_t SeqSetPPQ(HSEQ seq, uint16_t ppq);
 /** 47: the time in the other resolution. */
 uint32_t SeqRescaleTime(uint32_t time, uint16_t fromPpq, uint16_t toPpq);
 /** 48. */
@@ -216,9 +220,9 @@ uint16_t SeqRecalcTempoMap(HSEQ seq);
 /** 53. */
 uint16_t SeqGetTempoMapLen(HSEQ seq);
 /** 54: the entry in effect at the tick. */
-uint32_t SeqTempoIxByTick(HSEQ seq, uint32_t tick);
+uint16_t SeqTempoIxByTick(HSEQ seq, uint32_t tick);
 /** 55: the entry's tempo (0xFFFF past the end); its tick goes to *tick. */
-uint32_t SeqGetTempoAtIx(HSEQ seq, uint16_t index, uint32_t* tick);
+uint16_t SeqGetTempoAtIx(HSEQ seq, uint16_t index, uint32_t* tick);
 /** 56: the tempo in effect at the tick. */
 uint16_t SeqGetTempo(HSEQ seq, uint32_t tick);
 /** 57: changes the entry in effect at the tick. On the playing sequence the tempo is also the
@@ -231,7 +235,7 @@ uint16_t SeqInsTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
 /** 59: deletes the entry in effect at the tick. */
 uint16_t SeqDelTempo(HSEQ seq, uint32_t tick);
 /** 60: calls proc per entry from the first on, then (0, 0) (ttsseq-api.md). Returns 1. */
-uint32_t SeqEnumTempos(HSEQ seq, uint32_t from, uint32_t thru, SEQENUMTEMPOPROC proc, uint32_t value);
+uint16_t SeqEnumTempos(HSEQ seq, uint32_t from, uint32_t thru, SEQENUMTEMPOPROC proc, uint32_t value);
 /** 61: copies the entries from..thru into clip (0 for none). With cut not 0 the entries in the range
  *  leave src (the last entry src has stays); with closeUp not 0 as well, the entries after thru
  *  move earlier by thru - from. Sets *flag to 1 when src has an entry in the range. Returns 1. */
@@ -263,9 +267,9 @@ uint32_t SeqHMSF2Frame(HSEQ seq, uint16_t hours, uint16_t minutes, uint16_t seco
 /** 72: "00:00:02:00"; returns the buffer. */
 char* SeqTick2HMSFStr(HSEQ seq, uint32_t tick, char* buffer);
 /** 73: returns 1. */
-uint32_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes, uint16_t* seconds, uint16_t* frames);
+uint16_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes, uint16_t* seconds, uint16_t* frames);
 /** 74: returns 1. */
-uint32_t SeqHMSFStr2MBT(HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick);
+uint16_t SeqHMSFStr2MBT(HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick);
 /** 75 to 78: three tempo ratios in 64ths (0x20, 0x40, 0x80 at the start), one of them selected.
  *  The engine's clock runs at the ratio selected last, in whatever sequence (SeqSelectTempoRatio,
  *  a Cakewalk load); a ratio set in place counts when it is selected again. */
@@ -280,7 +284,7 @@ char* SeqTempoRatio2Str(uint16_t ratio, char* buffer);
  *  4/4). */
 uint16_t SeqClearMeterMap(HSEQ seq, int16_t key, uint16_t meter);
 /** 81: the number of entries. */
-uint32_t SeqRecalcMeterMap(HSEQ seq);
+uint16_t SeqRecalcMeterMap(HSEQ seq);
 /** 82. */
 uint16_t SeqGetMeterMapLen(HSEQ seq);
 /** 83: the entry in effect at the tick. */
@@ -298,7 +302,7 @@ uint16_t SeqInsMeter(HSEQ seq, uint16_t measure, int16_t key, uint16_t meter);
 /** 88: deletes the entry in effect at the measure, also the first one. */
 uint16_t SeqDelMeter(HSEQ seq, uint16_t measure);
 /** 89: calls proc per entry from the first on, then (0, 0, 0); measures from 1. Returns 1. */
-uint32_t SeqEnumMeters(HSEQ seq, uint16_t from, uint16_t thru, SEQENUMMETERPROC proc, uint32_t value);
+uint16_t SeqEnumMeters(HSEQ seq, uint16_t from, uint16_t thru, SEQENUMMETERPROC proc, uint32_t value);
 /** 90: copies the measures from..thru (from 1) into clip (0 for none). With cut not 0 the entries
  *  in the range leave src (the last entry src has stays); with closeUp not 0 as well, the entries
  *  after thru move earlier by thru - from measures. Sets *flag to 1 when src has an entry in the
@@ -313,11 +317,11 @@ uint16_t SeqSwapMeterMaps(HSEQ a, HSEQ b);
 uint32_t SeqMBT2Tick(HSEQ seq, uint16_t measure, uint16_t beat, uint16_t tick);
 /** 94: returns the tick of the position. */
 uint32_t SeqTick2MBT(HSEQ seq, uint32_t tick, uint16_t* measure, uint16_t* beat, uint16_t* ticks);
-uint32_t SeqTick2Meas(HSEQ seq, uint32_t tick);
+uint16_t SeqTick2Meas(HSEQ seq, uint32_t tick);
 /** 96: "2:1:033"; returns the buffer. flag: ttsseq-api.md. */
 char* SeqTick2MBTStr(HSEQ seq, uint32_t tick, char* buffer, uint16_t flag);
 /** 97: returns 1. */
-uint32_t SeqMBTStr2MBT(HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick);
+uint16_t SeqMBTStr2MBT(HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick);
 uint32_t SeqTickNextMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickPrevMeas(HSEQ seq, uint32_t tick);
 uint32_t SeqTickNextBeat(HSEQ seq, uint32_t tick);
@@ -394,10 +398,10 @@ void SeqStepRecParams(uint32_t position, uint16_t duration, uint16_t velocity);
 uint16_t SeqRecordEvent(const SEQEVENT* event);
 /** 121: the events of the take so far. */
 uint32_t SeqRecCount(void);
-/** 122: keeps the first count events of the take. */
-uint16_t SeqSetRecCount(uint32_t count);
+/** 122: keeps the first count events of the take. Returns the number of events then. */
+uint32_t SeqSetRecCount(uint32_t count);
 /** 123: ends step recording; the number of events. */
-uint16_t SeqStepRecTerm(void);
+uint32_t SeqStepRecTerm(void);
 /** 124: sends one channel message at once; the channel replaces the status's low nibble. Port
  *  0xFFFF is every port, channel 0xFF every channel. Note-offs go out only for notes that are on. 1,
  *  or 0 for pitch wheel, system messages, channel 16 and above or data above 0x7F, which are not
@@ -408,7 +412,7 @@ HSYSXBANK SeqCreateSysxBank(HSEQ seq);
 uint16_t SeqDestroySysxBank(HSYSXBANK bank);
 uint16_t SeqEmptySysxBank(HSYSXBANK bank);
 /** 128: like SeqEnumStreams. */
-uint32_t SeqEnumSysxBanks(HSEQ seq, SEQENUMPROC proc, uint32_t value);
+uint16_t SeqEnumSysxBanks(HSEQ seq, SEQENUMPROC proc, uint32_t value);
 /** 129, 130: parameter 1 is auto-send, 2 the bank's number, 3 the port its events go to. */
 uint16_t SeqSetSysxBankParam(HSYSXBANK bank, uint16_t param, int32_t value);
 int32_t SeqGetSysxBankParam(HSYSXBANK bank, uint16_t param);
@@ -462,7 +466,7 @@ uint16_t SeqIORead(uint16_t file, void* buffer, uint16_t count);
 uint16_t SeqGetFileError(void);
 /* 149 SeqConfigMidi: the device dialog; not here (DESIGN.md). */
 /** 150: "1: device"; past the ports the devices come round again, with that number. Returns 1. */
-uint32_t SeqGetPortName(uint16_t port, char* buffer);
+uint16_t SeqGetPortName(uint16_t port, char* buffer);
 /** 151. */
 uint32_t SeqNumMarkers(HSEQ seq);
 /** 152: the last marker at or before the tick, 0 when none is. */

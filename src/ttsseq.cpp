@@ -212,7 +212,7 @@ uint16_t SeqDestroyStream(const HSTREAM stream) {
     return engine().destroyStream(stream) ? 1 : 0;
 }
 
-uint32_t SeqEnumStreams(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
+uint16_t SeqEnumStreams(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return 0;
@@ -292,7 +292,7 @@ uint32_t SeqEvtAtTimeGT(const HSTREAM stream, const uint32_t tick) {
     return s == nullptr ? 0 : static_cast<std::uint32_t>(s->indexAfter(tick));
 }
 
-uint32_t SeqMeasHasEvts(const HSTREAM stream, const uint16_t measure) {
+uint16_t SeqMeasHasEvts(const HSTREAM stream, const uint16_t measure) {
     const Stream* s = findStream(stream);
     const Sequence* q = sequence(libseq::seqOf(stream));
     if (s == nullptr || q == nullptr) {
@@ -330,7 +330,7 @@ uint32_t SeqSeek(const HSTREAM stream, const uint16_t origin, const uint32_t off
     return static_cast<std::uint32_t>(s->cursor);
 }
 
-uint32_t SeqNxtEvt(const HSTREAM stream) {
+uint16_t SeqNxtEvt(const HSTREAM stream) {
     Stream* s = findStream(stream);
     if (s == nullptr || s->cursor >= s->events().size()) {
         return 0;
@@ -391,7 +391,7 @@ HSTREAM SeqMergeStreams(const HSEQ seq, const HSTREAM a, const uint16_t destroyA
     return engine().mergeStreams(seq, a, destroyA != 0, b, destroyB != 0, offset);
 }
 
-uint32_t SeqInsertRange(const HSTREAM dst, const uint32_t index, const HSTREAM src) {
+uint16_t SeqInsertRange(const HSTREAM dst, const uint32_t index, const HSTREAM src) {
     Stream* d = findStream(dst);
     const Stream* s = findStream(src);
     if (d == nullptr || s == nullptr) {
@@ -444,7 +444,7 @@ int32_t SeqGetStreamParam(const HSTREAM stream, const uint16_t param) {
     return s == nullptr ? 0 : s->param(param);
 }
 
-uint32_t SeqGetStreamAllParams(const HSTREAM stream, uint8_t* buffer) {
+uint16_t SeqGetStreamAllParams(const HSTREAM stream, uint8_t* buffer) {
     const Stream* s = findStream(stream);
     if (s == nullptr || buffer == nullptr) {
         return 0;
@@ -490,7 +490,7 @@ uint16_t SeqGetMaxPPQ(void) {
     return libseq::kMaxPpq;
 }
 
-uint32_t SeqSetPPQ(const HSEQ seq, const uint16_t ppq) {
+uint16_t SeqSetPPQ(const HSEQ seq, const uint16_t ppq) {
     return engine().setPpq(seq, ppq) ? 1 : 0;
 }
 
@@ -531,12 +531,12 @@ uint16_t SeqGetTempoMapLen(const HSEQ seq) {
     return s == nullptr ? 0 : static_cast<std::uint16_t>(s->tempoMap.size());
 }
 
-uint32_t SeqTempoIxByTick(const HSEQ seq, const uint32_t tick) {
+uint16_t SeqTempoIxByTick(const HSEQ seq, const uint32_t tick) {
     const Sequence* s = sequence(seq);
-    return s == nullptr ? 0 : static_cast<std::uint32_t>(s->tempoMap.indexAt(tick));
+    return s == nullptr ? 0 : static_cast<std::uint16_t>(s->tempoMap.indexAt(tick));
 }
 
-uint32_t SeqGetTempoAtIx(const HSEQ seq, const uint16_t index, uint32_t* tick) {
+uint16_t SeqGetTempoAtIx(const HSEQ seq, const uint16_t index, uint32_t* tick) {
     const Sequence* s = sequence(seq);
     if (s == nullptr || index >= s->tempoMap.size()) {
         return 0xffff;
@@ -584,7 +584,7 @@ uint16_t SeqDelTempo(const HSEQ seq, const uint32_t tick) {
     return 1;
 }
 
-uint32_t SeqEnumTempos(const HSEQ seq, const uint32_t from, const uint32_t thru, const SEQENUMTEMPOPROC proc,
+uint16_t SeqEnumTempos(const HSEQ seq, const uint32_t from, const uint32_t thru, const SEQENUMTEMPOPROC proc,
                        const uint32_t value) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
@@ -719,7 +719,7 @@ char* SeqTick2HMSFStr(const HSEQ seq, const uint32_t tick, char* buffer) {
     return buffer;
 }
 
-uint32_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes, uint16_t* seconds, uint16_t* frames) {
+uint16_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes, uint16_t* seconds, uint16_t* frames) {
     const libseq::HMSF t = libseq::parseHMSF(str(string));
     put(hours, t.hours);
     put(minutes, t.minutes);
@@ -728,7 +728,7 @@ uint32_t SeqHMSFStr2HMSF(const char* string, uint16_t* hours, uint16_t* minutes,
     return 1;
 }
 
-uint32_t SeqHMSFStr2MBT(const HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick) {
+uint16_t SeqHMSFStr2MBT(const HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return 0;
@@ -781,9 +781,9 @@ uint16_t SeqClearMeterMap(const HSEQ seq, const int16_t key, const uint16_t mete
     return 1;
 }
 
-uint32_t SeqRecalcMeterMap(const HSEQ seq) {
+uint16_t SeqRecalcMeterMap(const HSEQ seq) {
     Sequence* s = sequence(seq);
-    return s == nullptr ? 0 : static_cast<std::uint32_t>(s->meterMap.recalc(s->ppq));
+    return s == nullptr ? 0 : static_cast<std::uint16_t>(s->meterMap.recalc(s->ppq));
 }
 
 uint16_t SeqGetMeterMapLen(const HSEQ seq) {
@@ -844,7 +844,7 @@ uint16_t SeqDelMeter(const HSEQ seq, const uint16_t measure) {
     return 1;
 }
 
-uint32_t SeqEnumMeters(const HSEQ seq, const uint16_t from, const uint16_t thru, const SEQENUMMETERPROC proc,
+uint16_t SeqEnumMeters(const HSEQ seq, const uint16_t from, const uint16_t thru, const SEQENUMMETERPROC proc,
                        const uint32_t value) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
@@ -925,7 +925,7 @@ uint32_t SeqTick2MBT(const HSEQ seq, const uint32_t tick, uint16_t* measure, uin
     return v.tick;
 }
 
-uint32_t SeqTick2Meas(const HSEQ seq, const uint32_t tick) {
+uint16_t SeqTick2Meas(const HSEQ seq, const uint32_t tick) {
     const Sequence* s = sequence(seq);
     return s == nullptr ? 0 : s->meterMap.toMBT(tick, s->ppq).measure;
 }
@@ -938,7 +938,7 @@ char* SeqTick2MBTStr(const HSEQ seq, const uint32_t tick, char* buffer, const ui
     return buffer;
 }
 
-uint32_t SeqMBTStr2MBT(const HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick) {
+uint16_t SeqMBTStr2MBT(const HSEQ seq, const char* string, uint16_t* measure, uint16_t* beat, uint16_t* tick) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return 0;
@@ -1064,12 +1064,12 @@ uint32_t SeqRecCount(void) {
     return engine().recCount();
 }
 
-uint16_t SeqSetRecCount(const uint32_t count) {
-    return static_cast<std::uint16_t>(engine().setRecCount(count));
+uint32_t SeqSetRecCount(const uint32_t count) {
+    return engine().setRecCount(count);
 }
 
-uint16_t SeqStepRecTerm(void) {
-    return static_cast<std::uint16_t>(engine().stepRecTerm());
+uint32_t SeqStepRecTerm(void) {
+    return engine().stepRecTerm();
 }
 
 uint16_t SeqTxMidiMsg(const uint16_t port, const uint16_t channel, const uint16_t status, const uint16_t data1,
@@ -1096,7 +1096,7 @@ uint16_t SeqEmptySysxBank(const HSYSXBANK bank) {
     return 1;
 }
 
-uint32_t SeqEnumSysxBanks(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
+uint16_t SeqEnumSysxBanks(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return 0;
@@ -1295,7 +1295,7 @@ uint16_t SeqGetFileError(void) {
     return static_cast<std::uint16_t>(engine().fileError());
 }
 
-uint32_t SeqGetPortName(const uint16_t port, char* buffer) {
+uint16_t SeqGetPortName(const uint16_t port, char* buffer) {
     putString(buffer, engine().portName(port));
     return 1;
 }

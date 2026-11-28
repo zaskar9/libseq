@@ -122,6 +122,13 @@ public:
     /// The memory block behind a handle (gdump): its address and size; and freeing it (gfree).
     std::function<std::uint8_t*(std::uint16_t, std::size_t&)> global;
     std::function<void(std::uint16_t)> globalFree;
+
+private:
+    std::uint16_t dxs_ = 0;          // the DX sentinel (dxs)
+    std::uint32_t lastCallback_ = 0; // what the last callback returned
+    bool calledBack_ = false;        // a callback ran during the call
+
+public:
     /// A callback yielded (cbyield 1) since the engine last waited: that wait takes no more time.
     bool yielded = false;
     /// Counts the top-level calls (the runner names the call a message came during or after).

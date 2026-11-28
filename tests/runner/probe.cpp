@@ -6,6 +6,7 @@
 #include <cstring>
 #include <istream>
 #include <iterator>
+#include <set>
 
 namespace ttsrun {
 
@@ -131,7 +132,9 @@ std::uint32_t Probe::callback(const FarPtr fn, const std::vector<std::uint16_t>&
         advance(1);
         yielded = true;
     }
-    return callbackBody(fn, words);
+    lastCallback_ = callbackBody(fn, words);
+    calledBack_ = true;
+    return lastCallback_;
 }
 
 std::uint32_t Probe::callbackBody(const FarPtr fn, const std::vector<std::uint16_t>& words) {
@@ -299,7 +302,10 @@ void Probe::run(const std::string& line) {
         cbswitching_ = true;
     } else if (cmd == "cbyield") {
         cbyield_ = num(arg(1), 10) != 0;
-    } else if (cmd == "dxs" || cmd == "win" || cmd == "watch" || cmd == "snap" || cmd == "diff" || cmd == "peek") {
+    } else if (cmd == "dxs") {
+        // what DX holds when a function is called: it comes back from a function that leaves DX alone
+        dxs_ = static_cast<std::uint16_t>(num(arg(1), 16));
+    } else if (cmd == "win" || cmd == "watch" || cmd == "snap" || cmd == "diff" || cmd == "peek") {
         // no effect without a real DLL. watch, snap, diff and peek are the probe's looks into the
         // DLL's data segment; their output ("watch:", "data", "peek" lines) is not compared
     } else if (cmd == "idle") {
@@ -564,7 +570,24 @@ void Probe::call(const std::vector<std::string>& t, const std::string& cmd) {
         out_ << ") ...\n";
     }
     Args a(std::move(w));
+    calledBack_ = false;
     r_ = it->second(a, *this);
+    // DX is not always a result (1.01, read for question C4; suite retwidth). These functions never
+    // touch it, so what the caller had there comes back:
+    static const std::set<std::string> kLeavesDx = {
+        "SEQGETVERSION",     "SEQGETMAXPPQ",     "SEQGETPPQ",        "SEQGETMINTEMPO",   "SEQGETMAXTEMPO",
+        "SEQGETTEMPOMAPLEN", "SEQGETFPS",        "SEQGETTEMPORATIO", "SEQSETTEMPORATIO", "SEQWHICHTEMPORATIO",
+        "SEQGETMETERMAPLEN", "SEQSETSTANDBYSEQ", "SEQGETSRCCLOCK",   "SEQEXPIRED",       "SEQGETFILEERROR"};
+    // and the enumerations return 1 in AX with whatever the program's callback left in DX:
+    static const std::set<std::string> kDxOfCallback = {"SEQENUMSTREAMS", "SEQENUMTEMPOS", "SEQENUMMETERS",
+                                                        "SEQENUMSYSXBANKS"};
+    const auto dx = [this](const std::uint32_t v) { return (r_ & 0xffffU) | (v << 16U); };
+    // (SeqGetTempoAtIx past the end: FFFF in AX, DX not touched)
+    if (kLeavesDx.contains(name) || (name == "SEQGETTEMPOATIX" && (r_ & 0xffffU) == 0xffffU)) {
+        r_ = dx(dxs_);
+    } else if (kDxOfCallback.contains(name)) {
+        r_ = dx(calledBack_ ? lastCallback_ >> 16U : dxs_);
+    }
     if (!cbdo_.empty() && depth_ == 0) {
         out_ << name << "(...";
     }

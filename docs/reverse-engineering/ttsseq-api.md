@@ -2154,6 +2154,32 @@ The other twelve have a use, and each was then shown on the DLL [code, then the 
 For the four that are never read no suite can say more than "no effect": that they are not
 read is a finding from the code alone.
 
+## What the functions return (1.01)
+
+A probe reads AX and DX after a call. It cannot tell a result from what a register happened to
+hold. Question C4 asked the code: where does each function set AX and DX before it returns, and
+do the two belong together? `signatures.md` has the answer function by function (its last
+section and the Result column). In short [code, then suite `retwidth`]:
+
+- Every function sets AX. Fifteen never touch DX: the caller's DX comes back.
+- Where a function returns 32 bits, DX and AX are set together at every return.
+- Nineteen functions that looked like 32-bit results to the probes return a word. Their DX is
+  a leftover. The four enumerations are among them: they return 1 in AX, and DX is whatever
+  the program's last callback left there.
+- `SeqSetRecCount` and `SeqStepRecTerm` return the record count, 32 bits. The probes had seen
+  a word.
+- About twenty functions end in an assignment or at the end of a loop, with no value loaded
+  for the return. What they "return" is what that last statement left: `SeqSeek` the cursor,
+  `SeqSetNow` the tick, `SeqSetDur` the duration, the sorts and the two displacements their
+  loop counter, which equals the number of items. The values are stable, programs could use
+  them, and libseq returns them. Whether the developers meant them as results the code does
+  not say.
+
+The suite sets DX to a sentinel before each call (`dxs`). The fifteen return the sentinel in
+the high word. The enumerations return the high word of the suite's callback result. The
+rest of the list above cannot be shown by a suite: a leftover that is always 0 looks like a
+result that is 0. That those are leftovers is a finding from the code alone.
+
 ## Open
 
 - Sizes: all exports that are API are measured.

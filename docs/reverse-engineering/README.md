@@ -1397,6 +1397,39 @@ All held. The suites turned up four more things on the way: `SeqGetStreamName` a
 a stream without a name, a sysex bank goes to its own port, a kept take's stream is not
 muted afterwards, and a cut never takes the last entry of a map.
 
+### 63. Result or leftover (2026-11-28)
+
+A function on the 8086 returns in AX, or in DX and AX together. A function that returns
+nothing leaves in them whatever it used them for last. From outside the two cases look the
+same. The probes had sorted the functions into "word" and "double word" by looking at DX,
+and for three functions we had already found that the "result" was an accident.
+
+Question C4 asked this of every function at once, so it was not read by eye. A small tool
+followed each exported function to each of its returns and noted which instruction had
+written AX last, and which DX. Two moves side by side, a sign extension, a cleared DX: a
+32-bit result. AX loaded and DX not touched since some arithmetic far above: a word, and DX
+is a leftover. Only what the tool could not class was looked at.
+
+Fifteen functions never touch DX at all. Nineteen that the table listed as double words
+return a word. The four enumerations are the nicest case: they return 1, and their DX is
+what the program's own callback returned last. The probe's callback returned 0, so the
+table said "double word, 1".
+
+Two errors went the other way. `SeqSetRecCount` and `SeqStepRecTerm` return the record
+count in 32 bits. The takes in the probes had fewer than 65536 events, so DX was 0, and DX
+was 0 before the call too.
+
+And about twenty functions do not load a result at all. `SeqSeek` ends by storing the new
+cursor, and the cursor is still in the registers when it returns. The sorts end when their
+loop ends, and the loop's counter is the number of items. We had documented these as
+"returns the cursor" and "returns the count". The values are right. That they are results
+is our reading, not the code's. libseq keeps returning them, because a program could have
+used them.
+
+What can a suite show of this? Only the part where DX is not set: put a sentinel in DX,
+call, look. The fifteen give the sentinel back, the enumerations give back the callback's
+high word. For the others the log says plainly that the finding is from the code alone.
+
 ## In this folder
 
 | File | Content |

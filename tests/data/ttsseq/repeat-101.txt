@@ -83,6 +83,7 @@ ok   ranges: midi: 49 messages in the same order
 ok   ratiosrc: midi: 282 messages, times within 0.0 ms; files: 1 identical
 ok   record: midi: 81 messages in the same order
 ok   repkey: midi: 78 messages in the same order
+ok   retwidth: midi: 16 messages in the same order
 ok   rewind: midi: 93 messages, times within 0.0 ms
 ok   running: midi: 75 messages, times within 0.0 ms
 ok   runtempo: midi: 863 messages, times within 0.0 ms; files: 1 identical
@@ -120,4 +121,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-122 of 122 suites agree
+123 of 123 suites agree
