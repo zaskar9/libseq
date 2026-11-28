@@ -358,7 +358,9 @@ uint16_t SeqExpired(void);
 /** 112: Now to 0. */
 uint32_t SeqRewind(HSEQ seq);
 /** 113: moves Now. While playing only the position moves: the streams go on where they are, and
- *  what is then behind the position plays at the playback's next step. Returns the tick. */
+ *  what is then behind the position plays at the playback's next step. Returns the tick. Sets
+ *  sequence parameter 3 ("Now jumped"): with the search-back on (parameter 1), the next start
+ *  sends the search-back only when it is set, and clears it. */
 uint32_t SeqSetNow(HSEQ seq, uint32_t tick);
 uint32_t SeqGetNow(HSEQ seq);
 uint32_t SeqGetEnd(HSEQ seq);

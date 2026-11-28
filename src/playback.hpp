@@ -39,12 +39,20 @@ public:
     /// A start that waits gives up: the stop output goes out.
     void cancel();
     [[nodiscard]] bool waiting() const noexcept { return waiting_; }
-    /// The output of a MIDI Time Code lock (at the run that takes the quarter frame after the
-    /// second label): the streams' parameters, the Song Position of the start ahead (`at`, when it
-    /// is on) and the search-back for it.
+    /// A MIDI Time Code lock (at the run that takes the quarter frame after the second label):
+    /// Now is set to the start ahead (`at`), which becomes the playback's position (`arrive`),
+    /// and then its Song Position goes out, when that is on.
     void lockOutput(Tick at);
-    /// The search-back output for a position (parameter 1).
-    void searchBackFor(Tick at);
+    /// A Song Position while a start waits for MIDI sync: Now is set to it, and it becomes the
+    /// playback's position (`arrive`).
+    void soughtTo(Tick at);
+    /// A position becomes the playback's. The engine does this in every start call, at a Song
+    /// Position or a time code lock while a start waits, at a Continue that no Song Position
+    /// came before, and at the auto-shuttle's wrap. The streams send their patch, volume and
+    /// pan. Then, with the search-back on (parameter 1), the search-back goes out when the
+    /// position is not 0 and Now has jumped since the last time (parameter 3), and the flag is
+    /// cleared either way. With the search-back off the flag is neither read nor cleared.
+    void arrive(Tick at);
     /// MIDI clocks taken at this run: each plays the next ppq / 24 ticks. Clocks taken in the run
     /// that also takes the Start or Continue wait for the next clock.
     void clocks(unsigned count, bool held);
@@ -197,6 +205,7 @@ private:
     void noteOff(const Off& off);
     void searchBack(Tick start);
     void stopOutput(bool zeroControllers);
+    void zeroOutput(const std::set<int>& ports);
     void silence();
     void click();
     void clickOff();

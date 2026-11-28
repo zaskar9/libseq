@@ -55,7 +55,7 @@ inline constexpr int kCount = 12;    // 12 and above do not exist in 1.01: set f
 namespace qp {
 inline constexpr int kSearchBack = 1;      // flag
 inline constexpr int kZeroControllers = 2; // flag
-inline constexpr int kNowJumped = 3;       // flag the engine sets when Now is set or jumps
+inline constexpr int kNowJumped = 3;       // flag: Now was set since the search-back last looked
 inline constexpr int kSendSpp = 4;         // flag
 inline constexpr int kUseContinue = 5;     // flag
 inline constexpr int kSendSync = 6;        // flag: MIDI sync output (Clock, Start or Continue, Stop)

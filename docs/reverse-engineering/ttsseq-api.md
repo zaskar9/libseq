@@ -138,7 +138,7 @@ three versions:
 |---|---|---|---|---|---|
 | 1 | patch/wheel/controller search-back | VARS 20 | yes | yes | yes |
 | 2 | zero continuous controllers on stop | VARS 17 | yes | yes | yes |
-| 3 | "Now jumped": a flag the engine sets when Now is set or jumps (below); no effect found | | yes | yes | yes |
+| 3 | "Now jumped": a flag that `SeqSetNow` and `SeqRewind` set; the search-back reads and clears it (below) | | yes | yes | yes |
 | 4 | send MIDI Song Position Pointer | VARS 18 | yes | yes | yes |
 | 5 | use Continue (0 = "Start, never Continue") | VARS 19 | yes | yes | yes |
 | 6 | transmit MIDI sync (1 only when the byte is 255). 1.01 does not load it from a file and writes 0 for it, but it has the parameter and its sync output works (MIDI sync output, under Timing) | VARS 77 | no | yes | yes |
@@ -161,15 +161,31 @@ Sources: the VARS column from loading 178 copies of one song, each with one VARS
 chunk columns from setting each parameter through the probe and saving (3.00); the meanings from
 Cakewalk Professional 2.00's Settings dialogs, whose OK button calls `SeqSetSeqParam` [probe, trace].
 
-Parameter 3 is a flag: any value other than 0 reads back as 1. The engine sets it whenever Now is
-set or jumps: creating or loading a sequence, `SeqSetNow` (also to the value it has), `SeqRewind`,
-every start (playback or recording) and the auto-shuttle's wrap. It leaves it as it is for
-edits, tempo changes, saves, stopping, the end of a song and Now moving during playback; only the
-program clears it. Cakewalk Apprentice 1.04 never reads it, and both programs set it to 1 after
-a take. With it cleared, nothing tried came out different: the search-back at the start, Start or
-Continue and the SPP of the sync output, saved `.WRK` and `.MID` files, thru, `SeqRecordEvent`,
-step recording, position calls, switching sequences, and playing on after events were inserted
-in front of the position, stopped or playing [probe, suite `param3`].
+Parameter 3 is a flag: any value other than 0 reads back as 1. It says that Now has jumped since
+the search-back last looked [code, question C5; suites `searchflag`, `searchsync`]:
+
+- **Set** by `SeqSetNow` (also to the value Now has) and `SeqRewind`, and so by everything in the
+  engine that calls them: a new sequence and a load; a start on the internal clock with Song
+  Position on (parameter 4), which rounds Now down to a MIDI beat with `SeqSetNow`; while a start
+  waits, a Song Position, a MIDI Start (Now to 0) and a time code lock; the auto-shuttle's wrap;
+  and the start of the standby sequence by `SeqIdle`. A start with Song Position off does not
+  set it, and nothing else does: not edits, tempo changes, saves, stopping, the end of a song or
+  Now moving during playback.
+- **Read and cleared** at one place: where a position becomes the playback's (Playback, below).
+  With the search-back on (parameter 1) the search-back goes out only when that position is not
+  tick 0 and the flag is set, and then the flag is cleared, whether anything was sent or not.
+  With the search-back off the flag is neither read nor cleared.
+
+So a playback that is stopped and started again where it stood sends no search-back: nothing
+has jumped, the instruments still hold what the song set. Move Now and the next start sends
+it. Both programs set the parameter to 1 after a take: the next start then sends the
+search-back even if Now did not move.
+
+Earlier readings of the probes were wrong here. "Every start sets it" was true only because
+the songs tried had Song Position on. "Only the program clears it" was true only because they
+had the search-back off. And "with it cleared, nothing came out different" held because the
+start's own rounding set it again before the search-back looked. The suite `param3` shows all
+three, with the search-back off and Song Position on.
 
 Parameter 28 has one bit per channel message type, bit (status >> 4) - 8: 0x01 Note Off, 0x02
 Note On (the dialog's "Note" sets both), 0x04 Key Aftertouch, 0x08 Controller, 0x10 Patch, 0x20
@@ -412,7 +428,8 @@ What comes in is echoed to the output, with the scripted input of the fake port 
 - Before the mode, the same two places test a mask of the sixteen input channels, and the take
   tests it too. It starts with all channels on, and nothing in 1.01 changes it [code]: the
   routine that would set it is never called. No suite can show that; the suites only show that
-  all sixteen channels are echoed and recorded.
+  all sixteen channels are echoed and recorded. 3.00 has a sequence parameter with that
+  meaning (32, record and echo channels).
 - Port: parameter 8 (a port that does not exist gets nothing). Channel: with parameter 9 at 0 or
   more it is ORed into the status's high nibble, so 16 turns a program change (C2) into channel
   pressure (D0), key pressure into a controller and pitch wheel into F0. The F0 goes to
@@ -450,9 +467,10 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   sequence; `SeqSetSrcClock`; and `SeqSetStreamParam` for parameters 8 (archived), 9 (loop count)
   and 11 (position) of the playing sequence's streams. The other stream parameters and the
   streams of other sequences can be set (1.01: suite `running`; found by the state matrix).
-- The start call sends the Song Position Pointer, the streams' patch, volume and pan and the
-  search-back; the events at the start position go out with the timer's next run, after the call
-  has returned (a string event's play message comes later still, from `SeqIdle`) [probe].
+- The start call sends the Song Position Pointer, the streams' patch, volume and pan and, when
+  Now has jumped, the search-back (Playback); the events at the start position go out with the
+  timer's next run, after the call has returned (a string event's play message comes later
+  still, from `SeqIdle`) [probe].
 - `SeqGetEnd(seq)` is the time of the last event of any stream, where it starts (1680 for
   ENG_ORDR, whose last note lasts until 1920); the playback runs on until the last note has
   ended. `SeqSetDur` and `SeqGetDur` keep a number for the program; the engine does not use it.
@@ -531,7 +549,9 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
 
 - With source 1 the start call (`SeqPlayStart`, `SeqStart` in 3.00) returns only when Start or
   Continue comes in. Clocks, Song Position and Stop do not end the wait, and it does not time out
-  (20 s tried). The call sends the search-back output for Now first, as on the internal clock.
+  (20 s tried). The call first makes tick 0 the playback's position: the streams' patch, volume
+  and pan go out, no search-back, and with the search-back on the "Now jumped" flag is cleared
+  (Playback; suite `searchsync`).
 - Meanwhile it calls its callback (`StartProc`, as for the count-in) with (2, 0, 0) once, then
   with (5, 0, 0) over and over. The callback returns 0 to go on waiting; anything else gives up,
   and the start call returns 0. With a null callback the engine waits in a loop that calls nothing
@@ -551,8 +571,13 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
 - Start plays from tick 0. Continue plays from the last Song Position received, else from where
   the playback stopped. A Song Position while stopped does not change `SeqGetNow` until the
   Continue; while playing it does not move the playback, but it is kept for the next
-  Continue. At a Song Position during the wait, and at Continue, the engine sends the search-back
-  output for the new position.
+  Continue. A Song Position during the wait sets Now with `SeqSetNow` and becomes the
+  playback's position: the streams' patch, volume and pan, and the search-back for it. One that
+  came while stopped is kept and taken the same way as soon as the start call begins to wait,
+  and it is used once. A Continue after either sends nothing more. A Continue with no Song
+  Position makes Now the playback's position: the streams' output again, and no search-back,
+  since the call cleared the flag. A Start sets Now to 0 with `SeqSetNow` and sends nothing
+  [code, then suite `searchsync`].
 - While a start waits, the transport runs as far as the engine's functions can tell (1.01;
   state matrix, state "waitclock", every function called from the waiting callback; suite
   `waiting`): `SeqExpired` is 0; `SeqSetPlayingSeq`, `SeqSetSrcClock`, stream parameters 8, 9
@@ -585,7 +610,9 @@ Tried with 30 fps quarter frames from 00:00:00:00, 00:00:01:00 and 00:00:10:00, 
 constant 120 bpm and no SMPTE offset:
 
 - With source 3 the start call calls back (3, 0, 0) once and (5, 0, 0) while no code comes in.
-  Once the code has been read (two frames), the engine sends the search-back output and calls
+  Once the code has been read (two frames), the engine sets Now to the start ahead with
+  `SeqSetNow`, makes it the playback's position (the streams' patch, volume and pan, then the
+  search-back), sends its Song Position (with parameter 4, not rounded) and calls
   back (4, seconds × 256 + frame, 0) with the incoming time, for about 2 s (from 10:04 to
   12:03 for code that began at 10:00; `ChaseDelay` in `TTSSEQ.INI`, in tenths of a second). Then
   the start call returns, and `SeqGetNow` is the time
@@ -693,10 +720,17 @@ from the 86Box captures and matched the probe for every test song. The suites ch
 order at the same milliseconds (Timing, below). The rules:
 
 - Start: the Song Position Pointer (with parameter 4, after rounding the start down to a MIDI
-  beat); the patch, volume and pan of every stream that is not muted or archived and has events,
-  in the order of the streams' handles (not of their tracks, parameter 11); then, with search-back (parameter 1), for each such stream that still has events
-  at or after the start, its last patch, pitch wheel, modulation (1), sustain (64) and volume (7)
-  before the start, in that order.
+  beat). Then the start's position becomes the playback's.
+- A position becomes the playback's [code; suites `searchflag`, `searchsync`]: the patch, volume
+  and pan of every stream that is not muted or archived and has events go out, in the order of
+  the streams' handles (not of their tracks, parameter 11). Then, with search-back (parameter 1)
+  and only when the position is not tick 0 and Now has jumped (parameter 3, above): for each
+  such stream that still has events at or after the position, its last patch, pitch wheel,
+  modulation (1), sustain (64) and volume (7) before it, in that order. With search-back on the
+  flag is cleared after that. The engine does this in every start call (on the internal clock
+  for Now; for a start that waits for MIDI sync or time code first for tick 0, so with no
+  search-back), at a Song Position and at a time code lock while a start waits, at a Continue
+  that no Song Position came before, and at every wrap of the auto-shuttle.
 - At one tick: the ends of notes that are due first, then the streams in the order of their
   handles, each in stored order. Sysex banks and string events wait for `SeqIdle`. The note ends
   wait in a binary heap, which decides the order of ends that come together.
@@ -707,9 +741,15 @@ order at the same milliseconds (Timing, below). The rules:
   event that Time+ moves before tick 0 does not play. A looped stream repeats rounded up to whole
   measures; 9999 repeats it as long as the other streams play.
 - The auto-shuttle (parameters 23 to 27): with auto-rewind and auto-restart the playback wraps
-  from the stop time (or the end) to the rewind time without a stop, ending the sounding notes;
-  with auto-stop alone it stops at the stop time, whose events do not play; auto-rewind puts Now
-  at the rewind time when the playback ends by itself. The stop time does not stop the clock:
+  from the stop time (or the end) to the rewind time without a stop. At the wrap the sounding
+  notes end; with "zero controllers" on (parameter 2) and the search-back off, every channel of
+  every port gets pitch wheel centre, modulation 0, sustain 0 and controller 121 (with the
+  search-back on they do not: it sets them again); the engine rewinds with its own `SeqRewind`;
+  and the rewind time becomes the playback's position, so the streams' patch, volume and pan go
+  out again at every wrap, and the search-back with them [code, then suite `searchflag`].
+  With auto-stop alone the playback stops at the stop time, whose events do not play;
+  auto-rewind puts Now at the rewind time when the playback ends by itself. The stop time does
+  not stop the clock:
   what lies at or after it does not play, the playback steps on with nothing to play (Now moves
   on in MIDI clocks from where it was, not from the stop time), and `SeqIdle` ends it. A start
   at or past the stop time plays nothing (1.01, suite `autostop`).
@@ -905,10 +945,10 @@ that a sysex event goes out a little after its time. libseq keeps the rings as t
    when the auto-stop parameter is set and Now has come to the stop time; with MIDI sync or
    time code, when the sync has said stop. Then it stops the playback as `SeqPlayStop` does.
 5. After such a stop, when a standby sequence is set (`SeqSetStandbySeq`): that sequence
-   becomes the playing sequence, the standby is cleared, the sequence is rewound and started
-   as by `SeqPlayStart` without a callback, and `SeqIdle` returns 2. With no standby sequence
-   it returns 1. A take that ends does not start the standby sequence, nor does `SeqPlayStop`
-   [suite `standby`].
+   becomes the playing sequence, the standby is cleared, the sequence is rewound
+   and started as by `SeqPlayStart` without a callback, and `SeqIdle` returns 2. With no
+   standby sequence it returns 1. A take that ends does not start the standby sequence, nor
+   does `SeqPlayStop` [suite `standby`].
 6. In every other case it returns 0.
 
 ### Playback
@@ -1666,7 +1706,8 @@ The calls, as the programs make them [trace] and the probe repeats them:
   `SeqSetRecordBufferParams(0, 0, 0)`. To stop: `SeqGetRecordBuffer()`, `SeqRecord(0)`,
   `SeqStop()`. Professional then merges the buffer into a track (`SeqMergeStreams`, 9 words) and
   sets stream parameters 12 to 15 of the buffer around the take.
-- Both programs set sequence parameter 3 to 1 after a take.
+- Both programs set sequence parameter 3 to 1 after a take, so the next start sends the
+  search-back (Sequences and parameters).
 
 The count-in: the start call (`SeqRecordStart`, or `SeqStart` in 3.00) does not return until the
 count-in is over (2.4 s for one 4/4 measure at 100 bpm). Meanwhile it calls the callback in a
@@ -2028,8 +2069,7 @@ function the oracle suites call, found by trying layouts through the probe. Note
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
-- Parameter 3 (a "Now jumped" flag): what reads it, if anything. Parameters 30 and 31 (3.00):
-  not from any dialog, no effect on playback; probably recording.
+- Parameters 30 and 31 (3.00): not from any dialog, no effect on playback; probably recording.
 - The parameters of `SeqSetRecordBufferParams` (3.00); punch-in and loop recording in 3.00
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code

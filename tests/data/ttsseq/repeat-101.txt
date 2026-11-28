@@ -81,6 +81,8 @@ ok   record: midi: 81 messages in the same order
 ok   repkey: midi: 78 messages in the same order
 ok   running: midi: 75 messages, times within 0.0 ms
 ok   runtempo: midi: 863 messages, times within 0.0 ms; files: 1 identical
+ok   searchflag: midi: 725 messages, times within 0.0 ms
+ok   searchsync: midi: 1313 messages in the same order
 ok   seqparams: midi: 23 messages in the same order
 ok   sorting: midi: 49 messages in the same order
 ok   standby: midi: 136 messages, times within 0.0 ms
@@ -109,4 +111,4 @@ ok   thrumode: midi: 44 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-111 of 111 suites agree
+113 of 113 suites agree

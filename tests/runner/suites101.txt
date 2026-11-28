@@ -109,3 +109,5 @@ codeslow
 idlerings
 standby
 thrumode
+searchflag
+searchsync

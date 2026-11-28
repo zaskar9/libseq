@@ -1296,6 +1296,34 @@ the take. All its bits are on, and nothing in 1.01 changes it.
 
 With C2 and C6 closed, the working listings were deleted again.
 
+### 59. The flag that looked useless (2026-11-28)
+
+Sequence parameter 3 had a name, "Now jumped", and no use. The engine set it and, as far as
+any probe could tell, never read it. The suite `param3` cleared it and tried everything it
+could think of: the search-back, the sync output, saved files, thru, recording. Nothing came
+out different. Question C5 asked what reads it.
+
+One place does: where a position becomes the playback's. With the search-back on, the engine
+sends it only when that position is not tick 0 and the flag is set, and then clears the flag.
+That is what the flag is for. Stop a song and start it again where it stood, and nothing has
+jumped: the instruments still hold their patches and controllers, and the engine does not
+send them again.
+
+The old suite could not see this, for a reason the reading also gave. Its songs had Song
+Position on, and a start with Song Position on rounds Now down to a MIDI beat by calling
+`SeqSetNow`, which sets the flag. So the flag the script had just cleared was set again
+before the search-back looked. Three sentences in the documentation were true of those songs
+and false of the engine: every start sets the flag, only the program clears it, clearing it
+changes nothing.
+
+The predictions went to the DLL first, in a scratch script: ten starts with the search-back
+and Song Position on and off, the flag set and cleared. All ten came out as read. Then MIDI
+sync, time code, takes and the auto-shuttle, and the two suites `searchflag` and `searchsync`.
+
+Reading the flag's writers and its reader turned up more, each then shown on the DLL. The
+streams' patch, volume and pan go out again at every wrap of the auto-shuttle, and the
+search-back with them. And the wrap zeroes the controllers when the search-back is off.
+
 ## In this folder
 
 | File | Content |

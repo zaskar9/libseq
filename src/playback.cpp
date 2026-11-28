@@ -496,18 +496,24 @@ void Player::stopOutput(const bool zeroControllers) {
         }
     }
     if (zeroControllers) {
-        for (const int port : ports) {
-            for (unsigned ch = 0; ch < 16; ++ch) {
-                const auto cc = static_cast<std::uint8_t>(0xb0U | ch);
-                send(port, {static_cast<std::uint8_t>(0xe0U | ch), 0, 64});
-                send(port, {cc, 1, 0});
-                send(port, {cc, 64, 0});
-                send(port, {cc, 121, 0});
-            }
-        }
+        zeroOutput(ports);
     }
     engine_->notes_.clear();
     offs_.clear();
+}
+
+void Player::zeroOutput(const std::set<int>& ports) {
+    // "Zero continuous controllers": the wheel to its centre, modulation and the pedal to 0, and
+    // Reset All Controllers, on every channel
+    for (const int port : ports) {
+        for (unsigned ch = 0; ch < 16; ++ch) {
+            const auto cc = static_cast<std::uint8_t>(0xb0U | ch);
+            send(port, {static_cast<std::uint8_t>(0xe0U | ch), 0, 64});
+            send(port, {cc, 1, 0});
+            send(port, {cc, 64, 0});
+            send(port, {cc, 121, 0});
+        }
+    }
 }
 
 void Player::silence() {
@@ -725,8 +731,12 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
     if (spp && ppq >= 4) {
         tick -= tick % (ppq / 4U); // a start with Song Position begins on a MIDI beat
     }
+    if (spp && ppq >= 4) {
+        // (the rounding is a SeqSetNow, also when Now is on a MIDI beat already; a start without
+        // it leaves the flag alone)
+        seq_->setParam(qp::kNowJumped, 1);
+    }
     seq_->now = tick;
-    seq_->setParam(qp::kNowJumped, 1);
     prepare();
     // the auto-shuttle, when the start lies before its stop
     loop_ = false;
@@ -788,20 +798,9 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
         send(engine_->syncPort(),
              {0xf2, byte(static_cast<int>(beats & 0x7fU)), byte(static_cast<int>((beats >> 7) & 0x7fU))});
     }
-    std::vector<const Stream*> streams;
-    for (const Stream* st : seq_->streams()) {
-        streams.push_back(st);
-    }
-    for (const Stream* st : streams) {
-        if (!st->events().empty() && audible(*st)) {
-            for (const int p : {sp::kPatch, sp::kVolume, sp::kPan}) {
-                engine_->sendStreamParam(*st, p, true);
-            }
-        }
-    }
-    if (seq_->param(qp::kSearchBack) != 0) {
-        searchBack(tick);
-    }
+    // the start's position becomes the playback's. A start that waits for MIDI sync or time
+    // code takes tick 0 for now: its position comes with the sync
+    arrive(drive == Drive::Timer ? tick : 0);
     if (syncOut() && !countIn_ && drive == Drive::Timer) {
         // MIDI Start from tick 0, Continue from anywhere else (parameter 5 does not change it),
         // after the Song Position and what the streams send at a start; a take with a count-in
@@ -893,24 +892,44 @@ void Player::cancel() {
 }
 
 void Player::lockOutput(const Tick at) {
+    soughtTo(at);
+    if (seq_->param(qp::kSendSpp) != 0 && seq_->ppq >= 4) {
+        const Tick beats = at / (seq_->ppq / 4U);
+        send(engine_->syncPort(),
+             {0xf2, byte(static_cast<int>(beats & 0x7fU)), byte(static_cast<int>((beats >> 7) & 0x7fU))});
+    }
+}
+
+void Player::soughtTo(const Tick at) {
+    if (seq_ == nullptr) {
+        return;
+    }
+    seq_->now = at; // (the engine calls its own SeqSetNow here, which sets the flag)
+    seq_->setParam(qp::kNowJumped, 1);
+    seek(at);
+    arrive(at);
+}
+
+void Player::arrive(const Tick at) {
+    if (seq_ == nullptr) {
+        return;
+    }
+    std::vector<const Stream*> streams;
     for (const Stream* st : seq_->streams()) {
+        streams.push_back(st);
+    }
+    for (const Stream* st : streams) {
         if (!st->events().empty() && audible(*st)) {
             for (const int p : {sp::kPatch, sp::kVolume, sp::kPan}) {
                 engine_->sendStreamParam(*st, p, true);
             }
         }
     }
-    if (seq_->param(qp::kSendSpp) != 0 && seq_->ppq >= 4) {
-        const Tick beats = at / (seq_->ppq / 4U);
-        send(engine_->syncPort(),
-             {0xf2, byte(static_cast<int>(beats & 0x7fU)), byte(static_cast<int>((beats >> 7) & 0x7fU))});
-    }
-    searchBackFor(at);
-}
-
-void Player::searchBackFor(const Tick at) {
-    if (seq_ != nullptr && seq_->param(qp::kSearchBack) != 0) {
-        searchBack(at);
+    if (seq_->param(qp::kSearchBack) != 0) {
+        if (at != 0 && seq_->param(qp::kNowJumped) != 0) {
+            searchBack(at);
+        }
+        seq_->setParam(qp::kNowJumped, 0);
     }
 }
 
@@ -1013,12 +1032,24 @@ void Player::schedule() {
             // the wrap: the clock goes back by the loop's length and one tick more, keeping what it
             // ran past the stop (so passes come 0 or one run late, by turns, at 120 bpm)
             silence();
+            if (seq_->param(qp::kZeroControllers) != 0 && seq_->param(qp::kSearchBack) == 0) {
+                // (with the search-back on the controllers are not zeroed: it sets them)
+                std::set<int> ports;
+                const int outputs = engine_->platform() != nullptr ? engine_->platform()->outputPorts() : 0;
+                for (int port = 0; port < outputs; ++port) {
+                    ports.insert(port);
+                }
+                zeroOutput(ports);
+            }
             clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
+            // the engine rewinds with its own SeqRewind, which sets the flag, and the rewind time
+            // becomes the playback's position: the streams' parameters and the search-back go out
             seq_->setParam(qp::kNowJumped, 1);
             seq_->now = loopFrom_;
             tempoSeek(loopFrom_);
             seek(loopFrom_);
             stepNext_ = loopFrom_;
+            arrive(loopFrom_);
             continue;
         }
         const Tick stop = stopAt_ ? stopTick_ : kNever;

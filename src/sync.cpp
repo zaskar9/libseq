@@ -106,6 +106,11 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     clockSync_.held = 0;
     clockSync_.sought.reset();
     clockSync_.stopKept = false;
+    if (clockSync_.position) {
+        // a Song Position that came while stopped is taken now, as one that comes during the wait
+        clockSync_.sought = clockSync_.position;
+        player_->soughtTo(*clockSync_.position);
+    }
     bool first = true;
     while (clockSync_.go == 0) {
         const bool giveUp = callback && callback(first ? startproc::kWaitSync : startproc::kWaiting, 0, 0) != 0;
@@ -128,11 +133,17 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     }
     Tick from = 0;
     if (clockSync_.go == 2) {
+        // Continue: from the Song Position, which became the playback's position when it was
+        // taken; with none the playback goes on from Now, which becomes its position now,
+        // without a jump
         from = clockSync_.position.value_or(s.now);
-        player_->searchBackFor(from);
+        if (!clockSync_.sought) {
+            player_->arrive(from);
+        }
+    } else {
+        s.setParam(qp::kNowJumped, 1); // Start: the engine's own SeqSetNow to tick 0
     }
     clockSync_.position.reset();
-    s.setParam(qp::kNowJumped, 1);
     // A Start begins at tick 0, and the streams go back there with it, unless a Song Position
     // came during the wait: then they stay where it put them, and what lies before does not play.
     player_->go(from, clockSync_.sought.value_or(from));
@@ -183,7 +194,7 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
             clockSync_.position = sixteenths * (s->ppq / 4U);
             if (clockSync_.waiting) {
                 clockSync_.sought = clockSync_.position;
-                player_->searchBackFor(*clockSync_.position);
+                player_->soughtTo(*clockSync_.position);
             }
         }
         break;
@@ -536,7 +547,6 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
         }
         platform_->wait();
     }
-    s.setParam(qp::kNowJumped, 1);
     c.due = false;
     c.chasing = false;
     player_->go(c.start, c.start, c.t * 64);
