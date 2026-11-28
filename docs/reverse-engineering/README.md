@@ -1156,6 +1156,20 @@ One sentence of chapter 48's description was wrong and is corrected: a start doe
 counter of groups. It was the old code's tail, heard again after the new start, that left
 the counter where it stood.
 
+### 50. The rate and the offset are the engine's (2026-11-28)
+
+The lock tests the code's rate against a rate the engine keeps, and counts the clock's time
+from an offset the engine keeps: the ones set last, in whatever sequence, by `SeqSetFPS`,
+`SeqSetFrameOfs` or a Cakewalk load. The start position comes from the sequence's own
+offset. With one sequence the two are the same, which is all any probe before chapter 47 had
+tried.
+
+In libseq the two setters now go through the engine, which keeps its copies, and a load sets
+them. Suite `codereg`: a new sequence after one with an offset starts in the right place and
+a second late; an offset or a rate set on another sequence counts; after a load the code of
+the old rate is refused. One trap on the way: a load also sets the clock source to the file's,
+so the first version of that section played on the timer and showed nothing.
+
 ## In this folder
 
 | File | Content |

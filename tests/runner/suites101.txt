@@ -98,3 +98,4 @@ waiting
 codemove
 codeend
 codegap
+codereg

@@ -613,8 +613,7 @@ uint16_t SeqSwapTempoMaps(const HSEQ a, const HSEQ b) {
 }
 
 uint16_t SeqSetFps(const HSEQ seq, const uint16_t fps) {
-    Sequence* s = sequence(seq);
-    return s != nullptr && s->setFps(fps) ? 1 : 0;
+    return engine().setFrameRate(seq, fps) ? 1 : 0;
 }
 
 uint16_t SeqGetFps(const HSEQ seq) {
@@ -623,12 +622,7 @@ uint16_t SeqGetFps(const HSEQ seq) {
 }
 
 uint16_t SeqSetFrameOfs(const HSEQ seq, const uint32_t frames) {
-    Sequence* s = sequence(seq);
-    if (s == nullptr) {
-        return 0;
-    }
-    s->frameOffset = frames;
-    return 1;
+    return engine().setFrameOffset(seq, frames) ? 1 : 0;
 }
 
 uint32_t SeqGetFrameOfs(const HSEQ seq) {

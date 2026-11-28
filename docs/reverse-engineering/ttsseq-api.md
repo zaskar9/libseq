@@ -585,6 +585,9 @@ constant 120 bpm and no SMPTE offset:
 Frame rates, SMPTE offsets and tempo maps, the same in all three versions [probe, suite `mtc`, and
 single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
 
+- (The rate and the offset meant in the next two points are the engine's own: those set last,
+  in whatever sequence. The probes here had one sequence, so they could not tell. See Timing,
+  How the engine follows time code, and suite `codereg`.)
 - The engine follows only code of the sequence's own frame rate (`SeqSetFPS`: 24, 25, 29 for 30
   drop frame, or 30; 30 after loading the test songs). Code that says another rate in its
   quarter frames is ignored: no chase, no (4, ...) callbacks, the start call keeps waiting.
@@ -1197,8 +1200,10 @@ that follow no longer fit it, and after the third `SeqIdle` ends the playback), 
 and three quarter frames (the count ran on by itself; nothing is noted), takes the code away
 for 800 ms and brings it back (the count starts again; the end was noted), and lets the tail
 of 30 fps code run into a wait at 25 fps (the lock one group early, one group late, on time).
-Two parts are not in libseq yet: the rate and offset the engine keeps for itself, and the
-measured timer part (Open).
+`codereg` shows the rate and the offset the engine keeps for itself: a new sequence played
+after one that had an offset starts at its own position and late by that offset; an offset or
+a rate set on another sequence counts; and after a Cakewalk load both are the file's, so code
+of the old rate is refused. One part is not in libseq yet: the measured timer part (Open).
 
 ### What is still open here
 
@@ -1943,25 +1948,17 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- MIDI Time Code in 1.01: two behaviours seen on 2026-11-28 while watching the DLL's data
-  [watch; `state/clock-101.md`, On time code] that libseq does not have yet. (Two more, the
-  gaps in the code and the lock after a playback at another rate, are in libseq since the
-  count was rebuilt; suite `codegap`.)
-  - **The offset and the rate are the engine's own.** The engine keeps the SMPTE offset and
-    the frame rate that were set last, in whatever sequence: by `SeqSetFrameOfs`, `SeqSetFPS`
-    and a Cakewalk load. `SeqCreateSeq`, `SeqDestroySeq`, `SeqSetPlayingSeq`, `SeqClose` and
-    `SeqOpen` leave them. At a lock the start position comes from the sequence's own offset,
-    but the clock's time is counted from the engine's. So a new sequence, played after one
-    that had an offset of one second, starts at the right position and one second late.
-    libseq uses the sequence's offset for both. Which of the two the test of the code's rate,
-    the end of the chase and the limit of 4096 quarter notes use has not been asked.
+- MIDI Time Code in 1.01: one behaviour seen on 2026-11-28 while watching the DLL's data
+  [watch; `state/clock-101.md`, On time code] that libseq does not have yet. (Three more are
+  in libseq since the count was rebuilt: the gaps in the code and the lock after a playback
+  at another rate, suite `codegap`; the engine's own rate and offset, suite `codereg`.)
   - **The code's speed is measured.** During the chase the engine takes the code's time over
     128 timer runs. A 128th of it is what the timer adds to the clock at a run, in place of
     its period: 0.75 of the period for code at 0.75 times its speed, 1.492 for code at 1.5
     times. libseq adds the period. For code at its own speed both are the same. Code at 1.5
     times its speed still agreed at 100 bpm; code at 0.75 locks at another run than in
     libseq. `SyncAllowRateTweak` may be the switch for this; that has not been tried.
-  How the engine comes to both has been read (Timing, How the engine follows time code).
+  How the engine comes to it has been read (Timing, How the engine follows time code).
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

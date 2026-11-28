@@ -439,6 +439,11 @@ public:
     /// SeqSetSrcClock: 0 the internal clock, 1 MIDI sync, 3 MIDI Time Code; false for another value,
     /// which changes nothing. One source for the engine in 1.01.
     bool setSrcClock(std::uint16_t source);
+    /// SeqSetFPS and SeqSetFrameOfs: the sequence's frame rate (24, 25, 29 for 30 drop frame, 30)
+    /// and SMPTE offset in frames. The engine also keeps each for itself, for time code: the
+    /// one set last, in whatever sequence.
+    bool setFrameRate(SeqHandle seq, std::uint16_t fps);
+    bool setFrameOffset(SeqHandle seq, std::uint32_t frames);
     [[nodiscard]] std::uint16_t srcClock() const noexcept { return clockSource_; }
     static constexpr std::uint16_t kSourceInternal = 0;
     static constexpr std::uint16_t kSourceMidi = 1;
@@ -667,6 +672,12 @@ private:
         std::uint32_t lastMs = 0;  // the timer's last run
     };
     CodeSync code_;
+    /// The frame rate and the SMPTE offset the engine keeps for time code: those set last, in
+    /// whatever sequence, by setFrameRate, setFrameOffset and a Cakewalk load (the DLL's own
+    /// two words, watched). A lock tests the code's rate against this rate and counts the
+    /// clock's time from this offset; the start position comes from the sequence's own.
+    std::uint16_t codeRate_ = 30;
+    std::uint32_t codeOffset_ = 0;
     unsigned chaseDelay_ = 20; // ChaseDelay, tenths of a second
     unsigned flywheel_ = 5;    // FlywheelAmount, tenths of a second
     /// The timer starts again (SeqSetPlayingSeq, a load).

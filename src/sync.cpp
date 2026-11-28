@@ -13,13 +13,12 @@
 //
 // MIDI Time Code (source 3; ttsseq-api.md, Timing, and the comment further down). The start
 // calls back (3, 0, 0) once and (5, 0, 0) while it has no lock. Input is taken at the timer's
-// runs. A label is tried once two groups began in order; it must be of the sequence's frame
-// rate, and the start it leads to must have a Song Position. At the lock the streams'
-// parameters, the Song Position of the start ahead and its search-back go out, and the callback
-// gets (4, seconds * 256 + frames, hours * 256 + minutes) of the code from then on. The chase
-// runs until the count of quarter frames is ChaseDelay past the label; the start call returns
-// then. The playback follows the count; the next SeqIdle ends it when the code is lost for
-// FlywheelAmount or has jumped. A start that gives up sends the stop output.
+// runs. A label is tried once two groups began in order; it must be of the engine's frame
+// rate (the one set last, in whatever sequence), and the start it leads to must have a Song Position. At the lock the
+// streams' parameters, the Song Position of the start ahead and its search-back go out, and the callback gets (4,
+// seconds * 256 + frames, hours * 256 + minutes) of the code from then on. The chase runs until the count of quarter
+// frames is ChaseDelay past the label; the start call returns then. The playback follows the count; the next SeqIdle
+// ends it when the code is lost for FlywheelAmount or has jumped. A start that gives up sends the stop output.
 #include "playback.hpp"
 
 #include "libseq/engine.hpp"
@@ -68,6 +67,25 @@ bool Engine::setSrcClock(const std::uint16_t source) {
     }
     clockSource_ = source;
     restartTimer(); // (the DLL's timer start count goes up, and its clock begins again)
+    return true;
+}
+
+bool Engine::setFrameRate(const SeqHandle seq, const std::uint16_t fps) {
+    Sequence* s = sequence(seq);
+    if (s == nullptr || !s->setFps(fps)) {
+        return false;
+    }
+    codeRate_ = fps;
+    return true;
+}
+
+bool Engine::setFrameOffset(const SeqHandle seq, const std::uint32_t frames) {
+    Sequence* s = sequence(seq);
+    if (s == nullptr) {
+        return false;
+    }
+    s->frameOffset = frames;
+    codeOffset_ = frames;
     return true;
 }
 
@@ -280,20 +298,22 @@ void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
         c.chasing = false;
         c.inOrder = 0;
     };
-    if (((c.field[3] >> 5) & 3) != rateOf(s.fps)) {
+    if (((c.field[3] >> 5) & 3) != rateOf(codeRate_)) {
         refuse();
         return;
     }
-    // the playback will start where the code is after the chase, and not before the offset
+    // The playback will start where the code is after the chase, and not before the offset.
+    // The offset here is the engine's own; the start position below comes from the sequence's.
     const auto perSecond = static_cast<double>(c.frames);
-    const auto offset = static_cast<std::int64_t>(std::llround(offsetSeconds(s) * perSecond));
+    const HMSF own = framesToHMSF(codeOffset_, codeRate_);
+    const std::int64_t offset = ((own.hours * 60LL + own.minutes) * 60 + own.seconds) * c.frames + own.frames;
     const std::int64_t chase = (static_cast<std::int64_t>(std::clamp(chaseDelay_, 5U, 50U)) * c.frames + 5) / 10;
     const std::int64_t target = std::max(frame + chase, offset);
     // the start position for the target: one MIDI beat past it, rounded down to a MIDI beat (a
     // target at the offset starts at the beginning); its Song Position must fit 14 bits
     const auto beat = static_cast<Tick>(std::max<std::uint16_t>(s.ppq / 4, 1));
     Tick start = 0;
-    if (target > offset) {
+    if (static_cast<double>(target) / perSecond > offsetSeconds(s)) {
         const auto tick = static_cast<Tick>(std::floor(codeTicks(s, static_cast<double>(target) / perSecond)));
         start = (tick / beat + 1) * beat;
     }
@@ -398,9 +418,9 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
     c.ready = false;
     c.due = false;
     c.waiting = true;
-    c.frames = static_cast<std::int64_t>(nominal(rateOf(s.fps)));
+    c.frames = static_cast<std::int64_t>(nominal(rateOf(codeRate_)));
     const std::int64_t unit = player_->codePerMs() / 64 * 250 / c.frames;
-    const bool drop = rateOf(s.fps) == 2;
+    const bool drop = rateOf(codeRate_) == 2;
     c.unit = drop ? unit * 1000 / 999 : unit;
     c.rest = drop ? unit * 1000 % 999 : 0;
     c.flywheel = (c.frames * static_cast<std::int64_t>(std::clamp(flywheel_, 1U, 50U)) + 1) * 2 / 5;

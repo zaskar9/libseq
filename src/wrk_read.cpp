@@ -84,6 +84,9 @@ class Loader {
 public:
     explicit Loader(Sequence& s) : s_(&s) {}
 
+    /// The file said a frame rate and an SMPTE offset.
+    [[nodiscard]] bool timeFormat() const noexcept { return timeFormat_; }
+
     /// The stream of a track number: streams get their ids in the order the file mentions them.
     Stream& track(const std::uint16_t number) {
         if (const auto it = byTrack_.find(number); it != byTrack_.end()) {
@@ -148,6 +151,7 @@ public:
         case wrk::TIMEFMT:
             s_->fps = c.u16();
             s_->frameOffset = c.u32();
+            timeFormat_ = true;
             break;
         case wrk::METRONOME: {
             std::array<std::int32_t, 5> m{};
@@ -347,6 +351,7 @@ public:
 private:
     Sequence* s_;
     std::map<std::uint16_t, Stream*> byTrack_;
+    bool timeFormat_ = false;
     std::vector<TempoEntry> tempo_;
     std::vector<MeterEntry> meter_;
     std::vector<MeterEntry> meterKey_;
@@ -441,6 +446,10 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
     s.setParam(qp::kNowJumped, 1);
     s.setParam(qp::kMetroSpeaker, 0); // a loaded sequence clicks on MIDI only
     setSrcClock(s.clockSource);       // the engine's one clock source, through SeqSetSrcClock's check
+    if (loader.timeFormat()) {
+        codeRate_ = s.fps; // the engine's own rate and offset for time code are the file's now
+        codeOffset_ = s.frameOffset;
+    }
     fileError_ = 0;
     return h;
 }

@@ -231,10 +231,12 @@ uint16_t SeqTempoCopy(HSEQ src, HSEQ clip, uint32_t from, uint32_t thru, uint32_
 uint16_t SeqTempoPaste(HSEQ clip, HSEQ dst, uint32_t at, uint32_t length, uint16_t reps, uint16_t slide);
 /** 63: returns 0. */
 uint16_t SeqSwapTempoMaps(HSEQ a, HSEQ b);
-/** 64, 65: 24, 25, 29 (30 drop frame) or 30. */
+/** 64, 65: 24, 25, 29 (30 drop frame) or 30. For time code the engine keeps the rate set last,
+ *  in whatever sequence, and follows only code of that rate. */
 uint16_t SeqSetFps(HSEQ seq, uint16_t fps);
 uint16_t SeqGetFps(HSEQ seq);
-/** 66, 67: the SMPTE offset in frames. */
+/** 66, 67: the SMPTE offset in frames. For time code the engine keeps the offset set last, in
+ *  whatever sequence: a playback on time code begins when the code has come that far past it. */
 uint16_t SeqSetFrameOfs(HSEQ seq, uint32_t frames);
 uint32_t SeqGetFrameOfs(HSEQ seq);
 /** 68. */
