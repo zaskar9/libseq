@@ -861,6 +861,17 @@ std::uint16_t Engine::idle() {
     if (ended != 0 && take) {
         finishTake();
     }
+    // The standby sequence: when a playback (not a take) has ended by itself and a standby
+    // sequence is set, it becomes the playing sequence, the standby is cleared, it is rewound
+    // and started, and SeqIdle answers 2 (read for question C2; suite standby).
+    if (ended != 0 && !take && standby_ != 0) {
+        const SeqHandle next = standby_;
+        setPlayingSeq(next);
+        setStandbySeq(0);
+        setNow(playingSeq(), 0);
+        playStart();
+        return 2;
+    }
     return ended;
 }
 

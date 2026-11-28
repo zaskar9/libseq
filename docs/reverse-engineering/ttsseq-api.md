@@ -872,10 +872,31 @@ both to `SeqIdle` [probe, virtual time, suites `deferred` and `sysxport`]:
   kind of its number is registered then, the event is taken out without a call.
 - The ring has 64 places and no count. The 64th waiting event leaves it empty; of n events that
   wait, the last n mod 64 are left (66 leave 2, 64 leave none).
+- There are two such rings: one for the numbers of sysex banks, one for the copies of string
+  events. `SeqIdle` empties the first, then the second. So 2 sysex events and 63 string events
+  can wait together and all go out, the banks first [code, then suite `idlerings`].
 - With the ports closed, `SeqIdle` takes the events out and nothing sounds.
 
 A program that calls `SeqIdle` from its message loop, as Cakewalk does, sees none of this except
-that a sysex event goes out a little after its time. libseq keeps the ring as it is.
+that a sysex event goes out a little after its time. libseq keeps the rings as they are.
+
+**`SeqIdle` in full** [code, read for question C2 of `code-reading.md`; each point has a suite]:
+
+1. While the transport does not run it does nothing and returns 0.
+2. It sends the sysex banks that wait, then calls the string events that wait (above).
+3. While a take runs: on the internal clock, when the auto-stop parameter is set and Now has
+   come to the stop time; with MIDI sync or time code, when the sync has said stop (a MIDI
+   Stop; time code lost or jumped). Then it ends the take as `SeqRecordStop` does and returns
+   1. A take does not end because nothing is left to play (suite `takeidle`).
+4. Otherwise: on the internal clock, when no stream has anything left and no note sounds, or
+   when the auto-stop parameter is set and Now has come to the stop time; with MIDI sync or
+   time code, when the sync has said stop. Then it stops the playback as `SeqPlayStop` does.
+5. After such a stop, when a standby sequence is set (`SeqSetStandbySeq`): that sequence
+   becomes the playing sequence, the standby is cleared, the sequence is rewound and started
+   as by `SeqPlayStart` without a callback, and `SeqIdle` returns 2. With no standby sequence
+   it returns 1. A take that ends does not start the standby sequence, nor does `SeqPlayStop`
+   [suite `standby`].
+6. In every other case it returns 0.
 
 ### Playback
 

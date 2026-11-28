@@ -83,6 +83,7 @@ ok   running: midi: 75 messages, times within 0.0 ms
 ok   runtempo: midi: 863 messages, times within 0.0 ms; files: 1 identical
 ok   seqparams: midi: 23 messages in the same order
 ok   sorting: midi: 49 messages in the same order
+ok   standby: midi: 136 messages, times within 0.0 ms
 ok   steprec: midi: 50 messages in the same order
 ok   streamparams: midi: 51 messages in the same order
 ok   streams: midi: 102 messages in the same order
@@ -107,4 +108,4 @@ ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-109 of 109 suites agree
+110 of 110 suites agree

@@ -94,10 +94,10 @@ uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
  *  out, and the engine works on as if it had. Notes left on stay on in its table. Returns 1. */
 uint16_t SeqClose(void);
 /** 5: 1 once when the playback has ended by itself; its stop output goes out then, and a take
- *  that was running ends as after SeqRecordStop. Nothing else ends a playback: one whose time
- *  code has stopped or jumped plays on until this call. While a playback runs, it also sends
- *  the sysex events and calls the string events whose time has come: the timer leaves them to
- *  this call, in a ring of 64. Call it often. */
+ *  that was running ends as after SeqRecordStop. 2 when it then started the standby sequence.
+ *  Nothing else ends a playback: one whose time code has stopped or jumped plays on until this
+ *  call. While a playback runs, it also sends the sysex banks and calls the string events whose
+ *  time has come: the timer leaves them to this call, in two rings of 64. Call it often. */
 uint16_t SeqIdle(void);
 /** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. The engine has
  *  8 places for sequences; with all taken TTSSEQ.DLL crashes, here and in the loads, and libseq
@@ -317,7 +317,9 @@ uint32_t SeqTickPrevBeat(HSEQ seq, uint32_t tick);
  *  stays when its sequence is destroyed and over SeqClose. 0, and nothing changes, while the
  *  transport runs. */
 uint16_t SeqSetPlayingSeq(HSEQ seq);
-/** 103: kept; no effect found. */
+/** 103: the sequence that plays next. When a playback (not a take) has ended by itself and SeqIdle
+ *  takes note, this sequence becomes the playing sequence, is rewound and started, and SeqIdle
+ *  returns 2. 0 for none. */
 uint16_t SeqSetStandbySeq(HSEQ seq);
 /** 104: 0 the internal clock, 1 MIDI sync, 3 MIDI Time Code; another value returns 0 and changes
  *  nothing, and so does every value while the transport runs. Starts the timer again. With 1 or

@@ -1257,6 +1257,25 @@ lock a group late, the ratio nobody hears, the limit to the frame. Each was then
 DLL, and the DLL stayed the judge. The listings are deleted. What is left of them is the
 description, in plain words, and the suites.
 
+### 57. SeqIdle, read whole (2026-11-28)
+
+`SeqIdle` had given up its duties one accident at a time: the end of a playback, the sysex
+events, the string events, the metronome, the take, the MIDI Stop, the lost time code.
+Question C2 asked for the whole list, and after C10 the developer approved reading it. The
+function is short.
+
+Most of it was known. Two things were not. What waits for `SeqIdle` is kept in two rings, not
+one: the numbers of sysex banks here, the copies of string events there, the banks sent
+first. And at its end `SeqIdle` looks at the standby sequence. `SeqSetStandbySeq` had been in
+the tables since the first trace as "kept; no effect found", because Cakewalk always passes
+0. When a playback has ended by itself and a standby sequence is set, `SeqIdle` makes it the
+playing sequence, rewinds it, starts it, and returns 2. A play list, in four calls.
+
+Both were put to the DLL. Two sysex events and 63 string events waited together and all went
+out (suite `idlerings`). And a second sequence, whose Now stood at 40, began from its start
+10 ms after the first one's last note ended (suite `standby`). C2 is closed, and half of C5
+with it.
+
 ## In this folder
 
 | File | Content |
