@@ -514,7 +514,8 @@ reproduced.
 
 The snapshots also showed where things are. The sequences lie in the data segment itself, in 8
 places of equal size, which a script then confirmed in its own way: the ninth `SeqCreateSeq`
-crashes the engine. libseq returns 0 there. `SeqOpen`'s count is one word, and it showed the
+crashes the engine. libseq returns 0 there. (It does not crash. It shows a message box, and
+the probe sat waiting for an answer: chapter 64.) `SeqOpen`'s count is one word, and it showed the
 values 1, 2, 1, 0, -1, 0, 1 for the calls of step 20.
 
 All 70 suites were then run under watch, 27,486 calls. `state/changes-101.md` lists for each of
@@ -1429,6 +1430,45 @@ used them.
 What can a suite show of this? Only the part where DX is not set: put a sentinel in DX,
 call, look. The fifteen give the sentinel back, the enumerations give back the callback's
 high word. For the others the log says plainly that the finding is from the code alone.
+
+### 64. The crash that was a message box (2026-11-28)
+
+Question C8 asked what the engine does with a handle it does not hold. The scripts knew two
+answers, a crash and garbage, and neither says anything about the cases that happen to work.
+
+The log named "the handle lookup that the functions share" as what may be read. There is no
+such routine. Every function turns its handle into an address itself: multiply the sequence
+number by the size of a place, add the address of a field; for a stream, take a far pointer
+from the place's table and follow it. The same few instructions stand in about 350 places.
+So the reading became a search. A tool found each of those places in every exported function
+and showed what comes around it, and only that was read.
+
+The answer is short. No function tests a sequence handle. Of all the stream functions one
+tests whether the stream is there, `SeqDestroyStream`. The sysex bank functions are the
+careful ones: ten of fourteen test. Whoever wrote the banks wrote differently.
+
+Three things came with it.
+
+Handle 0 means something in a few functions. In `SeqEnumStreams` and `SeqEnumSysxBanks` it
+means every sequence. A save of sequence 0 writes nothing and reports success.
+
+A place begins with the Windows task that created the sequence. Windows 3.1 loaded the DLL
+once for all programs, and here is where the engine remembers whose sequence is whose.
+`SeqClose` destroys the caller's sequences, not all of them, and `SeqPlayStop` does nothing
+for a program that does not own the playing sequence. The probe is one program, so every
+script had seen "all".
+
+And the ninth sequence. Chapter 24 says that the ninth `SeqCreateSeq` crashes the engine, and
+libseq's header has said so since. The code says: a message box, "SeqCreateSeq(): out of
+HSEQ's", and 0. The probe had not crashed. It had waited for someone to press OK, on a
+display nobody looks at, until its time ran out. The recording script can now answer boxes,
+and the DLL returns 0 as the code says. A load with all places taken does the same and leaves
+file error 1.
+
+Each answer was written down from the code before the DLL was asked, in two suites. All held.
+What the suites cannot show is in the log as such: that a function does not test, because the
+call would crash; the task, because there is one program; the text of the box, because the
+recording sees only its title.
 
 ## In this folder
 
