@@ -1166,10 +1166,17 @@ on. When 50 or more quarter frames were counted since the last one arrived, the 
 without measuring and the reference starts again.
 
 **What a new wait keeps.** The beginning of a wait does not clear the decoder: the piece
-expected, the counter of groups and the label's fields are those the last code left. That
-fits the lock that came one group early after a playback on 30 fps code (Open): its code
-ended at the end of a group, so the next code's first piece was the one expected, and a group
-that began after the stop had been counted already. Not yet shown by a script of its own.
+expected, the counter of groups and the label's fields are those the last code left. A label
+that is refused for its rate sets the counter of groups to 0, and the next two groups bring
+it to 1 and 2 again. This is behind the lock that came one group early after a playback on 30
+fps code (Open). The 30 fps code was still coming in when the wait of the next playback, at
+25 fps, began. Its labels were refused one after the other, and the counter stood at 1 when
+that code ended at the end of a group, so the new code needed one group less. The reading
+predicted the rest, and a script on the DLL then showed it [probe]: with one group more of
+the old code (368 quarter frames in place of 360) the next lock comes one group late, since
+the counter stood at 2 and the first label tried was a stale one; with two groups more (376)
+it comes on time. With old code at the same rate as the new, the old code's tail is locked
+to and lost again, and the new lock is on time (296, 300 and 304 quarter frames).
 
 Not read: what the stop calls leave in the decoder, how the start itself is made once the
 chase ends, where the timer's part loses the tempo ratio on time code, and the two handlers
@@ -1949,8 +1956,11 @@ function the oracle suites call, found by trying layouts through the probe. Note
     libseq counts quarter frames only: 20 ms late agrees (suite `codemove`), longer gaps do
     not.
   - **A lock after a playback at another rate.** A playback on 25 fps code that follows one
-    on 30 fps code in the same process locks one group (80 ms) earlier than it does
-    otherwise, and starts 30 ticks earlier. Seen three times; the cause is not found.
+    on 30 fps code in the same process locked one group (80 ms) earlier than it does
+    otherwise, and started 30 ticks earlier. The cause is found: the old code's tail was
+    still coming in when the new wait began, and a new wait does not clear the decoder
+    (Timing, How the engine follows time code, What a new wait keeps). One group more of old
+    code makes the lock one group late, two groups more put it on time.
 
   These were found one by one, each in a script made for something else. How the engine
   comes to each has since been read (Timing, How the engine follows time code): the count

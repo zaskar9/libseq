@@ -1114,8 +1114,16 @@ clock has to count at the code's pace between quarter frames. `SyncAllowRateTwea
 off; the earlier tries had looked for the option's effect in the playback's speed, where it
 has none. The offset and the rate are the
 engine's own because the lock uses its copies. The lock that came early has the plainest
-cause of all: a new wait does not clear the decoder. And the limit of "4096 quarter notes"
-from chapter 12 is a Song Position that must fit its 14 bits.
+cause of all: a new wait does not clear the decoder, and the old code's tail was still
+coming in. And the limit of "4096 quarter notes" from chapter 12 is a Song Position that
+must fit its 14 bits.
+
+The early lock was the first test of the reading, and the first guess about it was wrong. The
+guess was that the old code only had to end at the end of a group. Two scripts said no. The
+description then gave the real condition: labels refused for their rate leave a counter at
+0, 1 or 2 by turns. That made a prediction nobody could have got from watching: one group
+more of old code, and the lock comes late instead of early; two more, and it is on time. The
+DLL did exactly that.
 
 It also shows why scripts had gone so far and no further. For code without gaps, at its own
 speed, one playback at a time, a count that runs with the clock and a time read off the
