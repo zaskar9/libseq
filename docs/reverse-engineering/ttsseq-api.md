@@ -411,8 +411,8 @@ What comes in is echoed to the output, with the scripted input of the fake port 
   engine keeps the 1 or 2 for it and writes it to the file.
 - Before the mode, the same two places test a mask of the sixteen input channels, and the take
   tests it too. It starts with all channels on, and nothing in 1.01 changes it [code]: the
-  routine that would set it is never called. A thru or a recording by channel was planned here,
-  or was there once.
+  routine that would set it is never called. No suite can show that; the suites only show that
+  all sixteen channels are echoed and recorded.
 - Port: parameter 8 (a port that does not exist gets nothing). Channel: with parameter 9 at 0 or
   more it is ORed into the status's high nibble, so 16 turns a program change (C2) into channel
   pressure (D0), key pressure into a controller and pitch wheel into F0. The F0 goes to
