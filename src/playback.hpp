@@ -32,7 +32,9 @@ public:
     /// External sync: the playback runs from `from` on. `streams`: where the streams stand, when
     /// that is not `from` (a MIDI Start after a Song Position: Now is 0, the streams stay where the
     /// Song Position put them).
-    void go(Tick from, Tick streams);
+    /// `code`: on MIDI Time Code, the code's time since the SMPTE offset at this moment, in the
+    /// clock's units. The playback begins when the code's time comes to the start's.
+    void go(Tick from, Tick streams, std::int64_t code = 0);
     void go(Tick from) { go(from, from); }
     /// A start that waits gives up: the stop output goes out.
     void cancel();
@@ -51,10 +53,13 @@ public:
     /// A MIDI Stop that came while the start waited: the playback runs all the same, and the next
     /// SeqIdle ends it.
     void keptStop() noexcept { stopKept_ = true; }
-    /// MIDI Time Code at this run: the run's first quarter frame sets where the playback stands
-    /// (`tick`, rounded); after the run the clock goes on from the last (`exact`, in ticks), and the
-    /// playback ends when it passes `deadline` without more code (FlywheelAmount).
-    void follow(Tick tick, double deadline, bool first, double exact);
+    /// A quarter frame of MIDI Time Code, while the playback follows it: the code's time has
+    /// moved on by `moved` since the last one, in the clock's units. The clock's time is then the
+    /// code's; between quarter frames the timer moves it. The playback ends when the timer has
+    /// moved it by more than `flywheel` without code (FlywheelAmount).
+    void code(std::int64_t moved, std::int64_t flywheel);
+    /// The clock's units of a millisecond on time code: the tempo ratio does not count there.
+    [[nodiscard]] std::int64_t codePerMs() const noexcept { return 1000LL * clockPpq_ * 64; }
     /// The Song Position a start sends, alone (a take refused for want of a stream).
     void songPositionOnly(Sequence& sequence);
     /// MIDI Time Code that jumped: the playback ends at this run, after what the run plays.
@@ -217,17 +222,16 @@ private:
     OffHeap offs_;
     Tick end_ = 0;                // the last tick anything happens, the ends of notes included
     Tick stepNext_ = 0;           // the tick of the playback's next step
-    std::int64_t codePos_ = 0;    // time code: the position the MIDI Clock counter has come to
     std::int64_t metroCount_ = 0; // the metronome: MIDI clocks into its measure,
     std::int64_t metroBeat_ = 24; // the clocks of a beat and the beats of that measure,
     std::int64_t metroBeats_ = 4;
-    int metroMeasure_ = 0;  // and which measure it is (from 0)
-    unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one
-    Tick spanTick_ = 0;     // MIDI clock: where the next clock's span begins
-    std::int64_t base_ = 0; // a take after its count-in: its start (the clock counts from -1)
-    double codeLast_ = -1;  // MIDI Time Code: the last quarter frame's time at this run, in ticks
-    double deadline_ = 0;   // MIDI Time Code: the playback ends when the clock passes it
-    Tick recordTick_ = 0;   // recording: where the take starts
+    int metroMeasure_ = 0;       // and which measure it is (from 0)
+    unsigned clocks_ = 0;        // MIDI clock: clocks held for the next one
+    Tick spanTick_ = 0;          // MIDI clock: where the next clock's span begins
+    std::int64_t base_ = 0;      // a take after its count-in: its start (the clock counts from -1)
+    std::int64_t sinceCode_ = 0; // MIDI Time Code: the time the timer has added since the last quarter frame
+    std::int64_t flywheel_ = 0;  // and how much of it ends the playback
+    Tick recordTick_ = 0;        // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
     Tick loopFrom_ = 0;

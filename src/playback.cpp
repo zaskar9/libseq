@@ -834,7 +834,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
 
 // ---- external sync
 
-void Player::go(const Tick from, const Tick streams) {
+void Player::go(const Tick from, const Tick streams, const std::int64_t code) {
     waiting_ = false;
     if (takeFresh_) {
         takeLast_ = from; // the take begins where the sync starts the playback
@@ -847,7 +847,6 @@ void Player::go(const Tick from, const Tick streams) {
         // metronome is set to the position (the DLL's counters, watched)
         syncDown_ = 1;
         takeDown_ = 240; // (a take on time code: its first tick counts, no tick before)
-        codePos_ = static_cast<std::int64_t>(from);
         if (syncOut()) {
             send(engine_->syncPort(), {static_cast<std::uint8_t>(from == 0 ? 0xfa : 0xfb)});
         }
@@ -858,11 +857,20 @@ void Player::go(const Tick from, const Tick streams) {
     spanTick_ = from;
     clocks_ = 0;
     firstClock_ = true;
-    deadline_ = std::numeric_limits<double>::infinity();
     codeStop_ = false;
-    codeLast_ = -1;
+    sinceCode_ = 0;
+    flywheel_ = std::numeric_limits<std::int64_t>::max();
     clock_.setValue(static_cast<std::int64_t>(from));
-    clock_.from(lastRunMs_);
+    if (drive_ == Drive::Code) {
+        // The clock on time code (the DLL's two accumulators, watched): the time that has run is
+        // the code's time since the SMPTE offset; the time of the next tick is the start's, by
+        // the tempo map. The start lies ahead of the code, so no tick is counted until the code
+        // has come to it. The first tick is then the start's own.
+        clock_.from(lastRunMs_, code - seq_->tempoMap.elapsedAt(from) * 64);
+        clock_.inPlace();
+    } else {
+        clock_.from(lastRunMs_);
+    }
     pOffset_ = 0;
     ended_ = false;
     tempoSeek(from);
@@ -916,16 +924,17 @@ void Player::externalStop() {
     }
 }
 
-void Player::follow(const Tick tick, const double deadline, const bool first, const double exact) {
+void Player::code(const std::int64_t moved, const std::int64_t flywheel) {
     if (!playing_ || ended_ || drive_ != Drive::Code) {
         return;
     }
-    if (first) {
-        clock_.setValue(static_cast<std::int64_t>(tick));
-        clock_.from(lastRunMs_);
-    }
-    codeLast_ = exact;
-    deadline_ = deadline;
+    // The clock's time is the code's again: what the timer added since the last quarter frame
+    // is taken back. Only the time moves. The position is the ticks counted, so SeqSetNow, a
+    // new tempo or SeqSetPPQ during the playback go on from where they put it (state matrix,
+    // states codeplay and coderec; suite codemove).
+    clock_.shift(moved - sinceCode_);
+    sinceCode_ = 0;
+    flywheel_ = flywheel;
 }
 
 /// MIDI clock: each clock plays the ticks of its span, ppq / 24 of them, in the playback's steps;
@@ -1050,21 +1059,6 @@ void Player::schedule() {
     if (ended_ && (!atEnd_ || stopAt_)) {
         return;
     }
-    if (drive_ == Drive::Code && codeLast_ >= 0) {
-        // on from the last quarter frame of the run, with its fraction of a tick
-        const auto whole = static_cast<std::int64_t>(std::floor(codeLast_ + 1e-9));
-        const auto size = tickSize();
-        const double part = std::max(codeLast_ - static_cast<double>(whole), 0.0);
-        clock_.setValue(whole);
-        clock_.from(lastRunMs_, static_cast<std::int64_t>(part * static_cast<double>(size)));
-        codeLast_ = -1;
-    }
-    if (drive_ == Drive::Code && (codeStop_ || static_cast<double>(clock_.value()) > deadline_ + 1e-6)) {
-        // the code jumped, or stopped and the clock ran on FlywheelAmount past it: the playback
-        // ends after this run
-        codeStop_ = false;
-        ended_ = true;
-    }
 }
 
 void Player::opened(const std::uint32_t now) {
@@ -1102,7 +1096,13 @@ void Player::advance(const std::uint32_t now) {
         arm_ = false;
         tick();
     }
-    clock_.run(now, perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
+    // (on time code the timer moves the clock between quarter frames, and on when the code
+    // stops; the tempo ratio does not count there)
+    const bool onCode = playing_ && drive_ == Drive::Code;
+    if (onCode) {
+        sinceCode_ += static_cast<std::int64_t>(now - lastRunMs_) * codePerMs();
+    }
+    clock_.run(now, onCode ? codePerMs() : perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
     lastRunMs_ = now;
     ranSince_ = true;
     const std::int64_t index = floorDiv(clock_.value(), clockTicks());
@@ -1113,11 +1113,13 @@ void Player::advance(const std::uint32_t now) {
 void Player::tick() {
     // The MIDI Clock counter and the metronome take the timer's ticks only while the clock source
     // is the internal timer. With MIDI sync or time code as the source they stand still, stopped
-    // or playing, except that a playback on time code counts the ticks the code brings (timer()).
-    if (engine_->srcClock() == 0) {
+    // or playing, except in a playback on time code: its ticks are the clock's, counted as the
+    // code's time moves on.
+    const bool onCode = playing_ && !ended_ && drive_ == Drive::Code;
+    if (engine_->srcClock() == 0 || onCode) {
         clockTick();
     }
-    if (!playing_ || countIn_ || drive_ != Drive::Timer || seq_ == nullptr || engine_->platform() == nullptr) {
+    if (!playing_ || countIn_ || drive_ == Drive::Clock || seq_ == nullptr || engine_->platform() == nullptr) {
         return;
     }
     if (!ended_ || (atEnd_ && !stopAt_)) {
@@ -1193,12 +1195,14 @@ void Player::timer() {
         return; // the clocks play what they span when they come in
     }
     if (drive_ == Drive::Code) {
-        // on time code the ticks are those the code has moved the position by, the first of
-        // them in place: the MIDI Clocks and the metronome follow the code
-        const std::int64_t upTo = codeLast_ >= 0 ? static_cast<std::int64_t>(std::floor(codeLast_ + 1e-9)) : position();
-        for (; codePos_ <= upTo; ++codePos_) {
-            clockTick();
+        // the ticks of the run have played (tick()). The code jumped, or it stopped and the
+        // timer has moved the clock on by more than FlywheelAmount: the playback ends after
+        // this run
+        if (codeStop_ || sinceCode_ > flywheel_) {
+            codeStop_ = false;
+            ended_ = true;
         }
+        return;
     }
     schedule();
 }

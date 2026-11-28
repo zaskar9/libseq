@@ -90,6 +90,12 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   that follow time code, and a start that still waits for MIDI Start. In the last one the call
   is made from inside the start's callback, which then gives the wait up. That makes fourteen
   states and 2,926 calls.
+- **The clock on time code** (2026-11-28). The matrix left ten calls open in each of the two
+  states on time code. T and U were read after every run of playbacks on time code (`peek`
+  between waits of 10 ms): the code sets the time that has run, and the ticks are counted as
+  on the timer (`state/clock-101.md`, On time code). libseq's separate way of following the
+  code went out, and the twenty sections agree. The scripts name an input script and need the
+  watchdog, so `watch on` is off in them, but `peek` costs too little to shift a run.
 - **Access records and coverage: not built yet.** Both need the DLL's code executed one
   instruction at a time, from outside, with only data addresses and code addresses kept.
 
@@ -197,10 +203,9 @@ the data segment in any call. Of the states behind the bytes, three groups are n
 (`state/clock-101.md`): the clock's, the metronome's and the take's. The others are not yet.
 The half "which states it tests" has the state matrix as its first answer: the DLL's answers
 are in `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in
-which libseq differs. On 2026-11-28 those are 56 of 2,926. 36 are on purpose (the DLL crashes
-there, or goes on with something destroyed). 20 are open: ten calls that move the position or
-change the tempo, in each of the two states on time code (`ttsseq-api.md`, Open). In all other
-sections libseq answers as the DLL does. That says nothing about states the matrix lacks: a
+which libseq differs. On 2026-11-28 those are 36 of 2,926, all on purpose (the DLL crashes
+there, or goes on with something destroyed), and none is open. In all other sections libseq
+answers as the DLL does. That says nothing about states the matrix lacks: a
 start that waits for time code, a count-in, a file callback, a sysex receive, the auto-shuttle
 and events waiting in the ring. Access records would show the states nobody has thought of.
 

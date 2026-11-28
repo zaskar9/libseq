@@ -441,6 +441,7 @@ int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
     setup.inputs = file.parent_path().parent_path().parent_path() / "input";
     int bad = 0;
     std::size_t differing = 0;
+    std::size_t unlisted = 0;
     for (const Section& sec : sections) {
         {
             std::ofstream f(setup.script);
@@ -478,6 +479,7 @@ int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
             continue;
         }
         ++bad;
+        ++unlisted;
         std::cout << "differs: " << sec.name << '\n';
         if (!same) {
             std::cout << "  line " << first + 1 << "\n  want: " << (first < want.size() ? want[first] : "<end>")
@@ -486,7 +488,7 @@ int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
     }
     std::cout << state << ": " << sections.size() - differing << " of " << sections.size() << " sections agree";
     if (differing != 0) {
-        std::cout << ", " << differing - static_cast<std::size_t>(bad) << " differ as listed";
+        std::cout << ", " << differing - unlisted << " differ as listed";
     }
     std::cout << '\n';
     return bad;

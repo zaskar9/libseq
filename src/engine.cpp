@@ -707,7 +707,6 @@ void Engine::timer() {
     if (platform_ != nullptr) {
         player_->advance(platform_->milliseconds());
     }
-    codeTaken_ = false;
     code_.inRun = false;
     takeInput();
     player_->timer();

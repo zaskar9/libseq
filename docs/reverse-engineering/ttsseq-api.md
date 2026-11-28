@@ -1055,10 +1055,29 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
   (floor(T / beat) + 1) × beat with beat = ppq / 4; 0 for code at or before the offset. This
   replaces the 0.25 to 0.37 s past `ChaseDelay` seen before: the lead is between 0 and one MIDI
   beat, whatever the code's phase.
-- Following: at each run with code the position is the code time of the run's first quarter
-  frame, rounded to the nearest tick, and the events up to it go out. After the run the clock goes
-  on from the run's last quarter frame, with its fraction of a tick. 4,868 follow runs and 17,394
+- Following [watch: the clock's two accumulators, read after every run; `state/clock-101.md`,
+  On time code; suite `codemove`]. The clock is the same clock as on the timer, and only its
+  time comes from the code. The time that has run is the code's time since the SMPTE offset:
+  every quarter frame sets it, and between quarter frames the timer moves it on by its period.
+  A run counts ticks while the time of the next tick is not above it, and each tick does its
+  work: the playback's step, the MIDI Clock, the metronome. At the lock the time of the next
+  tick is the start's, by the tempo map. The start lies up to a MIDI beat ahead of the code,
+  so the playback begins when the code has come to it, with a tick that does not move the
+  position. Within a run the timer's period is added and the ticks are counted first; the
+  run's quarter frames are taken after.
+- This replaces the earlier rule (at each run the position is the code time of the run's
+  first quarter frame, rounded to the nearest tick, and the clock goes on from the last). The
+  earlier rule gave the same positions in all it was matched on: 4,868 follow runs and 17,394
   positions at 100 and 120 bpm, every arrival phase.
+- Only the time comes from the code; the position is the ticks counted. So a call that moves
+  the position or changes the tempo during the playback does what it does on the timer.
+  After `SeqSetNow` or `SeqRewind` the playback goes on from the new position. After
+  `SeqSetTempo` or `SeqClearTempoMap`, and at a tempo change the playback comes to, the ticks
+  have the new length from the next tick on. `SeqSetPPQ` rescales Now and the ticks keep
+  their length. `SeqSetFrameOfs` changes nothing once the playback runs: the offset counted
+  once, at the lock [state matrix, states "codeplay" and "coderec"; suite `codemove`].
+- The tempo ratio does not count on time code: neither the code's time nor the timer's part
+  between quarter frames is scaled by it [watch; suite `codemove`].
 - When the code stops the clock runs on, and the playback stops (All Notes Off) at the first run
   where it has passed the last code time plus `FlywheelAmount`, after that run's events.
 - A label whose group differs from G is a jump. The decoder goes on with the group it expected,
@@ -1814,15 +1833,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- Calls that move the position or change the tempo during a playback on time code (1.01; state
-  matrix, states "codeplay" and "coderec": `SeqSetNow`, `SeqRewind`, `SeqSetPPQ`, `SeqSetTempo`,
-  `SeqInsTempo`, `SeqDelTempo`, `SeqClearTempoMap`, `SeqTempoPaste`, `SeqSwapTempoMaps`,
-  `SeqSetFrameOfs`). In the DLL the playback goes on from the new position, or at the new
-  tempo, by the time the code moves on; a new frame offset changes nothing. libseq works the
-  position out from the code's time at every run, so it jumps back to the code's place, or
-  stands still. The guess, not yet tested: after the lock the code only feeds the engine's
-  clock with elapsed time, and everything else is the timer's playback. Listed as open in
-  `tests/runner/matrix101.txt`.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

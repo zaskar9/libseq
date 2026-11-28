@@ -25,10 +25,11 @@
 // gets (4, seconds * 256 + frames, hours * 256 + minutes) of the code from then on. The chase ends
 // at the run whose first quarter frame lies ChaseDelay of code after the second label, once the
 // code has reached the offset (code that jumps meanwhile is taken again); the start call returns
-// then, with Now one MIDI beat past the code's time rounded down to a MIDI beat. Following: at
-// each run that takes quarter frames, the first of them sets the position (in ticks, rounded to
-// the nearest); after the run the clock runs on from the last one, and the playback stops when it
-// passes the last code's time plus FlywheelAmount. A label of another group is a jump: the decoder
+// then, with Now one MIDI beat past the code's time rounded down to a MIDI beat. Following: the
+// clock is the timer's clock, and only its time comes from the code. At the lock its time is the
+// code's since the SMPTE offset; each quarter frame sets it again, and the timer moves it on
+// between them (Player::go, Player::code). The playback stops when the timer has moved it on by
+// more than FlywheelAmount without code. A label of another group is a jump: the decoder
 // goes on with the group it expects, and the playback stops at the run that takes the 24th
 // quarter frame after the jump group began, after what that run plays; while following, the
 // label of a group that began inside another is not read. A start that gives up sends the stop
@@ -257,8 +258,11 @@ void Engine::quarterFrame(const std::uint8_t data) {
     if (!c.known) {
         return;
     }
-    c.time = static_cast<double>(counted >= 0 ? counted : 8 * c.group + 4 * std::int64_t{c.bit} + piece) /
-             (4.0 * nominal(c.rate));
+    // the code's time, in quarter frames, and how far it has moved since the last one
+    const std::int64_t at = counted >= 0 ? counted : 8 * c.group + 4 * std::int64_t{c.bit} + piece;
+    const std::int64_t moved = at - c.at;
+    c.at = at;
+    c.time = static_cast<double>(at) / (4.0 * nominal(c.rate));
     if (piece == 7) {
         c.label = c.time;
         c.labelAt = qf;
@@ -271,10 +275,10 @@ void Engine::quarterFrame(const std::uint8_t data) {
     if (!c.following || s == nullptr || !player_->playing()) {
         return;
     }
-    // the first quarter frame of the run moves the playback; the clock goes on from the last
-    const double at = codeTicks(*s, c.time);
-    player_->follow(static_cast<Tick>(std::floor(at + 0.5)), codeTicks(*s, c.time + flywheel_ / 10.0), !codeTaken_, at);
-    codeTaken_ = true;
+    // the clock's time is the code's: it moves on by the quarter frames counted. What the offset
+    // and the tempo map made of the code's time counted once, at the lock.
+    const std::int64_t ms = player_->codePerMs();
+    player_->code(moved * 250 * ms / static_cast<std::int64_t>(nominal(c.rate)), std::int64_t{flywheel_} * 100 * ms);
     if (c.jumpAt >= 0 && qf == c.jumpAt + 24) {
         c.following = false;
         player_->codeStop(); // the run still plays up to where the code stands
@@ -362,7 +366,9 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
         platform_->wait();
     }
     s.setParam(qp::kNowJumped, 1);
-    player_->go(startAt(code_.first));
+    const Tick from = startAt(code_.first);
+    // (the clock's time at the lock: the last quarter frame's, counted from the SMPTE offset)
+    player_->go(from, from, std::llround((code_.time - offset) * 1000.0 * static_cast<double>(player_->codePerMs())));
     code_.following = true;
 
     return true;

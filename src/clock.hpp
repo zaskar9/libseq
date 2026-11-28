@@ -42,6 +42,13 @@ public:
             ++value_;
             onTick();
         }
+        if (inPlace_) {
+            if (rest_ < 0) {
+                return; // (the time has not come to the value yet)
+            }
+            inPlace_ = false;
+            onTick();
+        }
         for (;;) {
             if (size_ == 0) {
                 size_ = tickSize();
@@ -67,6 +74,7 @@ public:
         rest_ = 0;
         size_ = 0;
         first_ = true;
+        inPlace_ = false;
     }
     /// Counting on from `at` exactly (a playback start, at the last run), with `rest` units of
     /// the next tick gone by already.
@@ -75,13 +83,24 @@ public:
         rest_ = rest;
         size_ = 0;
         first_ = false;
+        inPlace_ = false;
     }
+    /// MIDI Time Code. The DLL's clock keeps two times: the time that has run, and the time of
+    /// the tick to be counted next; a run counts ticks while the second is not above the first
+    /// (its two accumulators, watched run by run). On time code the first is the code's time and
+    /// the second the position's. `rest` above is their difference: negative while the code has
+    /// not come to the position yet. `shift` moves the time that has run (a quarter frame sets
+    /// it to the code's time), the value stays. `inPlace`: the first tick counted, once the time
+    /// has come to the value, does not move the value (the tick a start begins with).
+    void shift(std::int64_t units) noexcept { rest_ += units; }
+    void inPlace() noexcept { inPlace_ = true; }
 
 private:
     std::int64_t value_ = 0;
     std::int64_t rest_ = 0;
     std::int64_t size_ = 0; // of the tick that is running; 0: not begun
     bool first_ = false;    // the next run counts a tick at once
+    bool inPlace_ = false;  // the next tick counted does not move the value
     std::uint32_t last_ = 0;
 };
 

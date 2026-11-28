@@ -642,6 +642,7 @@ private:
         std::int64_t count = 0;   // quarter frames taken
         std::int64_t jumpAt = -1; // following: the quarter frame a jump group began at
         double time = 0;          // the code's time at the last quarter frame, in seconds
+        std::int64_t at = 0;      // the same, in quarter frames
         double label = 0;         // the code's time at the last quarter frame of the last label read
         std::int64_t labelAt = 0; // that quarter frame (its number in count)
         double first = 0;         // the code's time at the first quarter frame of the last run with code
@@ -653,8 +654,6 @@ private:
     unsigned flywheel_ = 5;    // FlywheelAmount, tenths of a second
     /// The timer starts again (SeqSetPlayingSeq, a load).
     void restartTimer();
-    /// MIDI Time Code: a quarter frame was taken at this run already (the first moves the playback).
-    bool codeTaken_ = false;
     /// The input that came in since the last run, taken at this run.
     void takeInput();
     void takeChannelInput();

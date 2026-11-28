@@ -1009,6 +1009,40 @@ matrix and in the API document, and are the next piece of work.
 The matrix has fourteen states and 2,926 calls. libseq differs in 56 sections: 36 on purpose,
 20 open.
 
+### 45. The clock on time code (2026-11-28)
+
+The ten open calls had a guess behind them: after the lock the code only tells the clock how
+much time has passed. The guess was tested by watching, not by more scripts of the old kind.
+The clock's two accumulators were known from chapter 26: T, the time that has run, and U, the
+time of the tick to be counted next. A script read both after every timer run of a playback on
+time code.
+
+The numbers were plain. At the lock U is the time of the start position, by the tempo map, and
+T is the code's time since the SMPTE offset. T is the smaller one: the start lies up to a MIDI
+beat ahead of the code. Then every quarter frame sets T to the code's time, 1,000,000 units a
+quarter frame at 30 fps and 1,200,000 at 25, whatever the timer does. U does not move until T
+has come to it. From there a run counts ticks while U is not above T, as it always does, and
+each tick does its work.
+
+So there is no second machine for time code. It is the same clock, and only its time comes
+from somewhere else. That explains all ten calls at once. `SeqSetNow` and `SeqRewind` move the
+position and leave T and U alone, so the ticks go on from the new place. A new tempo changes
+the length of a tick, so U grows by other steps. `SeqSetPPQ` rescales Now and nothing else.
+`SeqSetFrameOfs` does nothing, because the offset was used once, at the lock.
+
+One detail took a second look. With 30 fps code a run takes one or two quarter frames, and
+the ticks of a run did not fit the code's time at that run. They fit T plus one timer period:
+the timer adds its 10 ms first and counts, and the quarter frames are taken after. That is
+why the old rule for the position ("the run's first quarter frame, rounded") had worked. It
+described the same moment from the other side.
+
+libseq had a second machine. It worked the position out from the code at every run. It is
+gone: the clock got a time that can be moved (`TickClock::shift`), a quarter frame moves it,
+and the ticks do the rest. All suites still pass, the four on time code among them, and the
+twenty open sections of the matrix agree. The tempo ratio turned out not to count on time
+code, which libseq had wrong while the clock ran on without code. The suite `codemove` holds
+the moves. 36 exceptions are left in the matrix, all on purpose.
+
 ## In this folder
 
 | File | Content |

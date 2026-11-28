@@ -66,6 +66,33 @@ written after this (suites `metronome`, `metrorun`).
 With MIDI sync as the clock source 656A does not move. After a playback on MIDI clock it
 stood at 1, where the start had put it.
 
+## On time code
+
+Watched on 2026-11-28 in playbacks on 25 and 30 fps code, on code at 1.5 times its speed, with
+a SMPTE offset, and with a tempo change before and after the start: T, U, the tick length and
+the running tempo, read after every timer run.
+
+- At the lock U is the time of the start position by the tempo map (267,000,000 for tick 690
+  with 100 bpm up to tick 200 and 200 bpm after it). T is the code's time since the offset, in
+  the same units (258,000,000 for code at 2.15 s; 138,000,000 with an offset of one second).
+  T is below U: the start lies ahead of the code.
+- Every quarter frame sets T to the code's time: 1,200,000 more for each at 25 fps and 120
+  ppq, 1,000,000 at 30 fps. Two quarter frames in a run move it by two.
+- A run counts ticks while U is not above T plus one timer period (1,200,000 for 10 ms): the
+  timer adds its period first, and the quarter frames set T after the count. With code at its
+  own speed that is the code's time at the next quarter frame.
+- U does not move until T has come to it. Then the first tick is counted, and U grows by a
+  tick length for every tick, as on the timer.
+- `SeqSetNow`, `SeqRewind` and `SeqSetPPQ` during the playback change neither T nor U.
+  `SeqSetTempo` changes the tick length (79CC) and the running tempo at once. `SeqSetFrameOfs`
+  changes nothing here.
+- With a tempo ratio of 2.0 selected (02B0 is 0x80) T grows as without it, also while the
+  timer alone moves it after the code has stopped.
+- When the code stops, T grows by the timer's period at every run.
+
+The word at 6558 holds the same value as T in all of this. The word at 76D0 holds the value T
+had one run before.
+
 ## The playback's step counter
 
 656C counts the ticks to the playback's next step. At a step `SeqGetNow` moves to the step's
