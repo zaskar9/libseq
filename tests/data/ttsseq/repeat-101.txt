@@ -1,4 +1,5 @@
 ok   allparams: midi: 20 messages in the same order
+ok   autostop: midi: 82 messages, times within 0.0 ms
 ok   clockreg: midi: 149 messages, times within 0.0 ms; files: 2 identical
 ok   clone: midi: 21 messages in the same order
 ok   closed: midi: 46 messages in the same order
@@ -89,4 +90,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-91 of 91 suites agree
+92 of 92 suites agree

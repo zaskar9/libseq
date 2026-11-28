@@ -732,7 +732,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
             loopFrom_ = rewind;
             loopThru_ = thru;
         }
-    } else if (autoStop && tick < stopTime) {
+    } else if (autoStop) {
+        // (also for a start at or past the stop time: nothing plays then)
         stopAt_ = true;
         stopTick_ = stopTime;
     }
@@ -998,13 +999,23 @@ void Player::schedule() {
                 ended_ = true;
                 atEnd_ = true;
             } else {
-                const Tick end = content == kNever ? lastTick() : stopTick_;
-                if (end <= e) {
+                if (content == kNever) {
+                    if (lastTick() <= e) {
+                        ended_ = true;
+                        atEnd_ = true;
+                        seq_->now = lastTick();
+                    }
+                    return;
+                }
+                // The auto-stop time: what lies at or after it does not play. The playback goes
+                // on in its steps, with nothing to play, and has ended once it is there; Now is
+                // not set to the stop time (a start at tick 99 with the stop at 100 steps on
+                // 104, 109; suite autostop).
+                if (stopTick_ <= e) {
                     ended_ = true;
                     atEnd_ = true;
-                    seq_->now = end;
+                    return;
                 }
-                return;
             }
         } else if (ended_) {
             ended_ = false; // (it had ended, and something is there to play again)

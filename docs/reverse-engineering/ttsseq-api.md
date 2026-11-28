@@ -672,7 +672,10 @@ order at the same milliseconds (Timing, below). The rules:
 - The auto-shuttle (parameters 23 to 27): with auto-rewind and auto-restart the playback wraps
   from the stop time (or the end) to the rewind time without a stop, ending the sounding notes;
   with auto-stop alone it stops at the stop time, whose events do not play; auto-rewind puts Now
-  at the rewind time when the playback ends by itself.
+  at the rewind time when the playback ends by itself. The stop time does not stop the clock:
+  what lies at or after it does not play, the playback steps on with nothing to play (Now moves
+  on in MIDI clocks from where it was, not from the stop time), and `SeqIdle` ends it. A start
+  at or past the stop time plays nothing (1.01, suite `autostop`).
 - The metronome (parameter 13): the note of parameters 17 to 21 on every beat (Timing, The
   metronome).
 - Stop and the end: for each channel of each port in use the sounding notes' ends in key order and

@@ -881,6 +881,26 @@ refused there as during a playback, and `SeqSetSrcClock` is not.
 Suite `takestop`. The state matrix has nine states and no open line left for 1.01. Its 19
 exceptions are on purpose: the DLL crashes there, or goes on with something destroyed.
 
+### 37. What the matrix could not ask (2026-11-28)
+
+"No open line left" was true and said less than it seemed to. Every take so far had run on
+the internal timer. The state matrix has no state with MIDI sync or time code as the clock
+source: a start that waits for sync blocks a run, and that state had been dropped when the
+matrix was built. Nobody had asked what `SeqRecordStart` does with an external source, and
+the matrix could not show that nobody had.
+
+Two scripts answered in a minute. The DLL records with either source. libseq's
+`SeqRecordStart` did not look at the source at all.
+
+The scripts that followed found two things on the way that have nothing to do with sync.
+
+The first is the auto-stop time. A take with auto-stop set went on past the stop time and
+libseq agreed, but a playback started after that take played nothing in the DLL and two notes
+in libseq. The rule: nothing at or after the stop time plays, also when the start is past it.
+The playback does not stop there. It steps on with nothing to play until `SeqIdle`, and Now
+moves on from where it was. libseq had stopped only starts before the stop time, and had set
+Now to the stop time. Suite `autostop`.
+
 ## In this folder
 
 | File | Content |

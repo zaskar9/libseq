@@ -89,3 +89,4 @@ syncrec
 takeclock
 takeend
 takestop
+autostop
