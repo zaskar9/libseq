@@ -1099,6 +1099,87 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
 - During the chase a label that differs is taken as the new code, and the lock waits for two
   labels again; the lock output goes out once more.
 
+### How the engine follows time code [code]
+
+Read on 2026-11-28 for question C10 of `code-reading.md`: the routines that take a quarter
+frame, keep the count, make the lock and set the clock's time. This is a description, not the
+code. Everything in it is marked `[code]` until a suite shows it; the rules above, which came
+from scripts, are what it produces for code without gaps at its own speed.
+
+**What the engine keeps for itself.** A frame rate (24, 25 or 30, with a flag for drop
+frame), the rate's code as quarter frames carry it, and an SMPTE offset in frames. `SeqSetFPS`
+and `SeqSetFrameOfs` set them at every call, for whatever sequence; a Cakewalk load does too
+[watch]. From the rate and the options it works out two lengths whenever the rate is set: the
+chase in frames (`ChaseDelay` times the rate, divided by 10 and rounded; `ChaseDelay` is
+kept between 5 and 50) and the flywheel in quarter frames ((rate times `FlywheelAmount`, plus
+1) times 2, divided by 5; `FlywheelAmount` is kept between 1 and 50). When a wait begins it
+works out the time of a quarter frame in the clock's units: ppq times 250,000, divided by the
+rate. For drop frame that time is longer by one part in 999, and the remainder is carried.
+
+**The decoder.** It keeps the label's four fields as the pieces fill them, the piece it
+expects next, a counter of groups that began in order (0 to 2), a count of quarter frames, a
+phase (4 when the label's frame number is odd), the code's time N, and how many quarter
+frames were counted since the last one arrived. For every quarter frame:
+
+1. A piece other than the one expected sets the counter of groups to 0. The piece expected
+   next is this one plus one.
+2. The piece's four bits go into their field. At a piece 0, when two groups began in order
+   before it, the fields make a label: a frame number F, and the phase from its low bit. A
+   label in the last minute before midnight counts as a negative number of frames. When
+   fewer groups began in order, the counter goes up instead.
+
+**The lock.** While the start waits, such a label is tried. The rate's code in it must be the
+engine's. The target is F plus the chase's frames, and at least the offset. The start position
+is found for the target, and its Song Position must not be above 16383: this is the limit of
+"4096 quarter notes", the 14 bits of a Song Position. Then the count is 4 F; the count at
+which the chase ends is 4 times the target, less the quarter frames a tick lasts (rounded
+up); N is F less the engine's offset, in quarter frame times; and the clock's time is set to
+N. From here the chase runs, and the clock with it.
+
+**The count runs with the clock.** At every timer run, and before every quarter frame is
+looked at, the count catches up: while N is not above the clock's time less one quarter
+frame's time, N grows by a quarter frame's time and the count by one. So the engine counts
+quarter frames by its own clock, with code or without. When four or more are counted with no
+quarter frame between, the counter of groups is 0 again.
+
+**A quarter frame corrects the count.** The difference between its piece and the count
+(with the phase) is taken modulo 8 into the range -3 to 4. That is by how many quarter frames
+the count, and N, are moved. So a quarter frame that comes late or early moves the count to
+the nearest place its piece fits: the "whole groups after a gap" seen by watching. At a piece
+0 that completes a label, the label is compared first: 4 times (F + 2) should be the
+corrected count. The third label in a row that is not is a jump: a chase goes back to waiting,
+and in a playback the end is noted for `SeqIdle`. Then the clock's time is set to N.
+
+**The timer.** After its catch-up: when more quarter frames than the flywheel's were counted
+since the last one arrived, a chase goes back to waiting and in a playback the end is noted
+for `SeqIdle`. In a chase, when the count has reached the count at which the chase ends, the
+playback starts.
+
+**Setting the clock's time, and the code's speed.** With `SyncAllowRateTweak` at 0 the time
+is simply set. Otherwise the engine keeps a reference (N when it last measured) and the sum
+of the corrections since (N less the clock's time, each time it is set). The code has moved
+by B, N less the reference; the clock by itself has moved by A, B less the sum. Once A is 128
+timer parts or more, and the sum is 8 timer parts or more either way, the timer's part is
+measured again: B divided by the runs A stands for, rounded, if that lies within its bounds.
+The reference is N then, and the sum 0. A sum below 8 parts changes nothing and the span runs
+on. When 50 or more quarter frames were counted since the last one arrived, the time is set
+without measuring and the reference starts again.
+
+**What a new wait keeps.** The beginning of a wait does not clear the decoder: the piece
+expected, the counter of groups and the label's fields are those the last code left. That
+fits the lock that came one group early after a playback on 30 fps code (Open): its code
+ended at the end of a group, so the next code's first piece was the one expected, and a group
+that began after the stop had been counted already. Not yet shown by a script of its own.
+
+Not read: what the stop calls leave in the decoder, how the start itself is made once the
+chase ends, where the timer's part loses the tempo ratio on time code, and the two handlers
+beyond the calls into these routines.
+
+libseq does not work this way yet. Its decoder counts from the labels, it adds the timer's
+period where the engine adds its measured part, and it makes the start position at the end of
+the chase instead of at the lock. For code without gaps at its own speed, one playback at a
+time, both give the same; the list under Open says where they part.
+
 ### What is still open here
 
 - 2.10 and 3.00 in virtual time (2.10's MIDI clock output already agrees with the clock above).
@@ -1871,7 +1952,11 @@ function the oracle suites call, found by trying layouts through the probe. Note
     on 30 fps code in the same process locks one group (80 ms) earlier than it does
     otherwise, and starts 30 ticks earlier. Seen three times; the cause is not found.
 
-  These were found one by one, each in a script made for something else. There may be more.
+  These were found one by one, each in a script made for something else. How the engine
+  comes to each has since been read (Timing, How the engine follows time code): the count
+  that runs with the clock, the correction by the piece, the measured timer part, and a
+  decoder that a new wait does not clear. libseq has to be rebuilt to that description, with
+  a suite for each; until then the four stay open.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
@@ -1881,7 +1966,8 @@ function the oracle suites call, found by trying layouts through the probe. Note
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
 - `SyncAllowRateTweak` in `TTSSEQ.INI`: no visible effect found (see the measured speed of
   time code above).
-- MIDI Time Code: whether the limit after the offset is exactly 4096 quarter notes.
+- MIDI Time Code: the limit after the offset is the Song Position of the start, which must not
+  be above 16383 [code]; a suite that shows the exact place is still to be written.
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
 - MIDI thru: what tells mode 1 (manual) from mode 2 (auto); both echo everything in the probes.

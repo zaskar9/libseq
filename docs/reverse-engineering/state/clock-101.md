@@ -1,8 +1,9 @@
 # The clock's state in the data segment: TTSSEQ 1.01
 
-What the engine keeps for its clock, and where. All of it was watched, not read: the probe's
+What the engine keeps for its clock, and where. It was watched, not read: the probe's
 `peek OFFSET LEN` printed these bytes between calls and between timer runs of scripts in virtual
-time (level 2 of `../code-reading.md`). No code was read. The meanings come from what the bytes
+time (level 2 of `../code-reading.md`). The few lines marked [code], in the section on time
+code, are the exception: there the reading for question C10 said what a word is. The meanings come from what the bytes
 did when a script changed one thing, and each was then checked from outside: libseq does what
 the meaning says and gives the DLL's MIDI output to the millisecond (suites `syncout`,
 `syncplay`, `runtempo`, `clockreg`, `playtempo`).
@@ -96,7 +97,9 @@ had one run before.
 More words change with the code. They were found with `snap` and `diff` around single runs of
 a playback on time code, and then read after every run in scripts that made the code stop,
 pause, jump, or run slow or fast. What each holds is what it showed there; none of these
-meanings has a suite yet, and libseq does not use them (`../ttsseq-api.md`, Open).
+meanings has a suite yet, and libseq does not use them (`../ttsseq-api.md`, Open). Where a
+line says [code], the meaning comes from reading (question C10) and corrects what the numbers
+alone had suggested.
 
 | Offset | Size | What it showed |
 |---|---|---|
@@ -105,12 +108,12 @@ meanings has a suite yet, and libseq does not use them (`../ttsseq-api.md`, Open
 | 7702, 799E | words | where the MIDI input is read and written: 2 more for every quarter frame; equal when nothing waits |
 | 79D2 | word | the timer's period in ms (10) |
 | 79D6 | dword | a clock in ms |
-| 79DC | dword | the time of a group of eight quarter frames (9,600,000 at 25 fps and 120 ppq) |
-| 79E4 | dword | the code's time over 128 timer runs, measured during the chase: 153,600,000 for code at its own speed, 115,200,000 at 0.75 times, 229,200,000 at 1.5 times |
-| 79E8 | dword | what the timer adds to T at a run: 79E4 / 128 (1,200,000; 900,000; 1,790,625) |
-| 79EC | dword | A: the time between the arrivals of the quarter frames, added up at the measured speed; it moves only at a run that takes a quarter frame, by as many runs as went by |
-| 79F0 | dword | B: the quarter frames counted, as time. One more for each; after a gap in the arrivals it jumps by whole groups to the value nearest A (9 after gaps of 50 and 100 ms, 33 after 300 ms). T is B plus a constant at every run that takes a quarter frame |
-| 76DA | word | B minus A in quarter frames, at the last quarter frame (0 and 1 in step; -2, 2 and 3 after gaps) |
+| 79E8 | dword | what the timer adds to T at a run: 1,200,000 for code at its own speed, 900,000 after a chase of code at 0.75 times, 1,790,625 at 1.5 times |
+| 79E4 | dword | 128 times 79E8 (153,600,000; 115,200,000; 229,200,000): the span after which the code's speed is measured again [code] |
+| 79DC | dword | 8 times 79E8 [code] |
+| 79EC | dword | A: by how much the clock moved by itself since the last measurement; it changes only at a run that takes a quarter frame |
+| 79F0 | dword | B: by how much the code moved since the last measurement. One quarter frame's time more for each; after a gap in the arrivals it jumps (9 after gaps of 50 and 100 ms, 33 after 300 ms). T is B plus a constant at every run that takes a quarter frame |
+| 76DA | word | by how many quarter frames the last one moved the count: its piece less the count, modulo 8, between -3 and 4 [code] (0 and 1 in step; -2, 2 and 3 after gaps) |
 | 76D6 | word | at the first quarter frame of a group, the frame number of that group; 0x8000 at the others |
 
 After the code was gone for longer than `FlywheelAmount`, new code set A and B to one quarter

@@ -1094,6 +1094,37 @@ So the question log has a new
 entry, C10, for the developer to decide: whether to work these out one by one with scripts,
 or to read how the engine takes a quarter frame.
 
+### 48. The first reading (2026-11-28)
+
+The developer approved C10, and for the first time code was read: a few hundred instructions,
+the routines that take a quarter frame, make the lock and set the clock's time. The words
+that chapter 47 had named were the way in. A search for their addresses led straight to the
+routines, and their names from watching made the reading short.
+
+The engine does not decode time code the way libseq does, and not the way anyone here had
+pictured it. It does not read the time off the labels as they pass. It reads one label, at
+the lock, and from then on it counts: by its own clock, at every timer run, with code or
+without. A quarter frame that arrives only corrects the count, by the difference between its
+piece and the count, taken to the nearest of eight. The labels are checked against the count,
+and the third wrong one in a row is a jump.
+
+That one picture holds everything chapter 47 could only list. A gap moves the count by whole
+groups because a piece fits every eighth place. The code's speed is measured because the
+clock has to count at the code's pace between quarter frames. `SyncAllowRateTweak` turns that
+off; the earlier tries had looked for the option's effect in the playback's speed, where it
+has none. The offset and the rate are the
+engine's own because the lock uses its copies. The lock that came early has the plainest
+cause of all: a new wait does not clear the decoder. And the limit of "4096 quarter notes"
+from chapter 12 is a Song Position that must fit its 14 bits.
+
+It also shows why scripts had gone so far and no further. For code without gaps, at its own
+speed, one playback at a time, a count that runs with the clock and a time read off the
+labels are the same thing. Every suite was of that kind.
+
+Nothing was copied. The description is in `ttsseq-api.md`, in plain words and marked
+`[code]`, and none of it counts as known until a suite on the DLL shows it. libseq will be
+rebuilt to it one finding at a time.
+
 ## In this folder
 
 | File | Content |

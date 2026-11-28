@@ -155,9 +155,10 @@ judge, if needed with advice.
 Status: `proposed` until the developer approves; then `open`, `closed`. A closed entry names the
 level that answered it, what was found and the suite that shows it.
 
-As of 2026-11-28 nothing has been read at level 3. Every finding so far is from scripts (level
-1) or from watching the data segment (level 2), and every entry below that is still open is
-open at the level it started at.
+Until 2026-11-28 nothing had been read at level 3. On that day the developer approved C10, and
+the routines it names were read: the first reading under this protocol. Every other finding is
+from scripts (level 1) or from watching the data segment (level 2). The working listings are on
+the machine that made them and are deleted when C10 is closed.
 
 ### Level 1 first (no watching or reading needed yet)
 
@@ -185,8 +186,8 @@ Each entry starts at level 2. The column "Functions" bounds what may be read if 
 | C6 | What tells MIDI thru mode 1 (manual) from mode 2 (auto)? | Both echo everything in every probe | The input path, where it reads parameter 7 | open |
 | C7 | What is the word that comes with code 3 in the load and save callbacks? | Its values in the probes show no pattern | `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile`, at the VARS chunk | open |
 | C8 | What does the engine do with a handle it does not hold: does any function check? Level 1 on 2026-11-27 answered it for one function: `SeqSetPlayingSeq` does not check, it stores the handle (suite `playingseq`) | Scripts see crashes and garbage, which says nothing about the cases that happen to work | The handle lookup that the functions share | open |
-| C9 | Is the limit of MIDI Time Code after the offset exactly 4096 quarter notes, and where does it come from? | Scripts found a limit near that value; the exact rule needs many long runs | The time code path, at that comparison | open |
-| C10 | How does the engine follow MIDI Time Code, in full: how it measures the code's speed, how it counts quarter frames against the times they arrive, which offset and rate it uses where, and what one playback leaves behind for the next? | Level 2 on 2026-11-28 answered the main question (the code sets the clock's time; `SeqIdle` alone ends the playback) and met four more behaviours by accident, each in a script made for something else: an offset and a rate the engine keeps for itself, a measured speed of the code, a count that jumps by groups after a gap, and a lock that comes a group early after a playback at another rate (`ttsseq-api.md`, Open). The words are named (`state/clock-101.md`), the rules behind them are not, and nothing says the list is complete. More scripts can work out each rule; they cannot show that no fifth is left | The MIDI input handler and the timer handler, as far as they take quarter frames; the wait for time code in `SeqPlayStart` and `SeqRecordStart`; `SeqSetFrameOfs`, `SeqSetFPS` | proposed |
+| C9 | Is the limit of MIDI Time Code after the offset exactly 4096 quarter notes, and where does it come from? | Scripts found a limit near that value; the exact rule needs many long runs | The time code path, at that comparison | open. Answered at level 3 on 2026-11-28, in the lock read for C10: the Song Position of the start must not be above 16383, the largest a Song Position can say. A suite at the exact place is to follow |
+| C10 | How does the engine follow MIDI Time Code, in full: how it measures the code's speed, how it counts quarter frames against the times they arrive, which offset and rate it uses where, and what one playback leaves behind for the next? | Level 2 on 2026-11-28 answered the main question (the code sets the clock's time; `SeqIdle` alone ends the playback) and met four more behaviours by accident, each in a script made for something else (`ttsseq-api.md`, Open). The words were named, the rules behind them were not, and nothing said the list was complete | The MIDI input handler and the timer handler, as far as they take quarter frames; the wait for time code in `SeqPlayStart` and `SeqRecordStart`; `SeqSetFrameOfs`, `SeqSetFPS`. Read so far, of the internal routines these call: the one that takes a quarter frame; the catch-up of the count; the label's frame number; the lock; the setting of the rate, the offset, the chase's length and the flywheel; the beginning of a wait; the two routines that set the clock's time, with the measurement of the code's speed; the timer's check for the end of the chase and for lost code. Of `SeqSetFPS` and `SeqSetFrameOfs`, the calls into these. Not read: the two handlers themselves, the start once the chase ends, the stop calls | open (approved 2026-11-28). Level 3 on 2026-11-28: the description is in `ttsseq-api.md` (Timing, How the engine follows time code). It explains the four behaviours and answers C9. Suites and the change to libseq are to follow, one finding at a time |
 
 ### The state survey (S1)
 
