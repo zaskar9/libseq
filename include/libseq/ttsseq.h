@@ -332,7 +332,8 @@ uint16_t SeqPlayStop(void);
 /** 108: records into a new take of the playing sequence from its Now, after the count-in, during
  *  which proc gets (1, beats left, 0). A target stream punches from in up to out; 0 for none. */
 uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC proc);
-/** 109: 0 when nothing was recorded. Turns the metronome off when parameter 14 is set now. */
+/** 109: ends the take and puts it into its stream, which is empty until then. 0 when nothing
+ *  was recorded, and when no take runs. Turns the metronome off when parameter 14 is set now. */
 uint16_t SeqRecordStop(void);
 /** 110: ends the take. *stream is read and written: kept with 0 there, the take becomes a new
  *  stream, whose handle goes there; kept with a stream there, the two are merged into a new one.

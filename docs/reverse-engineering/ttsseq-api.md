@@ -989,8 +989,9 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
 
 ### Recording
 
-- Input is taken at the next run and stamped with the take's position at that run; during the
-  count-in with the start (1,002 of 1,002 inputs, one per millisecond).
+- Input is taken at the next run and stamped with the take's own clock at that run (Recording,
+  The take's clock); during the count-in, and in the run that ends it, with the start (1,002 of
+  1,002 inputs, one per millisecond).
 - The take needs a stream of its own. With 256 streams in the sequence (256 takes without a
   cleanup) `SeqRecordStart` answers 0, sends the Song Position all the same, and records nothing.
 
@@ -1472,6 +1473,23 @@ The take, the same in all three versions for the same input (one count-in measur
 - A sysex message from the input is neither recorded nor echoed. While recording, the engine
   gives the MIDI input driver no buffers for system exclusive data (`midiInAddBuffer`), so the
   driver has nowhere to put them; only `SeqReceiveSysxBank` does [probe, relay].
+
+The take's clock (1.01) [probe, watch; suite `takeclock`]. The take does not read Now. It keeps
+the time of the last message it recorded and a counter of the ticks since, which every tick of
+the engine's clock counts down from 240. A message is recorded at that time plus the ticks
+counted, and the counter starts again. When the counter runs out it starts again by itself and
+the time moves on by 240 [watch: the words at 4332 and 6568; `state/clock-101.md`].
+
+- A start sets the counter to 241, one tick before, as it does the clock's other counters. So
+  does the end of a count-in. Until a tick has come, a message is recorded at the start.
+- `SeqSetNow` and the auto-shuttle's wrap during a take move Now and what plays. The take's
+  times go on as before: a take over a loop of 120 ticks has times past 120 (as the loop
+  recording below showed from outside).
+- A note-off counts as a message here: the take's time moves to it.
+- `SeqRecordEvent` records its event at Now, not at the take's clock, and leaves the clock
+  alone. `SeqSetRecCount` cuts the take and leaves the clock alone too.
+- The take is in a buffer of the engine while it runs. Its stream exists from the start, but
+  `SeqStreamLen` of it is 0 until `SeqRecordStop` puts the take there.
 
 Ending a take (1.01 and 2.10; suite `punch`) [probe, trace]. `SeqRecordCleanup(seq, keep, 0,
 &stream)` reads the word at the pointer before it writes it:

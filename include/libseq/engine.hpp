@@ -668,6 +668,7 @@ private:
         StreamHandle cut = 0;
         Tick in = 0;
         Tick out = 0;
+        std::vector<Event> events;     // what was recorded: it goes into the stream at SeqRecordStop
         std::vector<std::size_t> open; // notes not ended yet, in the order they started
     };
     /// A step recording.

@@ -82,8 +82,9 @@ ok   sysex: midi: 21 messages in the same order; files: 1 identical
 ok   sysexin: midi: 26 messages in the same order
 ok   sysextext: midi: 16 messages in the same order
 ok   sysxport: midi: 211 messages, times within 0.0 ms
+ok   takeclock: midi: 425 messages in the same order
 ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-88 of 88 suites agree
+89 of 89 suites agree

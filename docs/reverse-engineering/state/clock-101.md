@@ -18,7 +18,9 @@ Offsets are hexadecimal, values little-endian.
 | 79C4 | byte | a count of the timer's starts | one more after `SeqSetPlayingSeq` (any handle) and after a Cakewalk load that succeeds; unchanged by a MIDI file load, `SeqCreateSeq`, the saves |
 | 79C6 | word | the clock's ppq | the playing sequence's ppq after `SeqSetPlayingSeq`; 120 after `SeqOpen`; unchanged by `SeqSetPPQ` |
 | 79CC | dword | the length of a tick: the microseconds of a quarter note at the running tempo | 600,000 at 100 bpm, 250,000 at 240, 2,000,000 at 30; changes with 02AE |
-| 6568 | word | a tick counter that starts again at 240; what it is for is not known | counts down with the two below |
+| 6568 | word | the take's counter: the ticks since the last message a take recorded, counted down from 240 | counts down with the two below, stopped or playing; 240 again when a message is recorded and when it reaches 0; 241 after a start |
+| 4332 | dword | the take's time: the tick of the last message recorded | the start tick after `SeqRecordStart`; 2, 10, 22 after a note on at 0 ms, its note off at 40 ms and a note on at 100 ms of a take at 100 bpm |
+| 433E | word | the number of events of the take | what `SeqRecCount` returns |
 | 02B6 | word | the metronome: 0 when it is off | 2 after a playback or a take started it, 1 after a start on time code; 0 after the stop that turns it off |
 | 02BA | word | the metronome: the MIDI clocks of a beat | 24 in 4/4, 12 in 3/8; changes when the metronome comes to a measure with another meter |
 | 02BC | word | the metronome: the beats of its measure | 4 in 4/4, 3 in 3/8 |
@@ -27,7 +29,7 @@ Offsets are hexadecimal, values little-endian.
 | 656A | word | the ticks to the next MIDI Clock of the sync output | each tick takes 1 off; at 0 it starts again at ppq / 24 of the clock (5 at 120 ppq, 10 at 240) and, with parameter 6 set, an `F8` goes out |
 | 656C | word | the ticks to the playback's next step | see below |
 
-All three counters are 1 after `SeqPlayStart`. The first run after a start counts one tick more
+The counters at 656A and 656C are 1 after `SeqPlayStart`, the one at 6568 is 241. The first run after a start counts one tick more
 than the position moves: that tick brings them to 0, so the playback's first step and a MIDI
 Clock come at that run.
 
@@ -45,7 +47,7 @@ and one long one.
 ## A start
 
 A start sets T and U both to the time of the start position (02E8; seen at one tempo only: the
-tick times the tick length) and the three counters to 1. T and U are then equal, so the next
+tick times the tick length), the counters at 656A and 656C to 1 and the take's to 241. T and U are then equal, so the next
 run counts a tick at once. The end of a count-in does the same for the take, and so does the
 moment time code locks.
 

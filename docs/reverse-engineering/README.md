@@ -818,6 +818,36 @@ that already: the three counters are 1 when `SeqRecordStart` returns.
 
 Suite `syncrec`.
 
+### 34. A take keeps its own time (2026-11-28)
+
+Back to the take. The script that stopped a take with `SeqPlayStop` also started it again, and
+the notes recorded after that had odd times: the first one at tick 192, where Now was 200. With
+`SeqSetNow` to 800 before the second start, the times were the same. So the take does not read
+Now at all.
+
+The data segment showed what it reads instead (level 2; snapshots around waits with and without
+input). One word holds the time of the last message recorded. Another counts down from 240 with
+every tick and is set to 240 again when a message is recorded: the ticks since that message. It
+is the counter of `state/clock-101.md` whose purpose was not known. A message's time is the last
+time plus the ticks counted. The Roland MPU-401 handed its timing to a program in this form,
+and so did Cakewalk's files of the time: a count of at most 240 before each message, and an
+overflow when it runs out.
+
+192 was then the last message before the stop, a note-off at tick 190, plus the two ticks of a
+first run. Three more things fell out of the same two words:
+
+- `SeqSetNow` during a take moves what plays and not the take's times. libseq had stamped
+  messages with the playback position. The auto-shuttle is the same case: chapter 11 had seen
+  from outside that a loop's passes are recorded one after the other.
+- The counter runs while the take is stopped, and each time it runs out the take's time moves
+  on by 240. A take stopped for 3 s goes on 480 ticks later.
+- `SeqRecordEvent` writes its event at Now and does not touch either word.
+
+The same scripts showed where the take is. Its stream exists from the start and is empty until
+`SeqRecordStop`: the messages wait in a buffer of the engine.
+
+Suite `takeclock`.
+
 ## In this folder
 
 | File | Content |

@@ -58,9 +58,9 @@ public:
     /// True from the start of a recording until the count-in is over.
     [[nodiscard]] bool countingIn() const;
     [[nodiscard]] bool recording() const noexcept { return playing_ && recording_; }
-    /// The tick of the take at this run: the start position until the count-in is over, then the
-    /// clock.
-    [[nodiscard]] Tick recordTick() const;
+    /// The time of a message the take records now, on the take's own clock: the time of the
+    /// message before it plus the ticks counted since. During the count-in it is the start.
+    Tick takeStamp();
     /// SeqPlayStop, or the end of a take (SeqRecordStop): false when not playing.
     bool stop(bool take = false);
     /// SeqOpen: the timer starts; the clock starts at 0 at the first SeqOpen only.
@@ -248,8 +248,12 @@ private:
     std::uint16_t ratio_ = kDefaultRatio;
     std::uint16_t clockPpq_ = kDefaultPpq;
     std::int64_t syncDown_ = 0; // ticks to the next MIDI Clock of the sync output
-    bool atEnd_ = false;        // ended at the sequence's end (SeqIdle has not seen it yet)
-    bool stopSent_ = false;     // ended in the start call, its stop output sent already
+    /// The take's clock: the time of the last message recorded, and a counter of the ticks since,
+    /// which counts down from 240 and starts again there.
+    std::int64_t takeDown_ = 240;
+    Tick takeLast_ = 0;
+    bool atEnd_ = false;    // ended at the sequence's end (SeqIdle has not seen it yet)
+    bool stopSent_ = false; // ended in the start call, its stop output sent already
 };
 
 } // namespace libseq

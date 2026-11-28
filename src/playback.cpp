@@ -675,6 +675,8 @@ void Player::countInRun() {
     // says, which is one clock sooner than in the count-in (Now 1000, with and without Song
     // Position).
     syncDown_ = 1;
+    takeDown_ = 241;
+    takeLast_ = recordTick_;
     if (syncOut()) {
         send(engine_->syncPort(), {static_cast<std::uint8_t>(recordTick_ == 0 ? 0xfa : 0xfb)});
     }
@@ -754,6 +756,9 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         countIn_ = false;
     }
     recordTick_ = tick;
+    if (recording) {
+        takeLast_ = tick;
+    }
     seek(tick);
     stepNext_ = tick;
     // the metronome: a start with its parameter set turns it on and sets it to the start; one
@@ -807,6 +812,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         // the first run after the start begins with a tick that does not move the position: it
         // brings the MIDI Clock counter from 1 to 0, and plays what is at the start
         syncDown_ = 1;
+        takeDown_ = 241; // (the take's counter: one tick before, as the clock)
         arm_ = true;
     }
     tempoSeek(tick);
@@ -1094,6 +1100,15 @@ void Player::clockTick() {
     // again and, with parameter 6 of the playing sequence set, a MIDI Clock goes out. It begins
     // at 0, so the first tick sends one; a playback start sets it to 1 (the DLL's counter,
     // watched run by run; suite syncout).
+    // The take's counter of the ticks since its last message counts with it. At 0 it starts again
+    // at 240 and the take's time moves on by as much; it does so stopped as well, so a take that
+    // was stopped and started again goes on 240 ticks later for every time it ran out.
+    if (--takeDown_ <= 0) {
+        takeDown_ = 240;
+        if (!countIn_) {
+            takeLast_ += 240;
+        }
+    }
     if (--syncDown_ <= 0) {
         syncDown_ += clockTicks();
         if (syncOut()) {
@@ -1155,11 +1170,18 @@ bool Player::countingIn() const {
     return playing_ && recording_ && countIn_;
 }
 
-Tick Player::recordTick() const {
-    if (countIn_ || position() <= static_cast<std::int64_t>(recordTick_)) {
-        return recordTick_;
+Tick Player::takeStamp() {
+    // The take keeps time by itself (the DLL's words at 4332 and 6568, watched): the time of the
+    // last message it recorded, and a counter that every tick of the clock counts down from 240.
+    // A message is recorded at that time plus the ticks counted, and the counter starts again.
+    // So the take's times do not follow Now: SeqSetNow and the auto-shuttle's wrap leave them
+    // alone (suite takeclock). A start sets the counter to 241, one tick before; until a tick
+    // has come, and during the count-in, a message is recorded at the start.
+    if (!countIn_ && takeDown_ <= 240) {
+        takeLast_ += static_cast<Tick>(240 - takeDown_);
+        takeDown_ = 240;
     }
-    return static_cast<Tick>(position());
+    return takeLast_;
 }
 
 std::uint16_t Player::idle() {

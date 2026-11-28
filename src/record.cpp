@@ -95,8 +95,8 @@ void Engine::record(const std::span<const std::uint8_t> message) {
     if ((static_cast<unsigned>(s->param(qp::kFilter)) & (1U << bit)) == 0) {
         return;
     }
-    const Tick now = player_->recordTick();
-    std::vector<Event>& events = st->events();
+    const Tick now = player_->takeStamp();
+    std::vector<Event>& events = take_.events;
     const std::uint8_t d2 = message.size() > 2 ? message[2] : 0;
     // The note of that key and channel that is held ends, at a note-off and also at a new note-on:
     // a key is never held twice, and a second note-off ends nothing (suite repkey).
@@ -131,11 +131,17 @@ void Engine::record(const std::span<const std::uint8_t> message) {
 std::uint32_t Engine::setRecCount(const std::uint32_t count) {
     Sequence* s = sequence(step_.on ? step_.seq : take_.seq);
     Stream* st = s != nullptr ? s->stream(step_.on ? step_.stream : take_.stream) : nullptr;
-    if (st != nullptr && count < st->events().size()) {
-        st->events().resize(count);
+    // a take that runs is still in its buffer; a step recording, and a take that was stopped, are
+    // in their stream
+    std::vector<Event>* events = !step_.on && take_.recording ? &take_.events : nullptr;
+    if (events == nullptr && st != nullptr) {
+        events = &st->events();
+    }
+    if (events != nullptr && count < events->size()) {
+        events->resize(count);
         std::erase_if(take_.open, [count](const std::size_t i) { return i >= count; });
     }
-    recCount_ = st != nullptr ? static_cast<std::uint32_t>(st->events().size()) : std::min(recCount_, count);
+    recCount_ = events != nullptr ? static_cast<std::uint32_t>(events->size()) : std::min(recCount_, count);
     return recCount_;
 }
 
@@ -216,8 +222,8 @@ bool Engine::recordEvent(const Event& event) {
         return false;
     }
     Event e = event;
-    e.time = s->now;
-    st->events().push_back(e);
+    e.time = s->now; // (Now, not the take's clock, which the event leaves alone)
+    take_.events.push_back(e);
     ++recCount_;
     return true;
 }
@@ -228,13 +234,19 @@ bool Engine::recordStop() {
     }
     Sequence* s = sequence(take_.seq);
     Stream* st = s != nullptr ? s->stream(take_.stream) : nullptr;
-    if (st != nullptr && !st->events().empty()) {
-        std::vector<Event>& events = st->events();
+    if (!take_.events.empty()) {
+        std::vector<Event>& events = take_.events;
         const Tick last = events.back().time;
         for (const std::size_t i : take_.open) {
             events[i].duration = static_cast<std::uint16_t>(last - events[i].time);
         }
     }
+    // the take goes into its stream now: until here the stream is empty (SeqStreamLen during a
+    // take is 0)
+    if (st != nullptr) {
+        st->events() = std::move(take_.events);
+    }
+    take_.events.clear();
     take_.open.clear();
     take_.recording = false;
     take_.pending = true;
