@@ -611,6 +611,14 @@ private:
     /// A system message that came in: MIDI sync or a quarter frame.
     void syncInput(std::span<const std::uint8_t> message);
     void quarterFrame(std::uint8_t data);
+    /// The timer's part in the count of quarter frames: the count catches up with the clock,
+    /// and the code is given up when too many were counted with none coming in.
+    void codeRun(std::uint32_t now);
+    void codeCatchUp();
+    void codeMove(std::int64_t quarters);
+    void codeSet();
+    void codeLost();
+    void codeLock(const Sequence& s, std::int64_t frame);
     /// The time code's time in seconds, minus the sequence's SMPTE offset, in ticks with their
     /// fraction (0 before it).
     [[nodiscard]] static double codeTicks(const Sequence& s, double seconds);
@@ -627,27 +635,36 @@ private:
         std::optional<Tick> sought; // a Song Position that came while this start waits
     };
     ClockSync clockSync_;
-    /// MIDI Time Code as it comes in: the quarter frames of the current two-frame group and the
-    /// decoder's count (quarterFrame).
+    /// MIDI Time Code: the engine's count of quarter frames and what a wait, a chase and a
+    /// playback on time code keep (sync.cpp). Times are in the DLL's units: a millisecond is
+    /// 1000 * ppq of them.
     struct CodeSync {
-        std::array<std::uint8_t, 8> pieces{};
-        int expect = -1;          // the next quarter frame of the group, -1 before a group begins
-        bool inside = false;      // the group began inside another (a piece 0 came before its piece 7)
-        bool known = false;       // a label was read
-        int run = 0;              // labels read one after the other, without a jump
-        int rate = -1;            // 0 24, 1 25, 2 30 drop frame, 3 30 fps
-        std::int64_t group = 0;   // the two-frame group expected
-        int bit = 0;              // the low bit of the frames, for the current group
-        int parity = 0;           // the low bit of the frames of the last label
-        std::int64_t count = 0;   // quarter frames taken
-        std::int64_t jumpAt = -1; // following: the quarter frame a jump group began at
-        double time = 0;          // the code's time at the last quarter frame, in seconds
-        std::int64_t at = 0;      // the same, in quarter frames
-        double label = 0;         // the code's time at the last quarter frame of the last label read
-        std::int64_t labelAt = 0; // that quarter frame (its number in count)
-        double first = 0;         // the code's time at the first quarter frame of the last run with code
-        bool inRun = false;       // a quarter frame was taken at this run
-        bool following = false;
+        // the decoder; a new wait does not clear these
+        std::array<std::uint8_t, 4> field{}; // the label: frames, seconds, minutes, hours and rate
+        int expect = 0;                      // the piece expected next
+        std::int64_t count = 0;              // quarter frames, counted with the clock
+        int phase = 0;                       // 4 when the label's frame number is odd
+        std::int64_t n = 0;                  // the code's time, counted from the SMPTE offset
+        std::int64_t carry = 0;              // drop frame: the remainder of the quarter frame's time
+        int since = 0;                       // counted since the last quarter frame came in
+        int wrong = 0;                       // labels in a row that did not fit the count
+        // a start clears these
+        int inOrder = 0;        // groups that began in order (0 to 2)
+        bool waiting = false;   // a start waits for a label it can lock to
+        bool chasing = false;   // locked: the count runs to the place where the playback starts
+        bool following = false; // the playback runs on the code
+        bool locked = false;    // a lock was made since the start: the callback hears of it
+        bool ready = false;     // the start call has looked since the lock
+        bool due = false;       // the chase is over: the start call starts the playback
+        // set when a wait begins, and at the lock
+        std::int64_t unit = 1;     // the time of a quarter frame
+        std::int64_t rest = 0;     // drop frame: what is left of it, in 999ths
+        std::int64_t flywheel = 0; // FlywheelAmount in quarter frames
+        std::int64_t frames = 30;  // the frames a second
+        std::int64_t endCount = 0; // the count at which the chase ends
+        Tick start = 0;            // where the playback starts
+        std::int64_t t = 0;        // the clock's time
+        std::uint32_t lastMs = 0;  // the timer's last run
     };
     CodeSync code_;
     unsigned chaseDelay_ = 20; // ChaseDelay, tenths of a second

@@ -857,9 +857,6 @@ void Player::go(const Tick from, const Tick streams, const std::int64_t code) {
     spanTick_ = from;
     clocks_ = 0;
     firstClock_ = true;
-    codeStop_ = false;
-    sinceCode_ = 0;
-    flywheel_ = std::numeric_limits<std::int64_t>::max();
     clock_.setValue(static_cast<std::int64_t>(from));
     if (drive_ == Drive::Code) {
         // The clock on time code (the DLL's two accumulators, watched): the time that has run is
@@ -924,17 +921,14 @@ void Player::externalStop() {
     }
 }
 
-void Player::code(const std::int64_t moved, const std::int64_t flywheel) {
-    if (!playing_ || ended_ || drive_ != Drive::Code) {
+void Player::code(const std::int64_t moved) {
+    if (!playing_ || drive_ != Drive::Code) {
         return;
     }
-    // The clock's time is the code's again: what the timer added since the last quarter frame
-    // is taken back. Only the time moves. The position is the ticks counted, so SeqSetNow, a
-    // new tempo or SeqSetPPQ during the playback go on from where they put it (state matrix,
-    // states codeplay and coderec; suite codemove).
-    clock_.shift(moved - sinceCode_);
-    sinceCode_ = 0;
-    flywheel_ = flywheel;
+    // The clock's time is set to the code's. Only the time moves. The position is the ticks
+    // counted, so SeqSetNow, a new tempo or SeqSetPPQ during the playback go on from where they
+    // put it (state matrix, states codeplay and coderec; suite codemove).
+    clock_.shift(moved);
 }
 
 /// MIDI clock: each clock plays the ticks of its span, ppq / 24 of them, in the playback's steps;
@@ -1099,9 +1093,6 @@ void Player::advance(const std::uint32_t now) {
     // (on time code the timer moves the clock between quarter frames, and on when the code
     // stops; the tempo ratio does not count there)
     const bool onCode = playing_ && drive_ == Drive::Code;
-    if (onCode) {
-        sinceCode_ += static_cast<std::int64_t>(now - lastRunMs_) * codePerMs();
-    }
     clock_.run(now, onCode ? codePerMs() : perMs(), [this]() { return tickSize(); }, [this]() { tick(); });
     lastRunMs_ = now;
     ranSince_ = true;
@@ -1195,13 +1186,7 @@ void Player::timer() {
         return; // the clocks play what they span when they come in
     }
     if (drive_ == Drive::Code) {
-        // the ticks of the run have played (tick()). The code jumped, or it stopped and the
-        // timer has moved the clock on by more than FlywheelAmount: the next SeqIdle ends the
-        // playback. Until then it runs on, by the timer or by the code (suite codeend).
-        if (codeStop_ || sinceCode_ > flywheel_) {
-            codeStop_ = false;
-            stopKept_ = true;
-        }
+        // the ticks of the run have played (tick())
         return;
     }
     schedule();

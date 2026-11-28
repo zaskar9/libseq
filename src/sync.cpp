@@ -11,29 +11,15 @@
 // Each clock plays the next ppq / 24 ticks at the timer's next run (Player::scheduleClock); the
 // tempo map plays no part. Stop ends the playback; SeqIdle reports it.
 //
-// MIDI Time Code (source 3; the timing in virtual time, ttsseq-api.md, Timing; suites mtc and
-// mtcbreaks). The start calls back (3, 0, 0) once and (5, 0, 0) while no code it takes comes in.
-// Input is taken at the timer's runs. The decoder counts the code in two-frame groups: its time
-// in quarter frames is 8 * G + 4 * b + piece, where G is the group it expects and b the low bit
-// of the frames of the last label read, taken over at piece 1. G goes up by one at a piece 0 that
-// follows a piece 7; a piece 0 inside a group moves G to the nearest group start (by one from
-// piece 4 on) from its piece 1 on, the piece 0 itself counting one quarter frame on. A label
-// (piece 7) is compared with G at group resolution only. The code is taken once two labels in a
-// row were read, of the sequence's frame rate, unless its time would lie 4096 quarter notes or
-// more past the SMPTE offset. At the run that takes the next quarter frame the streams'
+// MIDI Time Code (source 3; ttsseq-api.md, Timing, and the comment further down). The start
+// calls back (3, 0, 0) once and (5, 0, 0) while it has no lock. Input is taken at the timer's
+// runs. A label is tried once two groups began in order; it must be of the sequence's frame
+// rate, and the start it leads to must have a Song Position. At the lock the streams'
 // parameters, the Song Position of the start ahead and its search-back go out, and the callback
-// gets (4, seconds * 256 + frames, hours * 256 + minutes) of the code from then on. The chase ends
-// at the run whose first quarter frame lies ChaseDelay of code after the second label, once the
-// code has reached the offset (code that jumps meanwhile is taken again); the start call returns
-// then, with Now one MIDI beat past the code's time rounded down to a MIDI beat. Following: the
-// clock is the timer's clock, and only its time comes from the code. At the lock its time is the
-// code's since the SMPTE offset; each quarter frame sets it again, and the timer moves it on
-// between them (Player::go, Player::code). When the timer has moved it on by more than
-// FlywheelAmount without code, the next SeqIdle ends the playback; until then it plays on. A
-// label of another group is a jump: the decoder goes on with the group it expects, and from the
-// run that takes the 24th quarter frame after the jump group began the next SeqIdle ends the
-// playback, which goes on with the code until then; while following, the label of a group that
-// began inside another is not read. A start that gives up sends the stop output.
+// gets (4, seconds * 256 + frames, hours * 256 + minutes) of the code from then on. The chase
+// runs until the count of quarter frames is ChaseDelay past the label; the start call returns
+// then. The playback follows the count; the next SeqIdle ends it when the code is lost for
+// FlywheelAmount or has jumped. A start that gives up sends the stop output.
 #include "playback.hpp"
 
 #include "libseq/engine.hpp"
@@ -188,6 +174,13 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
 }
 
 // ---- MIDI Time Code
+//
+// The engine reads one label, at the lock. From then on it counts quarter frames by its own
+// clock, at every timer run, with code or without, and a quarter frame that comes in corrects
+// the count by the difference between its piece and the count, taken to the nearest of eight.
+// Labels are checked against the count. (Written from the description in ttsseq-api.md, Timing,
+// "How the engine follows time code"; the suites mtc, mtcbreaks, codemove, codeend and codegap
+// are recorded on the DLL.)
 
 double Engine::codeTicks(const Sequence& s, const double seconds) {
     const double t = seconds - offsetSeconds(s);
@@ -200,176 +193,255 @@ double Engine::codeTicks(const Sequence& s, const double seconds) {
     return static_cast<double>(base) + (units - static_cast<double>(s.tempoMap.elapsedAt(base))) / tick;
 }
 
+void Engine::codeMove(const std::int64_t quarters) {
+    // the count and the code's time move together; for drop frame a quarter frame's time has a
+    // remainder in 999ths, carried and rounded to the nearest
+    CodeSync& c = code_;
+    c.count += quarters;
+    c.n += quarters * c.unit;
+    if (c.rest != 0) {
+        c.carry += quarters * c.rest;
+        while (c.carry > 499) {
+            c.carry -= 999;
+            ++c.n;
+        }
+        while (c.carry < -499) {
+            c.carry += 999;
+            --c.n;
+        }
+    }
+}
+
+void Engine::codeCatchUp() {
+    // the count runs with the clock: a quarter frame is counted for each quarter frame's time
+    // the clock has moved past the code's time
+    CodeSync& c = code_;
+    while (c.n <= c.t - c.unit) {
+        codeMove(1);
+        ++c.since;
+    }
+    if (c.since >= 4) {
+        c.inOrder = 0;
+    }
+}
+
+void Engine::codeSet() {
+    // the clock's time is the code's
+    CodeSync& c = code_;
+    if (c.following) {
+        player_->code((c.n - c.t) * 64);
+    }
+    c.t = c.n;
+    c.since = 0;
+}
+
+void Engine::codeLost() {
+    // the code stopped, or jumped: a chase goes back to waiting; in a playback the end is noted
+    // and the next SeqIdle ends it
+    CodeSync& c = code_;
+    if (c.chasing) {
+        c.chasing = false;
+        c.waiting = true;
+        c.inOrder = 0;
+    } else if (c.following) {
+        player_->keptStop();
+    }
+}
+
+void Engine::codeRun(const std::uint32_t now) {
+    CodeSync& c = code_;
+    if (c.following && !player_->playing()) {
+        c.following = false;
+    }
+    if ((c.waiting || c.chasing) && !player_->waiting()) {
+        c.waiting = false;
+        c.chasing = false;
+    }
+    if (c.chasing || c.following) {
+        // (on time code the timer moves the clock by its period, whatever the tempo ratio)
+        c.t += static_cast<std::int64_t>(now - c.lastMs) * (player_->codePerMs() / 64);
+        codeCatchUp();
+        if (c.since > c.flywheel) {
+            codeLost();
+        }
+        if (c.chasing && c.ready && c.count >= c.endCount) {
+            c.due = true;
+        }
+    }
+    c.lastMs = now;
+}
+
+void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
+    // A label is tried while the start waits. `frame` is the frame that begins with this
+    // quarter frame: the label's, which named the group before, plus 2.
+    CodeSync& c = code_;
+    const auto refuse = [&c]() {
+        c.waiting = true;
+        c.chasing = false;
+        c.inOrder = 0;
+    };
+    if (((c.field[3] >> 5) & 3) != rateOf(s.fps)) {
+        refuse();
+        return;
+    }
+    // the playback will start where the code is after the chase, and not before the offset
+    const auto perSecond = static_cast<double>(c.frames);
+    const auto offset = static_cast<std::int64_t>(std::llround(offsetSeconds(s) * perSecond));
+    const std::int64_t chase = (static_cast<std::int64_t>(std::clamp(chaseDelay_, 5U, 50U)) * c.frames + 5) / 10;
+    const std::int64_t target = std::max(frame + chase, offset);
+    // the start position for the target: one MIDI beat past it, rounded down to a MIDI beat (a
+    // target at the offset starts at the beginning); its Song Position must fit 14 bits
+    const auto beat = static_cast<Tick>(std::max<std::uint16_t>(s.ppq / 4, 1));
+    Tick start = 0;
+    if (target > offset) {
+        const auto tick = static_cast<Tick>(std::floor(codeTicks(s, static_cast<double>(target) / perSecond)));
+        start = (tick / beat + 1) * beat;
+    }
+    if (start / beat > 0x3fff) {
+        refuse();
+        return;
+    }
+    c.start = start;
+    player_->lockOutput(start);
+    c.count = 4 * frame;
+    const std::int64_t tick = player_->tickLength() / 64;
+    c.endCount = 4 * target - (tick + c.unit - 1) / c.unit;
+    c.n = (frame - offset) * 4 * c.unit;
+    c.carry = 0;
+    c.t = c.n;
+    c.since = 0;
+    c.waiting = false;
+    c.ready = false;
+    c.due = false;
+    c.locked = true;
+    c.chasing = true;
+    if (platform_ != nullptr) {
+        c.lastMs = platform_->milliseconds();
+    }
+}
+
 void Engine::quarterFrame(const std::uint8_t data) {
     CodeSync& c = code_;
-    const int piece = data >> 4;
-    std::int64_t counted = -1; // a piece 0's time: one quarter frame after the last
-    if (piece == 0) {
-        // a group begins; one that begins inside another (after its pieces 0 to expect - 1) moves
-        // the group on to the nearest group start (by one from piece 4 on), from its piece 1 on
-        c.inside = c.expect >= 1 && c.expect <= 7;
-        if (c.known && c.expect >= 1) {
-            counted = 8 * c.group + 4 * std::int64_t{c.bit} + c.expect;
-        }
-        if (c.known && (!c.inside || c.expect >= 4)) {
-            ++c.group;
-        }
-        c.expect = 0;
-    }
-    if (piece != c.expect) {
-        c.expect = -1; // out of order: wait for the next group
-        return;
-    }
-    c.pieces.at(static_cast<std::size_t>(piece)) = static_cast<std::uint8_t>(data & 0x0fU);
-    ++c.expect;
-    if (c.known && piece == 1) {
-        c.bit = c.parity;
-    }
-    if (piece == 7) {
-        const auto& p = c.pieces;
-        const int rate = (p[7] >> 1) & 3;
-        const auto fps = static_cast<std::int64_t>(nominal(rate));
-        const std::int64_t frames =
-            ((((p[7] & 1) << 4 | p[6]) * 60LL + (p[5] << 4 | p[4])) * 60 + (p[3] << 4 | p[2])) * fps +
-            (p[1] << 4 | p[0]);
-        if (!c.known || rate != c.rate) {
-            c.known = true;
-            c.rate = rate;
-            c.group = frames >> 1;
-            c.parity = c.bit = static_cast<int>(frames & 1);
-            c.run = 1;
-        } else if (c.jumpAt >= 0 || (c.following && c.inside)) {
-            // after a jump the decoder goes on with the group it expected; while following, the
-            // label of a group that began inside another is not read
-        } else if (frames >> 1 == c.group) {
-            c.parity = static_cast<int>(frames & 1);
-            ++c.run;
-        } else {
-            c.parity = static_cast<int>(frames & 1);
-            if (c.following) {
-                c.jumpAt = c.count - 7; // the jump group's piece 0
-            } else {
-                c.group = frames >> 1; // during the chase it is taken again
-                c.run = 1;
-            }
-        }
-    }
-    const std::int64_t qf = c.count++;
-    if (!c.known) {
-        return;
-    }
-    // the code's time, in quarter frames, and how far it has moved since the last one
-    const std::int64_t at = counted >= 0 ? counted : 8 * c.group + 4 * std::int64_t{c.bit} + piece;
-    const std::int64_t moved = at - c.at;
-    c.at = at;
-    c.time = static_cast<double>(at) / (4.0 * nominal(c.rate));
-    if (piece == 7) {
-        c.label = c.time;
-        c.labelAt = qf;
-    }
-    if (!c.inRun) {
-        c.inRun = true;
-        c.first = c.time;
-    }
     const Sequence* s = player_->sequence();
-    if (!c.following || s == nullptr || !player_->playing()) {
+    if (c.following && !player_->playing()) {
+        c.following = false;
+    }
+    if ((c.waiting || c.chasing) && !player_->waiting()) {
+        c.waiting = false;
+        c.chasing = false;
+    }
+    if (c.chasing || c.following) {
+        codeCatchUp();
+    } else if (!c.waiting) {
         return;
     }
-    // the clock's time is the code's: it moves on by the quarter frames counted. What the offset
-    // and the tempo map made of the code's time counted once, at the lock.
-    const std::int64_t ms = player_->codePerMs();
-    player_->code(moved * 250 * ms / static_cast<std::int64_t>(nominal(c.rate)), std::int64_t{flywheel_} * 100 * ms);
-    if (c.jumpAt >= 0 && qf == c.jumpAt + 24) {
-        player_->codeStop(); // SeqIdle ends the playback; until then it goes on with the code
+    const int piece = data >> 4;
+    const auto bits = static_cast<std::uint8_t>(data & 0x0fU);
+    if (piece != c.expect) {
+        c.inOrder = 0;
     }
+    c.expect = (piece + 1) & 7;
+    std::int64_t labelled = -1; // the frame a label says begins here
+    if (piece == 0 && c.inOrder == 2) {
+        // two groups began in order before this one: the four fields are a label
+        const int hours = c.field[3] & 0x1f;
+        const int minutes = c.field[2] & 0x3f;
+        const int seconds = c.field[1] & 0x3f;
+        const int frames = c.field[0] & 0x1f;
+        const std::int64_t named = hours == 23 && minutes == 59
+                                       ? (seconds - 60) * c.frames + frames // (the last minute before midnight)
+                                       : ((hours * 60LL + minutes) * 60 + seconds) * c.frames + frames;
+        c.phase = static_cast<int>(named & 1) * 4;
+        labelled = named + 2;
+        if (c.waiting) {
+            if (s != nullptr) {
+                codeLock(*s, labelled);
+            }
+            c.field[0] = bits;
+            return;
+        }
+    } else if (piece == 0) {
+        ++c.inOrder;
+    }
+    auto& field = c.field.at(static_cast<std::size_t>(piece / 2));
+    field = piece % 2 == 0 ? bits : static_cast<std::uint8_t>(field | (bits << 4U));
+    if (c.waiting) {
+        return;
+    }
+    // chasing or following: the piece says where in its group of eight the count should be
+    const auto move = static_cast<std::int64_t>(((piece - static_cast<int>(c.count & 7) + c.phase + 3) & 7) - 3);
+    if (labelled >= 0) {
+        if (static_cast<std::int16_t>(move) != static_cast<std::int16_t>(4 * labelled - c.count)) {
+            if (++c.wrong > 2) {
+                c.wrong = 0;
+                codeLost(); // the third label in a row that does not fit: the code has jumped
+                return;
+            }
+        } else {
+            c.wrong = 0;
+        }
+    }
+    codeMove(move);
+    codeSet();
 }
 
 bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool recording, const bool resume) {
     if (!player_->start(s, recording, Player::Drive::Code, resume)) {
         return false;
     }
-    code_ = CodeSync{};
-    const double chase = chaseDelay_ / 10.0;
-    const double offset = offsetSeconds(s);
-    const auto beat = static_cast<Tick>(std::max<std::uint16_t>(s.ppq / 4, 1));
-    // the start position for the code's time: one MIDI beat past it, rounded down to a MIDI beat
-    // (code at or before the offset starts at the beginning)
-    const auto startAt = [&](const double seconds) -> Tick {
-        if (seconds <= offset) {
-            return 0;
-        }
-        const auto t = static_cast<Tick>(std::floor(codeTicks(s, seconds)));
-        return (t / beat + 1) * beat;
-    };
-    // code is taken once two labels in a row were read, of the sequence's rate, and not too far
-    const auto takes = [&]() {
-        if (code_.run < 2 || code_.rate != rateOf(s.fps)) {
-            return false;
-        }
-        return startAt(code_.time + chase) / std::max<Tick>(s.ppq, 1) < 4096;
-    };
+    // a start clears the flags and the count of groups; what else the decoder holds stays
+    CodeSync& c = code_;
+    c.inOrder = 0;
+    c.chasing = false;
+    c.following = false;
+    c.locked = false;
+    c.ready = false;
+    c.due = false;
+    c.waiting = true;
+    c.frames = static_cast<std::int64_t>(nominal(rateOf(s.fps)));
+    const std::int64_t unit = player_->codePerMs() / 64 * 250 / c.frames;
+    const bool drop = rateOf(s.fps) == 2;
+    c.unit = drop ? unit * 1000 / 999 : unit;
+    c.rest = drop ? unit * 1000 % 999 : 0;
+    c.flywheel = (c.frames * static_cast<std::int64_t>(std::clamp(flywheel_, 1U, 50U)) + 1) * 2 / 5;
     if ((callback && callback(startproc::kWaitCode, 0, 0) != 0) || !alive(s)) {
+        c.waiting = false;
         player_->cancel();
         return false;
     }
-    const auto quarter = [&]() { return 1.0 / (4.0 * nominal(code_.rate)); };
-    bool locked = false;
-    bool chasing = false; // locked once: the callback says so from then on
-    bool lockSent = false;
-    std::int64_t lockAt = 0;
-    double lockTime = 0;
     for (;;) {
-        if (locked && code_.run < 2) {
-            locked = false; // the code jumped during the chase: it locks again to the new code
-        }
-        if (!locked && takes()) {
-            // the second label is complete (its last quarter frame was taken at this run)
-            locked = true;
-            lockSent = false;
-            lockAt = code_.labelAt;
-            lockTime = code_.label;
-        }
-        if (locked && !lockSent && code_.count > lockAt + 1) {
-            // at the run that takes the next quarter frame (piece 0 of the next group), the patches
-            // and the song position of the start ahead go out
-            lockSent = true;
-            chasing = true;
-            player_->lockOutput(startAt(lockTime + chase));
-        }
-        // the chase ends at the run whose first quarter frame is ChaseDelay of code past the lock
-        // and the code has reached the offset: the next quarter frame would be at or after it
-        if (locked && lockSent && code_.first >= lockTime + chase - 1e-9 && code_.time + quarter() >= offset - 1e-9) {
+        if (c.due) {
             break;
         }
+        c.ready = true;
         std::uint32_t r = 0;
-        if (chasing) {
-            const double t = code_.time;
-            const auto whole = static_cast<unsigned>(t);
-            const auto frames = static_cast<unsigned>((t - whole) * nominal(code_.rate));
-            const unsigned h = whole / 3600;
-            const unsigned m = whole / 60 % 60;
-            r = callback ? callback(startproc::kLocking, static_cast<std::uint16_t>((whole % 60) * 256 + frames),
-                                    static_cast<std::uint16_t>(h * 256 + m))
-                         : 0;
+        if (c.locked) {
+            // (once a lock was made the callback hears the code's time, also while a lost lock
+            // is waited for again)
+            const std::int64_t frames = std::max<std::int64_t>(c.count, 0) / 4;
+            const std::int64_t whole = frames / c.frames;
+            const auto h = static_cast<unsigned>(whole / 3600);
+            const auto m = static_cast<unsigned>(whole / 60 % 60);
+            r = callback
+                    ? callback(startproc::kLocking, static_cast<std::uint16_t>((whole % 60) * 256 + frames % c.frames),
+                               static_cast<std::uint16_t>(h * 256 + m))
+                    : 0;
         } else if (callback) {
             r = callback(startproc::kWaiting, 0, 0);
         }
-        if (r != 0 || !alive(s)) {
-            player_->cancel();
-            return false;
-        }
-        if (platform_ == nullptr) {
+        if (r != 0 || !alive(s) || platform_ == nullptr) {
+            c.waiting = false;
+            c.chasing = false;
             player_->cancel();
             return false;
         }
         platform_->wait();
     }
     s.setParam(qp::kNowJumped, 1);
-    const Tick from = startAt(code_.first);
-    // (the clock's time at the lock: the last quarter frame's, counted from the SMPTE offset)
-    player_->go(from, from, std::llround((code_.time - offset) * 1000.0 * static_cast<double>(player_->codePerMs())));
-    code_.following = true;
-
+    c.due = false;
+    c.chasing = false;
+    player_->go(c.start, c.start, c.t * 64);
+    c.following = true;
     return true;
 }
 

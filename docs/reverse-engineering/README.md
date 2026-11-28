@@ -1114,7 +1114,7 @@ clock has to count at the code's pace between quarter frames. `SyncAllowRateTwea
 off; the earlier tries had looked for the option's effect in the playback's speed, where it
 has none. The offset and the rate are the
 engine's own because the lock uses its copies. The lock that came early has the plainest
-cause of all: a new wait does not clear the decoder, and the old code's tail was still
+cause of all: a new wait keeps most of the decoder, and the old code's tail was still
 coming in. And the limit of "4096 quarter notes" from chapter 12 is a Song Position that
 must fit its 14 bits.
 
@@ -1132,6 +1132,29 @@ labels are the same thing. Every suite was of that kind.
 Nothing was copied. The description is in `ttsseq-api.md`, in plain words and marked
 `[code]`, and none of it counts as known until a suite on the DLL shows it. libseq will be
 rebuilt to it one finding at a time.
+
+### 49. Rebuilt in an afternoon (2026-11-28)
+
+libseq's decoder for time code was the oldest piece of guesswork in it: groups of two frames,
+a rule for groups that break, a rule for when the chase ends, all found by sending the DLL
+broken code in many ways (chapter 17). It was taken out and the engine's own way was written in
+from the description of chapter 48: a count that runs with the clock, a correction by the
+piece, labels checked against the count, the lock from one label.
+
+The first build passed every suite. The broken groups, the lock to the millisecond, the
+chase, the takes on time code: all of it came out of a description a tenth as long as the
+rules it replaced. That is the best evidence so far that the description is right, since
+none of those suites was written with it in mind.
+
+Then the suite that was: `codegap`. A pause of 50 ms moves the count one group on, and three
+labels later `SeqIdle` ends the playback, because the labels no longer fit. A quarter frame
+left out changes nothing, because the count had run on by itself. Old code at another rate
+makes the next lock early, late or on time, by turns. libseq and the DLL agreed on all nine
+sections at the first comparison.
+
+One sentence of chapter 48's description was wrong and is corrected: a start does clear the
+counter of groups. It was the old code's tail, heard again after the new start, that left
+the counter where it stood.
 
 ## In this folder
 

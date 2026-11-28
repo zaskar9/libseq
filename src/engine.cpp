@@ -705,9 +705,10 @@ void Engine::sendStreamParam(const Stream& stream, const int param, const bool a
 
 void Engine::timer() {
     if (platform_ != nullptr) {
-        player_->advance(platform_->milliseconds());
+        const std::uint32_t now = platform_->milliseconds();
+        player_->advance(now);
+        codeRun(now);
     }
-    code_.inRun = false;
     takeInput();
     player_->timer();
     // the run's channel messages (thru and the take) come after its playback and metronome

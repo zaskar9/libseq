@@ -1033,6 +1033,10 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
 
 ### Following MIDI Time Code (source 3, 30 fps)
 
+The rules of this section were found with scripts, and they hold for the cases they were
+found in. How the engine comes to them, and what it does with code that has gaps, is in the
+next section.
+
 - The decoder counts in groups of two frames. A quarter frame's code time, in quarter frames, is
   8 G + 4 b + its piece, where G is the group the decoder expects and b the low bit of the frames
   of the last label read (taken over at piece 1). G moves on by one at a piece 0 that follows a
@@ -1165,27 +1169,36 @@ The reference is N then, and the sum 0. A sum below 8 parts changes nothing and 
 on. When 50 or more quarter frames were counted since the last one arrived, the time is set
 without measuring and the reference starts again.
 
-**What a new wait keeps.** The beginning of a wait does not clear the decoder: the piece
-expected, the counter of groups and the label's fields are those the last code left. A label
-that is refused for its rate sets the counter of groups to 0, and the next two groups bring
-it to 1 and 2 again. This is behind the lock that came one group early after a playback on 30
+**What a new wait keeps.** A start sets the counter of groups to 0 and clears the flags of a
+chase or a playback. The rest of the decoder stays as the last code left it: the piece
+expected, the label's fields, the count. A stop makes the engine deaf to quarter frames; a
+new start hears them again, also those of old code that is still running. A label that is
+refused for its rate sets the counter of groups to 0, and the next two groups bring it to 1
+and 2 again. This is behind the lock that came one group early after a playback on 30
 fps code (Open). The 30 fps code was still coming in when the wait of the next playback, at
 25 fps, began. Its labels were refused one after the other, and the counter stood at 1 when
 that code ended at the end of a group, so the new code needed one group less. The reading
-predicted the rest, and a script on the DLL then showed it [probe]: with one group more of
+predicted the rest, and scripts on the DLL then showed it [probe; suite `codegap`]: with one group more of
 the old code (368 quarter frames in place of 360) the next lock comes one group late, since
 the counter stood at 2 and the first label tried was a stale one; with two groups more (376)
 it comes on time. With old code at the same rate as the new, the old code's tail is locked
 to and lost again, and the new lock is on time (296, 300 and 304 quarter frames).
 
-Not read: what the stop calls leave in the decoder, how the start itself is made once the
-chase ends, where the timer's part loses the tempo ratio on time code, and the two handlers
-beyond the calls into these routines.
+Not read: how the start itself is made once the chase ends, how the start position is found
+for the target, where the timer's part loses the tempo ratio on time code, the conversion of a
+drop frame label, and the two handlers beyond the calls into these routines.
 
-libseq does not work this way yet. Its decoder counts from the labels, it adds the timer's
-period where the engine adds its measured part, and it makes the start position at the end of
-the chase instead of at the lock. For code without gaps at its own speed, one playback at a
-time, both give the same; the list under Open says where they part.
+**What the suites show of this.** libseq's count, lock and chase are built to this
+description since 2026-11-28, and every suite recorded on the DLL passes: the earlier ones
+(`mtc`, `mtcbreaks` with its broken groups, `metrocode`, `takecode`, `codemove`,
+`codeend`) and `codegap`, which was written from the description. `codegap` has the code
+pause for 50, 100 and 300 ms (the count is moved on by one, one and four groups; the labels
+that follow no longer fit it, and after the third `SeqIdle` ends the playback), leaves out one
+and three quarter frames (the count ran on by itself; nothing is noted), takes the code away
+for 800 ms and brings it back (the count starts again; the end was noted), and lets the tail
+of 30 fps code run into a wait at 25 fps (the lock one group early, one group late, on time).
+Two parts are not in libseq yet: the rate and offset the engine keeps for itself, and the
+measured timer part (Open).
 
 ### What is still open here
 
@@ -1930,9 +1943,10 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- MIDI Time Code in 1.01: four behaviours seen on 2026-11-28 while watching the DLL's data
-  [watch; `state/clock-101.md`, On time code], none of them in libseq yet. The suites do not
-  meet them: they use one playback at a time, code at its own speed and without gaps.
+- MIDI Time Code in 1.01: two behaviours seen on 2026-11-28 while watching the DLL's data
+  [watch; `state/clock-101.md`, On time code] that libseq does not have yet. (Two more, the
+  gaps in the code and the lock after a playback at another rate, are in libseq since the
+  count was rebuilt; suite `codegap`.)
   - **The offset and the rate are the engine's own.** The engine keeps the SMPTE offset and
     the frame rate that were set last, in whatever sequence: by `SeqSetFrameOfs`, `SeqSetFPS`
     and a Cakewalk load. `SeqCreateSeq`, `SeqDestroySeq`, `SeqSetPlayingSeq`, `SeqClose` and
@@ -1947,26 +1961,7 @@ function the oracle suites call, found by trying layouts through the probe. Note
     times. libseq adds the period. For code at its own speed both are the same. Code at 1.5
     times its speed still agreed at 100 bpm; code at 0.75 locks at another run than in
     libseq. `SyncAllowRateTweak` may be the switch for this; that has not been tried.
-  - **Gaps in the code.** The engine counts quarter frames, and it also adds up the time
-    between their arrivals. After a gap it moves the count on by whole groups of eight, to
-    the value nearest the arrival time: by none when one quarter frame comes 20 ms late, by
-    one group after 50 or 100 ms, by four after 300 ms. The clock's time follows the count.
-    When the code was gone for longer than `FlywheelAmount` and comes back before `SeqIdle`
-    is called, the count starts again and the clock goes on from where the timer brought it.
-    libseq counts quarter frames only: 20 ms late agrees (suite `codemove`), longer gaps do
-    not.
-  - **A lock after a playback at another rate.** A playback on 25 fps code that follows one
-    on 30 fps code in the same process locked one group (80 ms) earlier than it does
-    otherwise, and started 30 ticks earlier. The cause is found: the old code's tail was
-    still coming in when the new wait began, and a new wait does not clear the decoder
-    (Timing, How the engine follows time code, What a new wait keeps). One group more of old
-    code makes the lock one group late, two groups more put it on time.
-
-  These were found one by one, each in a script made for something else. How the engine
-  comes to each has since been read (Timing, How the engine follows time code): the count
-  that runs with the clock, the correction by the piece, the measured timer part, and a
-  decoder that a new wait does not clear. libseq has to be rebuilt to that description, with
-  a suite for each; until then the four stay open.
+  How the engine comes to both has been read (Timing, How the engine follows time code).
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

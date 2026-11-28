@@ -50,20 +50,18 @@ public:
     void clocks(unsigned count, bool held);
     /// MIDI Stop, or the end of the code: the playback ends at this run; SeqIdle reports it.
     void externalStop();
-    /// A MIDI Stop that came while the start waited: the playback runs all the same, and the next
-    /// SeqIdle ends it.
+    /// A MIDI Stop that came while the start waited, or time code that stopped or jumped: the
+    /// playback runs all the same, and the next SeqIdle ends it.
     void keptStop() noexcept { stopKept_ = true; }
-    /// A quarter frame of MIDI Time Code, while the playback follows it: the code's time has
-    /// moved on by `moved` since the last one, in the clock's units. The clock's time is then the
-    /// code's; between quarter frames the timer moves it. When the timer has moved it by more
-    /// than `flywheel` without code (FlywheelAmount), the next SeqIdle ends the playback.
-    void code(std::int64_t moved, std::int64_t flywheel);
+    /// MIDI Time Code, while the playback follows it: the clock's time moves by `moved` (a
+    /// quarter frame set it to the code's time).
+    void code(std::int64_t moved);
+    /// The length of a tick at the running tempo, in the clock's units.
+    [[nodiscard]] std::int64_t tickLength() const { return tickSize(); }
     /// The clock's units of a millisecond on time code: the tempo ratio does not count there.
     [[nodiscard]] std::int64_t codePerMs() const noexcept { return 1000LL * clockPpq_ * 64; }
     /// The Song Position a start sends, alone (a take refused for want of a stream).
     void songPositionOnly(Sequence& sequence);
-    /// MIDI Time Code that jumped: the next SeqIdle ends the playback.
-    void codeStop() noexcept { codeStop_ = true; }
     /// The count-in's beats that have not clicked yet, while it lasts (0 at its last beat).
     [[nodiscard]] std::uint16_t countInLeft() const noexcept {
         return countInDone_ < countInBeats_ ? static_cast<std::uint16_t>(countInBeats_ - countInDone_) : 0;
@@ -225,13 +223,11 @@ private:
     std::int64_t metroCount_ = 0; // the metronome: MIDI clocks into its measure,
     std::int64_t metroBeat_ = 24; // the clocks of a beat and the beats of that measure,
     std::int64_t metroBeats_ = 4;
-    int metroMeasure_ = 0;       // and which measure it is (from 0)
-    unsigned clocks_ = 0;        // MIDI clock: clocks held for the next one
-    Tick spanTick_ = 0;          // MIDI clock: where the next clock's span begins
-    std::int64_t base_ = 0;      // a take after its count-in: its start (the clock counts from -1)
-    std::int64_t sinceCode_ = 0; // MIDI Time Code: the time the timer has added since the last quarter frame
-    std::int64_t flywheel_ = 0;  // and how much of it ends the playback
-    Tick recordTick_ = 0;        // recording: where the take starts
+    int metroMeasure_ = 0;  // and which measure it is (from 0)
+    unsigned clocks_ = 0;   // MIDI clock: clocks held for the next one
+    Tick spanTick_ = 0;     // MIDI clock: where the next clock's span begins
+    std::int64_t base_ = 0; // a take after its count-in: its start (the clock counts from -1)
+    Tick recordTick_ = 0;   // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
     Tick loopFrom_ = 0;
@@ -257,7 +253,6 @@ private:
     bool countInWaits_ = false; // the count-in waits for the clock's next MIDI clock
     bool loop_ = false;
     bool stopAt_ = false;
-    bool codeStop_ = false;   // MIDI Time Code jumped: noted after this run, for SeqIdle
     bool ranSince_ = false;   // a timer run came since the start
     bool everOpened_ = false; // SeqOpen came once (the clock carries over a close and open)
     /// The tempo map entry in force in the playback, by index, and the tick of the entry after it

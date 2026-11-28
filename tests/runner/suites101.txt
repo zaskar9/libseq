@@ -97,3 +97,4 @@ syncpos
 waiting
 codemove
 codeend
+codegap
