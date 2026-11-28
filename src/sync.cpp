@@ -98,6 +98,7 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     clockSync_.waiting = true;
     clockSync_.go = 0;
     clockSync_.held = 0;
+    clockSync_.sought.reset();
     clockSync_.stopKept = false;
     bool first = true;
     while (clockSync_.go == 0) {
@@ -120,7 +121,9 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     }
     clockSync_.position.reset();
     s.setParam(qp::kNowJumped, 1);
-    player_->go(from);
+    // A Start begins at tick 0, and the streams go back there with it, unless a Song Position
+    // came during the wait: then they stay where it put them, and what lies before does not play.
+    player_->go(from, clockSync_.sought.value_or(from));
     player_->clocks(clockSync_.held, true);
     if (clockSync_.stopKept) {
         // a Stop that came during the wait does not stop what the Start begins: the playback (or
@@ -167,6 +170,7 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
             const Tick sixteenths = message[1] | (Tick{message[2]} << 7);
             clockSync_.position = sixteenths * (s->ppq / 4U);
             if (clockSync_.waiting) {
+                clockSync_.sought = clockSync_.position;
                 player_->searchBackFor(*clockSync_.position);
             }
         }

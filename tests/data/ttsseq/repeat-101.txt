@@ -77,6 +77,7 @@ ok   streams: midi: 102 messages in the same order
 ok   sync: midi: 681 messages in the same order
 ok   syncout: midi: 386 messages, times within 0.0 ms
 ok   syncplay: midi: 2129 messages, times within 0.0 ms
+ok   syncpos: midi: 578 messages in the same order
 ok   syncrec: midi: 376 messages in the same order
 ok   syncsrc: midi: 190 messages in the same order
 ok   sysex: midi: 21 messages in the same order; files: 1 identical
@@ -93,4 +94,4 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-95 of 95 suites agree
+96 of 96 suites agree

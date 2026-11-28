@@ -622,6 +622,7 @@ private:
         unsigned held = 0; // clocks taken with the Start or Continue
         bool stopKept = false;
         std::optional<Tick> position;
+        std::optional<Tick> sought; // a Song Position that came while this start waits
     };
     ClockSync clockSync_;
     /// MIDI Time Code as it comes in: the quarter frames of the current two-frame group and the

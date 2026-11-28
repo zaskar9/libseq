@@ -93,3 +93,4 @@ autostop
 takeidle
 takeclk
 takecode
+syncpos

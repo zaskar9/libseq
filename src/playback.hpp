@@ -29,8 +29,11 @@ public:
     /// `resume`: SeqPlayStart for a take that SeqPlayStop has stopped. The take goes on, without a
     /// count-in, and the start is a playback's start in all else.
     bool start(Sequence& sequence, bool recording = false, Drive drive = Drive::Timer, bool resume = false);
-    /// External sync: the playback runs from `from` on.
-    void go(Tick from);
+    /// External sync: the playback runs from `from` on. `streams`: where the streams stand, when
+    /// that is not `from` (a MIDI Start after a Song Position: Now is 0, the streams stay where the
+    /// Song Position put them).
+    void go(Tick from, Tick streams);
+    void go(Tick from) { go(from, from); }
     /// A start that waits gives up: the stop output goes out.
     void cancel();
     [[nodiscard]] bool waiting() const noexcept { return waiting_; }

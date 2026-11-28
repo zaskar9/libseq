@@ -834,13 +834,13 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
 
 // ---- external sync
 
-void Player::go(const Tick from) {
+void Player::go(const Tick from, const Tick streams) {
     waiting_ = false;
     if (takeFresh_) {
         takeLast_ = from; // the take begins where the sync starts the playback
     }
     seq_->now = from;
-    seek(from);
+    seek(streams);
     stepNext_ = from;
     if (drive_ == Drive::Code) {
         // time code has locked: the MIDI Clock counter starts again as at any start, and the

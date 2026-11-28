@@ -960,6 +960,19 @@ start.
 The matrix has eleven states and 2,299 calls. libseq differs in 26, all on purpose. Time code
 as the source and a start that still waits are not in it yet.
 
+### 42. Song Position before Start (2026-11-28)
+
+The list of things not yet asked had four entries. Two were quick. A take that punches into a
+stream works on MIDI clock as on the timer. A take after a Song Position and Continue begins
+at the Song Position.
+
+Song Position and then Start was the surprise. The DLL sets Now to 0, counts its clocks from
+0, and plays nothing: the streams stay where the Song Position put them. The note at tick 120
+sounded when the clocks had counted up to 120. Without a Song Position during the wait, a
+Start plays from 0 whatever Now was. So the Song Position moves the streams when it comes in,
+and Start only resets the position. libseq had sent the Song Position's search-back output and
+left the streams alone. Suite `syncpos`.
+
 ## In this folder
 
 | File | Content |

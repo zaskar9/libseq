@@ -540,6 +540,12 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   Continue; while playing it does not move the playback, but it is kept for the next
   Continue. At a Song Position during the wait, and at Continue, the engine sends the search-back
   output for the new position.
+- A Song Position during the wait also puts the streams at its position, and a Start after it
+  does not take them back: Now is 0 and the clocks count from 0, but nothing before the Song
+  Position plays, and the events from there on play when the clocks reach them. Without a Song
+  Position during the wait a Start plays from 0 whatever Now was at the start call (1.01,
+  suite `syncpos`). A take does the same: after Song Position and Continue it begins at the
+  Song Position, after Song Position and Start at 0.
 - A clock is ppq / 24 ticks (5 at 120 ppq; 20 at 480, 4 at 96, 2 at 48 tried). The first clock
   after Start plays the events of ticks 0 to 4, the next one those of 5 to 9, and so on: all
   events of a clock's span go out together when the clock comes in, a few milliseconds later
