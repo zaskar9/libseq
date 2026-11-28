@@ -703,7 +703,7 @@ void Player::songPositionOnly(Sequence& sequence) {
     }
 }
 
-bool Player::start(Sequence& sequence, const bool recording, const Drive drive) {
+bool Player::start(Sequence& sequence, const bool recording, const Drive drive, const bool resume) {
     if (playing_ || waiting_) {
         return false;
     }
@@ -744,7 +744,7 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     countInNumerator_ = std::max<std::uint8_t>(meter.numerator, 1);
     countInBeatTicks_ = MeterMap::beatTicks(meter, ppq);
     const auto clk = static_cast<std::int64_t>(std::max<std::uint16_t>(ppq / 24, 1));
-    if (recording && seq_->param(qp::kCountIn) > 0 && countInBeatTicks_ > 0) {
+    if (recording && !resume && seq_->param(qp::kCountIn) > 0 && countInBeatTicks_ > 0) {
         const std::int64_t length = static_cast<std::int64_t>(seq_->param(qp::kCountIn)) * countInNumerator_ *
                                     static_cast<std::int64_t>(countInBeatTicks_);
         const std::int64_t position = clock_.value() + pOffset_;
@@ -756,15 +756,16 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
         countIn_ = false;
     }
     recordTick_ = tick;
-    if (recording) {
-        takeLast_ = tick;
+    if (recording && !resume) {
+        takeLast_ = tick; // (a take that goes on keeps its time: the last message's)
     }
     seek(tick);
     stepNext_ = tick;
     // the metronome: a start with its parameter set turns it on and sets it to the start; one
     // without leaves it as it is, clicking or not (a playback on MIDI clock does not touch it;
     // one on time code sets it when the code locks)
-    if (drive == Drive::Timer && !countIn_ && seq_->param(recording ? qp::kMetroRecord : qp::kMetroPlay) != 0) {
+    const bool asTake = recording && !resume;
+    if (drive == Drive::Timer && !countIn_ && seq_->param(asTake ? qp::kMetroRecord : qp::kMetroPlay) != 0) {
         metroInit(tick);
     }
     ended_ = false;

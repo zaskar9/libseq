@@ -88,3 +88,4 @@ metrocode
 syncrec
 takeclock
 takeend
+takestop

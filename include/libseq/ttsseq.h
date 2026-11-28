@@ -327,13 +327,15 @@ uint16_t SeqGetSrcClock(void);
 uint16_t SeqPlayStart(SEQSTARTPROC proc);
 /** 107: 0 when it does not play. Turns the metronome off when parameter 13 is set now; when
  *  it is not, a metronome that was on goes on clicking after the stop. SeqIdle does the same at
- *  the end of a playback. */
+ *  the end of a playback. During a take it stops the playback and not the take: SeqExpired stays
+ *  0, nothing is recorded, and SeqPlayStart goes on with the take. */
 uint16_t SeqPlayStop(void);
 /** 108: records into a new take of the playing sequence from its Now, after the count-in, during
  *  which proc gets (1, beats left, 0). A target stream punches from in up to out; 0 for none. */
 uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC proc);
 /** 109: ends the take and puts it into its stream, which is empty until then. 0 when nothing
- *  was recorded, and when no take runs. Turns the metronome off when parameter 14 is set now. */
+ *  was recorded, and when no take runs (also one that SeqPlayStop has stopped). Turns the
+ *  metronome off when parameter 14 is set now. */
 uint16_t SeqRecordStop(void);
 /** 110: keeps or discards the stream of the last take (or step recording). *stream is read and
  *  written: kept with 0 there, the take's stream stays and its handle goes there; kept with a

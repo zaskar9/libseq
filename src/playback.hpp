@@ -26,7 +26,9 @@ public:
     /// A recording first counts in (parameter 16, measures of clicks before the start position)
     /// and plays on past the end. With external sync the start sends the streams' parameters and
     /// the search-back, but no Song Position, and waits (playing() is false) until go().
-    bool start(Sequence& sequence, bool recording = false, Drive drive = Drive::Timer);
+    /// `resume`: SeqPlayStart for a take that SeqPlayStop has stopped. The take goes on, without a
+    /// count-in, and the start is a playback's start in all else.
+    bool start(Sequence& sequence, bool recording = false, Drive drive = Drive::Timer, bool resume = false);
     /// External sync: the playback runs from `from` on.
     void go(Tick from);
     /// A start that waits gives up: the stop output goes out.

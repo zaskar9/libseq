@@ -658,8 +658,9 @@ bool Engine::setStreamParam(const StreamHandle handle, const int param, const st
         return false;
     }
     // while the transport runs, the playing sequence's streams keep their place in it: archived,
-    // loop count and position cannot be set (state matrix; other sequences take them)
-    if (player_->playing() && seqOf(handle) == current_ &&
+    // loop count and position cannot be set (state matrix; other sequences take them). A take
+    // that SeqPlayStop has stopped counts as running here.
+    if (!expired() && seqOf(handle) == current_ &&
         (param == sp::kArchived || param == sp::kLoopCount || param == sp::kPosition)) {
         return false;
     }
@@ -738,8 +739,10 @@ std::string Engine::portName(const int port) const {
 }
 
 bool Engine::setPlayingSeq(const SeqHandle seq) {
-    if (player_->playing()) {
-        return false; // not while the transport runs: nothing changes, the timer runs on
+    if (!expired()) {
+        // not while the transport runs, or a take stopped by SeqPlayStop waits: nothing changes,
+        // the timer runs on
+        return false;
     }
     // any handle is taken: with no sequence there nothing plays, until one is made in that place
     // (1.01 crashes when a start comes before that)
@@ -838,7 +841,9 @@ bool Engine::playStart(const StartProc& callback) {
     if (clockSource_ == kSourceCode) {
         return startOnCode(*s, callback);
     }
-    return player_->start(*s);
+    // A take that SeqPlayStop has stopped goes on: the playback starts again from Now as a
+    // playback does (no count-in; the metronome by parameter 13), and input is recorded again.
+    return player_->start(*s, take_.recording, Player::Drive::Timer, take_.recording);
 }
 
 bool Engine::playStop() {
@@ -850,7 +855,8 @@ std::uint16_t Engine::idle() {
 }
 
 bool Engine::expired() const noexcept {
-    return !player_->playing();
+    // (a take that SeqPlayStop has stopped is still a take: not expired)
+    return !player_->playing() && !take_.recording;
 }
 
 void Engine::open() {
@@ -1016,6 +1022,9 @@ bool Engine::destroySequence(const SeqHandle handle) {
         freeStringEvents(*st);
     }
     player_->forget(*s);
+    if (take_.seq == handle) {
+        take_ = Take{}; // the take goes with its sequence (the DLL goes on recording into it)
+    }
     if (standby_ == handle) {
         standby_ = 0;
     }

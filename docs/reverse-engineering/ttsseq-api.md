@@ -482,7 +482,8 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
 - A start call while playing returns 0 [probe].
 - `SeqExpired()` is 1 while the transport is stopped and 0 while it plays, from the moment the
   start call returns. At the end of the song, or after a Stop from outside, it turns 1 when
-  `SeqIdle` reports the stop, not before [probe, suite `sync`].
+  `SeqIdle` reports the stop, not before [probe, suite `sync`]. It stays 0 for a take that
+  `SeqPlayStop` has stopped (Recording, Stopping a take with `SeqPlayStop`).
 
 ## External sync
 
@@ -1490,6 +1491,27 @@ the time moves on by 240 [watch: the words at 4332 and 6568; `state/clock-101.md
   alone. `SeqSetRecCount` cuts the take and leaves the clock alone too.
 - The take is in a buffer of the engine while it runs. Its stream exists from the start, but
   `SeqStreamLen` of it is 0 until `SeqRecordStop` puts the take there.
+
+Stopping a take with `SeqPlayStop` (1.01) [probe, watch; suite `takestop`]. `SeqPlayStop` during
+a take returns 1 and stops the playback as it stops any: the stop output goes out, Now stays.
+The take is not over:
+
+- `SeqExpired` stays 0. Input is echoed but not recorded, and the count stands.
+- A second `SeqPlayStop`, `SeqRecordStop` and `SeqRecordStart` return 0 and change nothing.
+  `SeqIdle` changes nothing. `SeqRecordCleanup` returns 1 and gives the take's stream, which is
+  still empty.
+- `SeqSetPlayingSeq` and `SeqSetStreamParam` for parameters 8, 9 and 11 are refused as while
+  the transport runs. `SeqSetSrcClock` is not [state matrix, state "recpause"].
+- `SeqPlayStart` returns 1 and the take goes on. The playback starts from Now as a playback
+  does: no count-in, and the callback is not called. Input is recorded again. `SeqRecordStop`
+  then ends the take as usual.
+- The take's clock: the start sets the counter to 241 as always, so the take goes on 2 ticks
+  after its last message at the first run, wherever Now is. The ticks between the last message
+  and the stop are lost. The counter counts on while the take is stopped: every time it runs
+  out, the take's time moves on by 240 (stopped for 3 s at 100 bpm: 480 ticks).
+- The metronome follows the playback's parameter in both calls (The metronome): with 14 set
+  and 13 not, the stop leaves it clicking and the start leaves it as it is; with 13 set, the
+  stop turns it off and the start sets it to Now.
 
 Ending a take (1.01 and 2.10; suite `punch`) [probe, trace]. `SeqRecordCleanup(seq, keep, 0,
 &stream)` reads the word at the pointer before it writes it:

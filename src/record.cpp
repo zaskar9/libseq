@@ -33,8 +33,8 @@ namespace libseq {
 
 bool Engine::recordStart(const StreamHandle target, const Tick in, const Tick out, const StartProc& callback) {
     Sequence* s = sequence(current_);
-    if (s == nullptr || player_->playing()) {
-        return false;
+    if (s == nullptr || player_->playing() || take_.recording) {
+        return false; // (also while a take is stopped by SeqPlayStop)
     }
     Stream* punch = target != 0 ? stream(target) : nullptr;
     if (target != 0 && punch == nullptr) {
@@ -231,8 +231,8 @@ bool Engine::recordEvent(const Event& event) {
 }
 
 bool Engine::recordStop() {
-    if (!take_.recording) {
-        return false;
+    if (!take_.recording || !player_->playing()) {
+        return false; // no take, or one that SeqPlayStop has stopped: nothing happens
     }
     Sequence* s = sequence(take_.seq);
     Stream* st = s != nullptr ? s->stream(take_.stream) : nullptr;

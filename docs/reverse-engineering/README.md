@@ -864,6 +864,23 @@ because the sequences of the earlier scripts had no other stream.
 
 Suite `takeend`.
 
+### 36. Stopping a take without ending it (2026-11-28)
+
+With the metronome, the take's clock and the cleanup in place, the line that began all this
+was short work. `SeqPlayStop` during a take stops the playback and leaves the take: not
+expired, no input recorded, `SeqRecordStop` and `SeqRecordStart` refused. `SeqPlayStart` goes
+on with it, without a count-in. Both calls treat the metronome as a playback's, so with the
+usual settings (click while recording, not while playing) the clicks go on through the stop.
+That was the click of chapter 32.
+
+Two states were added to the state matrix to ask every function about this: a take stopped by
+`SeqPlayStop`, and a take after `SeqRecordStop` that waits for its cleanup. The second agreed
+in all 209 calls. The first showed that `SeqSetPlayingSeq` and three stream parameters are
+refused there as during a playback, and `SeqSetSrcClock` is not.
+
+Suite `takestop`. The state matrix has nine states and no open line left for 1.01. Its 19
+exceptions are on purpose: the DLL crashes there, or goes on with something destroyed.
+
 ## In this folder
 
 | File | Content |

@@ -152,7 +152,8 @@ watch, since the copying takes real time.
 `matrix/` asks every function the same question in every engine state we know. `calls.txt` has one
 call per function (and one per parameter); `matrix.py` has the states: the ports open, a playback
 running, a recording running, the ports closed, a playback with closed ports, a playback that has
-reached its end and waits for `SeqIdle`, step recording set up. Every call runs in its own probe
+reached its end and waits for `SeqIdle`, step recording set up, a take that `SeqPlayStop` has
+stopped, a take after `SeqRecordStop`. Every call runs in its own probe
 process, after the same fixture, under `watch on`, and is followed by the same few questions.
 
     python3 matrix/matrix.py gen $TTSPROBE_WORK/matrix/tpl

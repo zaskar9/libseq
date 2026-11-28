@@ -69,6 +69,10 @@ STATES = collections.OrderedDict([
     ('ended', ('@open\n', 'call.d SEQSETNOW 0001 d:00000258\n@play\nsleep 300\n',
                'a playback that has reached its end and waits for SeqIdle')),
     ('steprec', ('@open\n', 'call.w SEQSTEPRECSETUP 0001 hwnd\n', 'step recording set up')),
+    ('recpause', ('@open\n', 'call.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\ncall.w SEQPLAYSTOP\nsleep 50\n',
+                  'a recording that SeqPlayStop has stopped')),
+    ('recstop', ('@open\n', 'call.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\ncall.w SEQRECORDSTOP\n',
+                 'a take that was stopped and waits for SeqRecordCleanup')),
 ])
 
 
