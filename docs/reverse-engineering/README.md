@@ -1364,6 +1364,39 @@ after it: the engine writes the chunk after the call (suite `varsblock`).
 One more byte fell out of the same routine. Byte 37 of VARS was "1 in every file". It is 1
 when MIDI thru is on.
 
+### 62. Sixteen zeros (2026-11-28)
+
+The programs call sixteen functions with arguments that are always 0. The probes had varied
+them and seen nothing, and the documentation said "no effect found" sixteen times. Question
+C3 asked the code: are they read at all?
+
+Four are not. Twelve are, and behind most of them is a feature that the programs we traced
+never use.
+
+`SeqSeek` seeks like a file: from the start, from the cursor, from the end. `SeqHMSF2Frame`
+can keep its answer from lying before the frame offset. `SeqMergeStreams` has two destroy
+flags, one for each stream, and the programs set the first without knowing it: they pass a
+sequence handle there, which is never 0. `SeqTempoCopy` and `SeqMeterCopy` can cut, and close
+the gap. `SeqRecordCleanup` can split a take by channel into sixteen streams.
+`SeqSendSysxBank` takes a progress callback that can stop the send. And the four file
+functions work on memory when the file name is null: a save hands back a global memory
+handle, a load reads from one.
+
+Why had the probes seen nothing? Each time for a plain reason. The merge was tried with 1 and
+5 in the third word, never with 0. The copy's double word was tried with 1, which is the
+close-up without the cut. The last word of `SeqHMSF2Frame` was tried with a frame offset of
+0. The words of the file functions are pointers and handles, and they only count when the
+name is null. A script can vary a number. It does not guess that a number is a pointer.
+
+One argument is read and still does nothing. `SeqReceiveSysxBank` takes a message to send
+before it listens, a dump request. 1.01 sends it to port 0xFFFF, which no machine has. The
+suite shows that nothing goes out.
+
+Every use was written down as a prediction first and then put to the DLL, in seven suites.
+All held. The suites turned up four more things on the way: `SeqGetStreamName` answers 0 for
+a stream without a name, a sysex bank goes to its own port, a kept take's stream is not
+muted afterwards, and a cut never takes the last entry of a map.
+
 ## In this folder
 
 | File | Content |

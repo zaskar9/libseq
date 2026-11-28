@@ -2095,7 +2095,8 @@ function the oracle suites call, found by trying layouts through the probe. Note
 - An invalid sequence, stream or bank handle crashes the engine or returns stack contents; the
   suites only use handles that exist.
 - `SeqSetSeqParam` returns 1, or 0 for a parameter the version does not have.
-- `SeqCreateStream(seq, ?, ?)` adds an empty stream; `SeqAdoptStream(seq, stream)` gives it a new
+- `SeqCreateStream(seq, ?, ?)` adds an empty stream (its last two words are never read
+  [code]); `SeqAdoptStream(seq, stream)` gives it a new
   handle; `SeqCloneStream(seq, stream, flag)` copies the events and the name either way, and the
   parameters with flag 1; with flag 0 the copy has a new stream's parameters (suite `clone`; until
   2026-11-10 this line said the flag decides about the events, which the `streams` suite already
@@ -2127,11 +2128,37 @@ function the oracle suites call, found by trying layouts through the probe. Note
 - 3.00 does not preserve SI, DI and DS across some calls (`SeqEnumTempos`, `SeqEnumMeters`); the
   probe now saves them itself. Earlier crashes in 3.00 may have had this cause.
 
+## The arguments the programs pass as zero (1.01)
+
+Sixteen functions take arguments that the programs always pass as 0 and that no probe had
+found an effect for. Question C3 asked the code whether they are read at all. Four are not.
+The other twelve have a use, and each was then shown on the DLL [code, then the suites named]:
+
+| Function | Argument | What it is |
+|---|---|---|
+| `SeqOpen` | both words | never read |
+| `SeqCreateSeq` | both words | never read |
+| `SeqCreateStream` | the last two words | never read |
+| `SeqSortMarkers` | the double word | never read |
+| `SeqSeek` | the second word | where the offset counts from: start, cursor, end (Events; suite `seekorigin`) |
+| `SeqHMSF2Frame` | the last word | not 0: not before the frame offset (Time, tempo, meter; suite `hmsfclamp`) |
+| `SeqMergeStreams` | the third word | not 0: the first stream is destroyed (Copy and paste; suite `mergekeep`) |
+| `SeqTempoCopy` | the double word | two words: cut, and close up (Copy and paste; suite `copycut`) |
+| `SeqMeterCopy` | the word before the pointer | close up (Copy and paste; suite `copycut`) |
+| `SeqRecordCleanup` | the third word | not 0: the take is split by channel into 16 streams (Recording; suite `takesplit`) |
+| `SeqSendSysxBank` | the two words | a far pointer to a progress callback that can stop the send (Sysex banks; suite `sysxcalls`) |
+| `SeqReceiveSysxBank` | the three words | a far pointer to bytes to send first, and their number; never sent in 1.01 (suite `sysxcalls`) |
+| `SeqLoadCakewalkFile`, `SeqLoadMidiFile` | the word after the name | a global memory handle to read from when the name is null (Files; suite `memfiles`) |
+| `SeqSaveCakewalkFile`, `SeqSaveMidiFile` | the double word after the name | a far pointer to a word that gets the handle of the memory written when the name is null (suite `memfiles`) |
+
+For the four that are never read no suite can say more than "no effect": that they are not
+read is a finding from the code alone.
+
 ## Open
 
 - Sizes: all exports that are API are measured.
-- The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
-  effect yet.
+- The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
+  `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)
 - Parameters 30 and 31 (3.00): not from any dialog, no effect on playback; probably recording.
 - The parameters of `SeqSetRecordBufferParams` (3.00); punch-in and loop recording in 3.00
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
