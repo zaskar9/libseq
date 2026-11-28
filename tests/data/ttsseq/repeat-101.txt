@@ -9,6 +9,7 @@ ok   codegap: midi: 4711 messages in the same order
 ok   codelimit: midi: 349 messages in the same order
 ok   codemove: midi: 3680 messages in the same order
 ok   codereg: midi: 1619 messages in the same order; files: 1 identical
+ok   codeslow: midi: 1024 messages in the same order
 ok   codespeed: midi: 1745 messages in the same order
 ok   codespeed0: midi: 1745 messages in the same order
 ok   copypaste: midi: 30 messages in the same order
@@ -105,4 +106,4 @@ ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-107 of 107 suites agree
+108 of 108 suites agree

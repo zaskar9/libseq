@@ -377,6 +377,8 @@ public:
     /// SeqSelectTempoRatio and a Cakewalk load: the ratio selected, of whatever sequence, is the
     /// tempo ratio of the engine's clock from now on (64 is 1.0).
     void ratioSelected(std::uint16_t ratio);
+    /// For the player: a tick of the clock in a playback on time code (sync.cpp).
+    void codeTick();
     /// The clock's tempo ratio, set whatever the clock source (a load, which sets the source first).
     void clockRatio(std::uint16_t ratio);
     /// SeqDelEvt: the event at the stream's cursor goes (Stream::erase); a string event is freed
@@ -684,6 +686,7 @@ private:
         std::int64_t endCount = 0; // the count at which the chase ends
         Tick start = 0;            // where the playback starts
         std::int64_t t = 0;        // the clock's time
+        std::int64_t next = 0;     // in a chase: the time of the clock's next tick
         std::int64_t ref = 0;      // the code's time when its speed was last measured
         std::int64_t sum = 0;      // the corrections made to the clock since
         std::int64_t part = 0;     // what a timer run adds to the clock (0: the timer's period)

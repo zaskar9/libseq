@@ -1152,7 +1152,8 @@ is found for the target, and its Song Position must not be above 16383: this is 
 "4096 quarter notes", the 14 bits of a Song Position. Then the count is 4 F; the count at
 which the chase ends is 4 times the target, less the quarter frames a tick lasts (rounded
 up); N is F less the engine's offset, in quarter frame times; and the clock's time is set to
-N. From here the chase runs, and the clock with it.
+N. The time of the clock's next tick is N as well, so a tick is due at once, and the ticks
+follow at the running tempo. From here the chase runs, and the clock with it.
 
 **The count runs with the clock.** At every tick the clock counts (at the usual tempos that
 is at least once in every timer run), and before every quarter frame is looked at, the count
@@ -1210,8 +1211,10 @@ first. So the count goes on over a minute's start, where the labels jump by two.
 is in the same frames. A quarter frame lasts a 999th longer than at 30 frames a second, with
 the remainder carried, so the count keeps the pace of 29.97 [code, then suite `codedrop`].
 
-Not read: how the start itself is made once the chase ends, how the start position is found
-for the target, and the two handlers beyond the calls into these routines.
+Not read, and left so when C10 was closed: how the start itself is made once the chase ends,
+how the start position is found for the target (libseq has the rule the scripts of 2026-11-07
+found: one MIDI beat past the target, rounded down), and the two handlers beyond the calls
+into these routines.
 
 **What the suites show of this.** libseq's count, lock and chase are built to this
 description since 2026-11-28, and every suite recorded on the DLL passes: the earlier ones
@@ -1232,7 +1235,8 @@ times, and libseq gives each. `codelimit` shows the limit at its exact place: th
 label that is taken and the first that is not, two frames apart. `codedrop` is on 30 fps drop
 frame code: over a minute's start, where the labels leave two numbers out, nothing is noted;
 with a pause after it the labels no longer fit, as at 25 fps; over a tenth minute nothing is
-left out.
+left out. `codeslow` plays at 30 and 20 bpm, where a tick is longer than the timer's period:
+the chase ends, and lost code is noted, at a tick and not at a run.
 
 ### What is still open here
 
@@ -1987,11 +1991,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
-- MIDI Time Code in 1.01, from the reading for C10 (Timing, How the engine follows time code),
-  not in libseq or not shown by a suite:
-  - The engine does its counting at every tick its clock counts, not at every timer run. At
-    the usual tempos a run counts at least one tick, and libseq does it once a run. At a
-    tempo where a tick is longer than the timer's period the two can differ by a run.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

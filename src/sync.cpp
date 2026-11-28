@@ -195,7 +195,7 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
 // ---- MIDI Time Code
 //
 // The engine reads one label, at the lock. From then on it counts quarter frames by its own
-// clock, at every timer run, with code or without, and a quarter frame that comes in corrects
+// clock, at every tick of it, with code or without, and a quarter frame that comes in corrects
 // the count by the difference between its piece and the count, taken to the nearest of eight.
 // Labels are checked against the count. (Written from the description in ttsseq-api.md, Timing,
 // "How the engine follows time code"; the suites mtc, mtcbreaks, codemove, codeend and codegap
@@ -303,6 +303,24 @@ void Engine::codeLost() {
     }
 }
 
+void Engine::codeTick() {
+    // What a tick of the clock brings on time code, before the playback's own work: the count
+    // catches up, lost code is noted, and a chase that has come far enough is over. The engine
+    // does this at ticks, not at timer runs: at a tempo where a tick is longer than the timer's
+    // period, a run without a tick does none of it.
+    CodeSync& c = code_;
+    if (!c.chasing && !c.following) {
+        return;
+    }
+    codeCatchUp();
+    if (c.since > c.flywheel) {
+        codeLost();
+    }
+    if (c.chasing && c.ready && c.count >= c.endCount) {
+        c.due = true;
+    }
+}
+
 void Engine::codeRun(const std::uint32_t now) {
     CodeSync& c = code_;
     if (c.following && !player_->playing()) {
@@ -315,12 +333,12 @@ void Engine::codeRun(const std::uint32_t now) {
     if (c.chasing || c.following) {
         // (on time code the timer moves the clock by its part, whatever the tempo ratio)
         c.t += static_cast<std::int64_t>(now - c.lastMs) * codePart() / static_cast<std::int64_t>(timerPeriod_);
-        codeCatchUp();
-        if (c.since > c.flywheel) {
-            codeLost();
-        }
-        if (c.chasing && c.ready && c.count >= c.endCount) {
-            c.due = true;
+        // During a chase the clock counts ticks of its own, from the code's time at the lock
+        // on, at the running tempo. (In a playback the ticks are the playback's: Player::tick.)
+        const std::int64_t tick = std::max<std::int64_t>(player_->tickLength() / 64, 1);
+        while (c.chasing && !c.due && c.next <= c.t) {
+            codeTick();
+            c.next += tick;
         }
     }
     c.lastMs = now;
@@ -367,6 +385,7 @@ void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
     c.n = (frame - offset) * 4 * c.unit;
     c.carry = 0;
     c.t = c.n;
+    c.next = c.n; // (the clock's next tick is due at once)
     c.ref = c.n;
     c.sum = 0;
     c.since = 0;

@@ -706,8 +706,8 @@ void Engine::sendStreamParam(const Stream& stream, const int param, const bool a
 void Engine::timer() {
     if (platform_ != nullptr) {
         const std::uint32_t now = platform_->milliseconds();
+        codeRun(now); // (the clock's time moves first; then the ticks are counted)
         player_->advance(now);
-        codeRun(now);
     }
     takeInput();
     player_->timer();

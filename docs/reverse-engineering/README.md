@@ -1238,6 +1238,25 @@ goes over 00:01:00:02 instead. The DLL notes nothing there, and libseq, with the
 written from the description, agrees. Without it libseq would have ended the playback at
 every minute.
 
+### 56. At ticks, not at runs, and C10 closed (2026-11-28)
+
+One sentence of the description had been written too quickly: "at every timer run the count
+catches up". The engine hangs that work on its clock's ticks. At 100 bpm a tick lasts 5 ms
+and every run of 10 ms counts two, so nothing could tell the difference. At 30 bpm a tick
+lasts 16.7 ms, some runs count none, and the DLL's start call came back 10 ms later than
+libseq's. At the lock the clock's two times are both set to the code's time, so its ticks run
+through the chase, and the chase ends at the first tick after the count has come far enough.
+libseq now does the same. Suite `codeslow`, at 30 and 20 bpm.
+
+That was the last point of C10. In one day the question went from proposed to closed: a few
+hundred instructions read, one description, eight suites written from it, and a decoder
+rebuilt that passed every older suite at its first build. What the reading gave that scripts
+had not was the shape of the thing. Scripts had found a dozen rules, each true where it was
+found. The reading showed they were one mechanism, and a mechanism makes predictions: the
+lock a group late, the ratio nobody hears, the limit to the frame. Each was then put to the
+DLL, and the DLL stayed the judge. The listings are deleted. What is left of them is the
+description, in plain words, and the suites.
+
 ## In this folder
 
 | File | Content |

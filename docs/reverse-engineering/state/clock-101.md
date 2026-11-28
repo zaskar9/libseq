@@ -120,6 +120,10 @@ alone had suggested.
 After the code was gone for longer than `FlywheelAmount`, new code set A and B to one quarter
 frame's time and T went on from where the timer had brought it.
 
+At the lock both T and U are set to the code's time [code], so the clock counts ticks through
+the chase. The start then sets U to the time of the start position, which is what the first
+lines of this section show.
+
 ## The playback's step counter
 
 656C counts the ticks to the playback's next step. At a step `SeqGetNow` moves to the step's

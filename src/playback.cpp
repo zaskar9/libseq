@@ -1114,6 +1114,9 @@ void Player::tick() {
     // is the internal timer. With MIDI sync or time code as the source they stand still, stopped
     // or playing, except in a playback on time code: its ticks are the clock's, counted as the
     // code's time moves on.
+    if (playing_ && drive_ == Drive::Code) {
+        engine_->codeTick(); // (the engine's count of quarter frames runs with these ticks)
+    }
     const bool onCode = playing_ && !ended_ && drive_ == Drive::Code;
     if (engine_->srcClock() == 0 || onCode) {
         clockTick();
