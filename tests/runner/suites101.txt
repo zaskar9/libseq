@@ -114,3 +114,4 @@ searchsync
 rewind
 varsblock
 seekorigin
+hmsfclamp

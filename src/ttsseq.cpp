@@ -669,7 +669,7 @@ uint32_t SeqFrame2HMSF(const HSEQ seq, const uint32_t frame, uint16_t* hours, ui
 }
 
 uint32_t SeqHMSF2Frame(const HSEQ seq, const uint16_t hours, const uint16_t minutes, const uint16_t seconds,
-                       const uint16_t frames, uint16_t /*reserved*/) {
+                       const uint16_t frames, const uint16_t notBeforeOffset) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return 0;
@@ -679,7 +679,9 @@ uint32_t SeqHMSF2Frame(const HSEQ seq, const uint16_t hours, const uint16_t minu
     t.minutes = minutes;
     t.seconds = seconds;
     t.frames = frames;
-    return libseq::hmsfToFrames(t, s->fps);
+    const std::uint32_t frame = libseq::hmsfToFrames(t, s->fps);
+    // (a time before the frame offset gives the offset, when the caller asks for that)
+    return notBeforeOffset != 0 && frame < s->frameOffset ? s->frameOffset : frame;
 }
 
 char* SeqTick2HMSFStr(const HSEQ seq, const uint32_t tick, char* buffer) {

@@ -331,7 +331,9 @@ settle single points [probe]. libseq 1.1.0 follows all of it.
   nearest frame (halves up), plus the frame offset. 29 fps runs at 29.97 (2997/100, not
   30000/1001) and labels its frames drop frame: frames 0 and 1 of second 0 are skipped in every
   minute but each tenth. `SeqHMSF2Frame` counts a skipped label as the one two frames on
-  (00:01:00:00 is frame 1800, like 00:01:00:02, and 00:01:00:01 is 1801). The frame offset is a
+  (00:01:00:00 is frame 1800, like 00:01:00:02, and 00:01:00:01 is 1801). Its last word, when
+  not 0, keeps the answer from lying before the frame offset: a time before the offset then
+  gives the offset [code, question C3; suite `hmsfclamp`]. The programs pass 0. The frame offset is a
   frame count at the current rate; changing the rate does not convert it. `SeqSetFPS` takes 24,
   25, 29 and 30 and returns 0 (keeping the rate) for anything else. `SeqFrame2HMSF` returns the
   hours.

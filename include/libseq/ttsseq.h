@@ -250,9 +250,10 @@ uint32_t SeqFrame2TickRndOpt(HSEQ seq, uint32_t frame, uint16_t option);
 /** 70: returns the hours. */
 uint32_t SeqFrame2HMSF(HSEQ seq, uint32_t frame, uint16_t* hours, uint16_t* minutes, uint16_t* seconds,
                        uint16_t* frames);
-/** 71: the last word has no effect found. */
+/** 71: the frame number of a time. With notBeforeOffset not 0, a time before the sequence's frame
+ *  offset gives the offset. */
 uint32_t SeqHMSF2Frame(HSEQ seq, uint16_t hours, uint16_t minutes, uint16_t seconds, uint16_t frames,
-                       uint16_t reserved);
+                       uint16_t notBeforeOffset);
 /** 72: "00:00:02:00"; returns the buffer. */
 char* SeqTick2HMSFStr(HSEQ seq, uint32_t tick, char* buffer);
 /** 73: returns 1. */
