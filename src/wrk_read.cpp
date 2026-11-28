@@ -374,6 +374,15 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
         fileError_ = 7; // what 1.01 reports for a file that is not there
         return 0;
     }
+    return loadCakewalk(std::move(data), callback);
+}
+
+SeqHandle Engine::loadCakewalkMemory(const std::span<const std::uint8_t> bytes, const FileProc& callback) {
+    restartTimer();
+    return loadCakewalk({bytes.begin(), bytes.end()}, callback);
+}
+
+SeqHandle Engine::loadCakewalk(std::vector<std::uint8_t> data, const FileProc& callback) {
     constexpr std::size_t kHeader = kMagic.size() + 3; // the magic, 0x1A, minor and major version
     if (data.size() < kHeader || !std::equal(kMagic.begin(), kMagic.end(), data.begin())) {
         fileError_ = 2;

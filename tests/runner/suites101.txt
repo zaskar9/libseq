@@ -119,3 +119,4 @@ mergekeep
 copycut
 takesplit
 sysxcalls
+memfiles

@@ -43,28 +43,35 @@ std::uint16_t eventProc(const std::uint16_t message, SEQEVENT* event, const std:
 
 void defineFiles101(Probe& p) {
     p.define("SEQLOADCAKEWALKFILE", [](Args& a, Probe& pr) -> std::uint32_t {
-        const std::string path = pr.mapPath(pr.mem.string(a.ptr()));
-        const std::uint16_t r = a.word(); // always 0
+        const FarPtr name = a.ptr(); // (null: the "file" is the memory block)
+        const std::string path = pr.mapPath(pr.mem.string(name));
+        const std::uint16_t memory = a.word();
         const FarPtr fn = a.ptr();
         const Scoped s(glue().fileCb, fn);
-        return SeqLoadCakewalkFile(path.c_str(), r, fn.null() ? nullptr : fileProc, a.dword());
+        return SeqLoadCakewalkFile(name.null() ? nullptr : path.c_str(), memory, fn.null() ? nullptr : fileProc,
+                                   a.dword());
     });
     p.define("SEQSAVECAKEWALKFILE", [](Args& a, Probe& pr) -> std::uint32_t {
         const HSEQ seq = a.word();
-        const std::string path = pr.mapPath(pr.mem.string(a.ptr()));
-        const std::uint32_t r = a.dword(); // always 0
+        const FarPtr name = a.ptr();
+        const std::string path = pr.mapPath(pr.mem.string(name));
+        Out<std::uint16_t> memory(pr, a.ptr()); // where the handle of a save into memory goes
         const FarPtr fn = a.ptr();
         const Scoped s(glue().fileCb, fn);
-        return SeqSaveCakewalkFile(seq, path.c_str(), r, fn.null() ? nullptr : fileProc, a.dword());
+        return SeqSaveCakewalkFile(seq, name.null() ? nullptr : path.c_str(), memory.ptr(),
+                                   fn.null() ? nullptr : fileProc, a.dword());
     });
     p.define("SEQLOADMIDIFILE", [](Args& a, Probe& pr) -> std::uint32_t {
-        const std::string path = pr.mapPath(pr.mem.string(a.ptr()));
-        return SeqLoadMidiFile(path.c_str(), a.word());
+        const FarPtr name = a.ptr();
+        const std::string path = pr.mapPath(pr.mem.string(name));
+        return SeqLoadMidiFile(name.null() ? nullptr : path.c_str(), a.word());
     });
     p.define("SEQSAVEMIDIFILE", [](Args& a, Probe& pr) -> std::uint32_t {
         const HSEQ seq = a.word();
-        const std::string path = pr.mapPath(pr.mem.string(a.ptr()));
-        return SeqSaveMidiFile(seq, path.c_str(), a.dword());
+        const FarPtr name = a.ptr();
+        const std::string path = pr.mapPath(pr.mem.string(name));
+        Out<std::uint16_t> memory(pr, a.ptr());
+        return SeqSaveMidiFile(seq, name.null() ? nullptr : path.c_str(), memory.ptr());
     });
 
     // ---- the file the engine has open

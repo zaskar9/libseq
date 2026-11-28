@@ -130,7 +130,9 @@ buffer, and `ret HEX` sets what that call of the callback returns. `dumpcb K OFF
 `fillcb K OFF HEX...` read and write the bytes at the far pointer in the callback's words K and
 K+1: an event procedure's event, which the engine passes by address. `dumph K OFF LEN` and
 `fillh K OFF HEX...` do the same for a block whose global memory handle is the callback's word
-K: the block that comes with code 3 in the load and save callbacks. `win` makes a hidden window
+K: the block that comes with code 3 in the load and save callbacks. `gdump N OFF LEN` dumps a
+block whose handle a function wrote to the start of buffer N (a save into memory), and `gfree N`
+frees it. `win` makes a hidden window
 for functions that report to one (`SeqStepRecSetup`): the argument `hwnd` passes it, its messages
 print like callbacks, and `cbdo msg 0464 ...` answers them; `set` and `add` change a variable.
 

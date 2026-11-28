@@ -439,14 +439,19 @@ uint16_t SeqSendSysxBank(HSYSXBANK bank, SEQSYSXSENDPROC proc);
  *  does not send them either. */
 int16_t SeqReceiveSysxBank(HSYSXBANK bank, SEQSYSXRECEIVEPROC proc, const uint8_t* request, uint16_t requestLength);
 /** 141: a new sequence from a .WRK file; 0 when it fails (SeqGetFileError says why). proc may be
- *  NULL; it gets value as its last argument. */
-HSEQ SeqLoadCakewalkFile(const char* file, uint16_t reserved, SEQFILEPROC proc, uint32_t value);
-/** 142: the sequence as 1.01 writes it. */
-uint16_t SeqSaveCakewalkFile(HSEQ seq, const char* file, uint32_t reserved, SEQFILEPROC proc, uint32_t value);
-/** 143: a new sequence from a Standard MIDI File; 0 when it fails. */
-HSEQ SeqLoadMidiFile(const char* file, uint16_t reserved);
-/** 144: a format 1 Standard MIDI File. */
-uint16_t SeqSaveMidiFile(HSEQ seq, const char* file, uint32_t reserved);
+ *  NULL; it gets value as its last argument. With file NULL the "file" is read from the memory
+ *  block memory (in 1.01 a global memory handle; here one from a save into memory or from
+ *  LibSeqAllocMemory). The block stays. The programs pass a name and 0. */
+HSEQ SeqLoadCakewalkFile(const char* file, uint16_t memory, SEQFILEPROC proc, uint32_t value);
+/** 142: the sequence as 1.01 writes it. With file NULL it is written into a new memory block, whose
+ *  handle goes to *memory (0 when the save fails); the caller frees it (LibSeqFreeMemory). The
+ *  programs pass a name and NULL. */
+uint16_t SeqSaveCakewalkFile(HSEQ seq, const char* file, uint16_t* memory, SEQFILEPROC proc, uint32_t value);
+/** 143: a new sequence from a Standard MIDI File; 0 when it fails. file NULL: from the memory block,
+ *  as SeqLoadCakewalkFile. */
+HSEQ SeqLoadMidiFile(const char* file, uint16_t memory);
+/** 144: a format 1 Standard MIDI File. file NULL: into a new memory block, as SeqSaveCakewalkFile. */
+uint16_t SeqSaveMidiFile(HSEQ seq, const char* file, uint16_t* memory);
 /** 145 to 147: the file the engine has open, in the load and save callbacks and the event
  *  procedures. SeqIOSeek uses the handle it gets; SeqIOWrite and SeqIORead do not. Seek: origin 0
  *  the start, 1 here, 2 the end; returns the position. Read and write return the bytes moved. */
@@ -533,6 +538,12 @@ void LibSeqReceive(const uint8_t* message, size_t length);
 /** As when Windows unloads the DLL: the engine and all it holds go; the next call starts a new
  *  one. The platform stays installed. */
 void LibSeqUnload(void);
+/** The memory blocks of the file functions (1.01: Windows' global memory). LibSeqAllocMemory makes
+ *  a block with a copy of the bytes (as GlobalAlloc and a copy), LibSeqMemory gives its address and
+ *  size (as GlobalLock and GlobalSize; NULL for no such block), LibSeqFreeMemory frees it. */
+uint16_t LibSeqAllocMemory(const uint8_t* bytes, size_t size);
+uint8_t* LibSeqMemory(uint16_t memory, size_t* size);
+void LibSeqFreeMemory(uint16_t memory);
 /** As GlobalLock on the word that comes with code 3 in a load or save callback (SEQFILEPROC): the
  *  program's part of the VARS chunk, 38 bytes. NULL for any other word. In a load the engine has
  *  filled it from the file; in a save it is all 0 and the program fills it, before VARS is

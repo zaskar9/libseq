@@ -52,6 +52,10 @@
  *                             lock it and dump LEN bytes at OFF (the block that comes with code 3
  *                             in the load and save callbacks)
  *   fillh K OFF HEX...        inside a callback: write bytes into that block
+ *   gdump N OFF LEN           the word at the start of buffer N is a global memory handle (one a
+ *                             function wrote there, such as a save into memory): lock it and dump
+ *                             LEN bytes at OFF
+ *   gfree N                   free that block
  *   cbmask HEX [merge]        callback words whose bit is set print as "----" (values that differ
  *                             from run to run, such as free memory); with "merge", repeated calls
  *                             that differ only in those words are counted as one
@@ -586,6 +590,19 @@ static void run(char* line) {
             while ((t = nexttok(&p)) != NULL && *t) *d++ = (BYTE)strtoul(t, NULL, 16);
         }
         if (q) GlobalUnlock(h);
+    } else if (strcmp(cmd, "gdump") == 0 || strcmp(cmd, "gfree") == 0) {
+        /* gdump N OFF LEN / gfree N: the word at the start of buffer N is a global memory handle */
+        int n = atoi(nexttok(&p));
+        HGLOBAL h = (n >= 0 && n < MAXBUF && g_buf[n]) ? (HGLOBAL)*(WORD far*)g_buf[n] : 0;
+        if (cmd[1] == 'd') {
+            unsigned off = (unsigned)strtoul(nexttok(&p), NULL, 0);
+            unsigned len = (unsigned)strtoul(nexttok(&p), NULL, 0);
+            BYTE far* q = h ? (BYTE far*)GlobalLock(h) : NULL;
+            fprintf(g_out, "dump g%d+%u:\n", n, off);
+            if (q) { hexdump(q + off, len); GlobalUnlock(h); }
+        } else if (h) {
+            GlobalFree(h);
+        }
     } else if (strcmp(cmd, "dumpr") == 0) {
         unsigned len = (unsigned)strtoul(nexttok(&p), NULL, 0);
         BYTE far* q = (BYTE far*)g_r;

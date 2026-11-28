@@ -119,6 +119,9 @@ public:
     std::function<void(std::uint32_t)> advance;
     /// The block behind a handle word of a callback (dumph, fillh): the program's part of VARS.
     std::function<std::uint8_t*(std::uint16_t)> block;
+    /// The memory block behind a handle (gdump): its address and size; and freeing it (gfree).
+    std::function<std::uint8_t*(std::uint16_t, std::size_t&)> global;
+    std::function<void(std::uint16_t)> globalFree;
     /// A callback yielded (cbyield 1) since the engine last waited: that wait takes no more time.
     bool yielded = false;
     /// Counts the top-level calls (the runner names the call a message came during or after).

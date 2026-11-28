@@ -210,6 +210,14 @@ SeqHandle Engine::loadMidiFile(const std::filesystem::path& path) {
         fileError_ = 7; // what 1.01 reports for a file that is not there
         return 0;
     }
+    return loadMidi(data);
+}
+
+SeqHandle Engine::loadMidiMemory(const std::span<const std::uint8_t> bytes) {
+    return loadMidi({bytes.begin(), bytes.end()});
+}
+
+SeqHandle Engine::loadMidi(const std::vector<std::uint8_t>& data) {
     std::uint16_t format = 0;
     std::uint16_t division = 0;
     std::vector<Track> tracks;

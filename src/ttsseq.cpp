@@ -135,6 +135,23 @@ libseq::StartProc startProc(const SEQSTARTPROC proc) {
     };
 }
 
+/// The memory blocks that stand in for Windows' global memory: what a save with no file name
+/// writes into, and what a load with no file name reads. They are the program's: unloading the
+/// engine leaves them.
+std::map<std::uint16_t, std::vector<std::uint8_t>>& blocks() {
+    static std::map<std::uint16_t, std::vector<std::uint8_t>> all;
+    return all;
+}
+
+std::uint16_t newBlock(std::vector<std::uint8_t> bytes) {
+    std::uint16_t h = 1;
+    while (blocks().contains(h)) {
+        ++h;
+    }
+    blocks().emplace(h, std::move(bytes));
+    return h;
+}
+
 libseq::FileProc fileProc(const SEQFILEPROC proc, const std::uint32_t value) {
     if (proc == nullptr) {
         return {};
@@ -1207,21 +1224,56 @@ int16_t SeqReceiveSysxBank(const HSYSXBANK bank, const SEQSYSXRECEIVEPROC proc, 
                                     });
 }
 
-HSEQ SeqLoadCakewalkFile(const char* file, uint16_t /*reserved*/, const SEQFILEPROC proc, const uint32_t value) {
-    return engine().loadCakewalkFile(str(file), fileProc(proc, value));
+HSEQ SeqLoadCakewalkFile(const char* file, const uint16_t memory, const SEQFILEPROC proc, const uint32_t value) {
+    if (file != nullptr) {
+        return engine().loadCakewalkFile(str(file), fileProc(proc, value));
+    }
+    // no file name: the "file" is the memory block
+    const auto found = blocks().find(memory);
+    if (found == blocks().end()) {
+        engine().setFileError(7);
+        return 0;
+    }
+    return engine().loadCakewalkMemory(found->second, fileProc(proc, value));
 }
 
-uint16_t SeqSaveCakewalkFile(const HSEQ seq, const char* file, uint32_t /*reserved*/, const SEQFILEPROC proc,
+uint16_t SeqSaveCakewalkFile(const HSEQ seq, const char* file, uint16_t* memory, const SEQFILEPROC proc,
                              const uint32_t value) {
-    return engine().saveCakewalkFile(seq, str(file), fileProc(proc, value)) ? 1 : 0;
+    if (file != nullptr) {
+        return engine().saveCakewalkFile(seq, str(file), fileProc(proc, value)) ? 1 : 0;
+    }
+    if (memory == nullptr) {
+        return 0; // (1.01 writes the handle through the null pointer)
+    }
+    std::vector<std::uint8_t> out;
+    const bool ok = engine().saveCakewalkMemory(seq, out, fileProc(proc, value));
+    *memory = ok ? newBlock(std::move(out)) : 0;
+    return ok ? 1 : 0;
 }
 
-HSEQ SeqLoadMidiFile(const char* file, uint16_t /*reserved*/) {
-    return engine().loadMidiFile(str(file));
+HSEQ SeqLoadMidiFile(const char* file, const uint16_t memory) {
+    if (file != nullptr) {
+        return engine().loadMidiFile(str(file));
+    }
+    const auto found = blocks().find(memory);
+    if (found == blocks().end()) {
+        engine().setFileError(7);
+        return 0;
+    }
+    return engine().loadMidiMemory(found->second);
 }
 
-uint16_t SeqSaveMidiFile(const HSEQ seq, const char* file, uint32_t /*reserved*/) {
-    return engine().saveMidiFile(seq, str(file)) ? 1 : 0;
+uint16_t SeqSaveMidiFile(const HSEQ seq, const char* file, uint16_t* memory) {
+    if (file != nullptr) {
+        return engine().saveMidiFile(seq, str(file)) ? 1 : 0;
+    }
+    if (memory == nullptr) {
+        return 0;
+    }
+    std::vector<std::uint8_t> out;
+    const bool ok = engine().saveMidiMemory(seq, out);
+    *memory = ok ? newBlock(std::move(out)) : 0;
+    return ok ? 1 : 0;
 }
 
 uint32_t SeqIOSeek(uint16_t /*file*/, const int32_t offset, const uint16_t origin) {
@@ -1355,6 +1407,26 @@ void LibSeqReceive(const uint8_t* message, const size_t length) {
 
 void LibSeqUnload(void) {
     slot().reset();
+}
+
+uint16_t LibSeqAllocMemory(const uint8_t* bytes, const size_t size) {
+    return newBlock(bytes == nullptr ? std::vector<std::uint8_t>(size)
+                                     : std::vector<std::uint8_t>(bytes, bytes + size));
+}
+
+uint8_t* LibSeqMemory(const uint16_t memory, size_t* size) {
+    const auto found = blocks().find(memory);
+    if (found == blocks().end()) {
+        return nullptr;
+    }
+    if (size != nullptr) {
+        *size = found->second.size();
+    }
+    return found->second.data();
+}
+
+void LibSeqFreeMemory(const uint16_t memory) {
+    blocks().erase(memory);
 }
 
 uint8_t* LibSeqProgramVars(const uint16_t word) {

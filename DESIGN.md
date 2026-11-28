@@ -65,6 +65,7 @@ types whose names begin with `LibSeq` stand in for that:
 | `PostMessage` (step recording) | `LIBSEQPLATFORM.postMessage` |
 | loading and unloading the DLL (`WEP`) | the first call; `LibSeqUnload` |
 | `GlobalLock` on the handle that comes with code 3 in a file callback (the program's part of the VARS chunk) | `LibSeqProgramVars` |
+| global memory blocks (`GlobalAlloc`, `GlobalLock`, `GlobalSize`, `GlobalFree`) for the file functions called with no file name | `LibSeqAllocMemory`, `LibSeqMemory`, `LibSeqFreeMemory` |
 
 A host installs its platform with `LibSeqSetPlatform` before `SeqOpen`.
 
@@ -243,10 +244,10 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 138 | `SEQLOADSYSXBANK` | `SeqLoadSysxBank` | `SysxBank::data` from a file |
 | 139 | `SEQSENDSYSXBANK` | `SeqSendSysxBank` | `Engine::sendSysxBank` |
 | 140 | `SEQRECEIVESYSXBANK` | `SeqReceiveSysxBank` | `Engine::receiveSysxBank` |
-| 141 | `SEQLOADCAKEWALKFILE` | `SeqLoadCakewalkFile` | `Engine::loadCakewalkFile` |
-| 142 | `SEQSAVECAKEWALKFILE` | `SeqSaveCakewalkFile` | `Engine::saveCakewalkFile` |
-| 143 | `SEQLOADMIDIFILE` | `SeqLoadMidiFile` | `Engine::loadMidiFile` |
-| 144 | `SEQSAVEMIDIFILE` | `SeqSaveMidiFile` | `Engine::saveMidiFile` |
+| 141 | `SEQLOADCAKEWALKFILE` | `SeqLoadCakewalkFile` | `Engine::loadCakewalkFile`, `Engine::loadCakewalkMemory` |
+| 142 | `SEQSAVECAKEWALKFILE` | `SeqSaveCakewalkFile` | `Engine::saveCakewalkFile`, `Engine::saveCakewalkMemory` |
+| 143 | `SEQLOADMIDIFILE` | `SeqLoadMidiFile` | `Engine::loadMidiFile`, `Engine::loadMidiMemory` |
+| 144 | `SEQSAVEMIDIFILE` | `SeqSaveMidiFile` | `Engine::saveMidiFile`, `Engine::saveMidiMemory` |
 | 145 | `SEQIOSEEK` | `SeqIOSeek` | `Engine::ioSeek` |
 | 146 | `SEQIOWRITE` | `SeqIOWrite` | `Engine::ioWrite` |
 | 147 | `SEQIOREAD` | `SeqIORead` | `Engine::ioRead` |

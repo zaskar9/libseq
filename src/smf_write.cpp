@@ -244,6 +244,30 @@ void streamTrack(const Stream& st, Event& scratch, std::vector<std::uint8_t>& fi
 } // namespace
 
 bool Engine::saveMidiFile(const SeqHandle seq, const std::filesystem::path& path) {
+    std::vector<std::uint8_t> out;
+    if (!buildMidi(seq, out)) {
+        return false;
+    }
+    try {
+        bytes::writeFileBytes(path.string(), out);
+    } catch (const Error&) {
+        fileError_ = 7;
+        return false;
+    }
+    fileError_ = 0;
+    return true;
+}
+
+bool Engine::saveMidiMemory(const SeqHandle seq, std::vector<std::uint8_t>& out) {
+    out.clear();
+    if (!buildMidi(seq, out)) {
+        return false;
+    }
+    fileError_ = 0;
+    return true;
+}
+
+bool Engine::buildMidi(const SeqHandle seq, std::vector<std::uint8_t>& out) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return false;
@@ -265,15 +289,8 @@ bool Engine::saveMidiFile(const SeqHandle seq, const std::filesystem::path& path
     for (const Stream* st : streams) {
         streamTrack(*st, midiScratch_, io_.data, proc);
     }
-    w.out = std::move(io_.data);
+    out = std::move(io_.data);
     io_ = OpenFile{};
-    try {
-        bytes::writeFileBytes(path.string(), w.out);
-    } catch (const Error&) {
-        fileError_ = 7;
-        return false;
-    }
-    fileError_ = 0;
     return true;
 }
 

@@ -1438,6 +1438,13 @@ without the patch is a little less exact than 86Box's.
 - `SeqSaveCakewalkFile(seq, name, value32, callback, value32)` (9 words) in 1.01/2.10, with the
   program's `SaveProc` [trace].
 - `SeqSaveMidiFile(seq, name, value32)` (5 words) [trace].
+- The four file functions work on memory when the file name is a null pointer [code, question
+  C3; suite `memfiles`]. The word after the name in the two loads is then a global memory
+  handle, and the engine reads the block as it would the file; the block stays the caller's.
+  The double word after the name in the two saves is a far pointer to a word: the engine
+  writes into a new global memory block and puts its handle there (0 when the save fails or is
+  cancelled). The callbacks are those of a file. With no name and no handle a load answers 0
+  with file error 7, as for a file that is not there. The programs pass a name and zeros.
 - The same song saved by each version through the probe (no callback) [probe]:
   - 1.01 and 2.10 write the same file except VARS byte 77 (transmit MIDI sync): 1.01 writes 0,
     also with parameter 6 set (suite `clockreg`); 2.10 writes 254 ("off"). Without the program's callback both leave

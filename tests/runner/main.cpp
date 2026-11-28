@@ -356,6 +356,8 @@ Pass runPass(const Setup& setup) {
         readIni(inputs / setup.iniName, capture);
     }
     probe.block = [](const std::uint16_t word) { return LibSeqProgramVars(word); };
+    probe.global = [](const std::uint16_t handle, std::size_t& size) { return LibSeqMemory(handle, &size); };
+    probe.globalFree = [](const std::uint16_t handle) { LibSeqFreeMemory(handle); };
     probe.advance = [&capture](std::uint32_t ms) {
         while (ms-- > 0) {
             capture.step();

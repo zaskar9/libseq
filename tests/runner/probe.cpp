@@ -417,6 +417,30 @@ void Probe::run(const std::string& line) {
                 b[off + i - 3] = static_cast<std::uint8_t>(num(t[i], 16));
             }
         }
+    } else if (cmd == "gdump" || cmd == "gfree") {
+        // the word at the start of buffer N is the handle of a memory block
+        const FarPtr at{static_cast<std::uint16_t>(Memory::kBufSeg + num(arg(1), 10)), 0};
+        const std::uint8_t* w = mem.at(at, 2);
+        const auto handle = static_cast<std::uint16_t>(w != nullptr ? w[0] | (w[1] << 8) : 0);
+        if (cmd == "gdump") {
+            const auto off = num(arg(2), 0);
+            const auto len = num(arg(3), 0);
+            std::size_t size = 0;
+            const std::uint8_t* b = global ? global(handle, size) : nullptr;
+            out_ << "dump g" << arg(1) << '+' << off << ":\n";
+            if (b != nullptr) {
+                for (unsigned long i = 0; i < len; ++i) {
+                    const char* sep = " ";
+                    if (i % 16 == 0) {
+                        sep = i == 0 ? "  " : "\n  ";
+                    }
+                    out_ << sep << hex(off + i < size ? b[off + i] : 0, 2);
+                }
+                out_ << '\n';
+            }
+        } else if (globalFree) {
+            globalFree(handle);
+        }
     } else if (cmd == "time") {
         if (!oracle_) {
             out_ << "time 0\n";

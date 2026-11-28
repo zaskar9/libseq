@@ -585,9 +585,18 @@ public:
     bool saveMidiFile(SeqHandle seq, const std::filesystem::path& path);
     /// SeqLoadMidiFile: a new sequence from a Standard MIDI File; 0 when it fails.
     SeqHandle loadMidiFile(const std::filesystem::path& path);
+    /// The four file functions on memory instead of a file. 1.01 does this when the file name
+    /// is null: a save writes into a global memory block and gives its handle back, a load reads
+    /// the block whose handle it is given.
+    SeqHandle loadCakewalkMemory(std::span<const std::uint8_t> bytes, const FileProc& callback = {});
+    bool saveCakewalkMemory(SeqHandle seq, std::vector<std::uint8_t>& out, const FileProc& callback = {});
+    SeqHandle loadMidiMemory(std::span<const std::uint8_t> bytes);
+    bool saveMidiMemory(SeqHandle seq, std::vector<std::uint8_t>& out);
 
     /// SeqGetFileError: what the last file operation reported.
     [[nodiscard]] int fileError() const noexcept { return fileError_; }
+    /// For a host that opens the file itself: what SeqGetFileError answers next (7: not there).
+    void setFileError(const int error) noexcept { fileError_ = error; }
 
 private:
     struct EventKind {
@@ -616,6 +625,11 @@ private:
     std::map<std::uint8_t, EventKind> kinds_;
     std::map<std::uint8_t, std::string> kindNames_;
     bool cleanupTake(SeqHandle seq, bool keep, std::span<StreamHandle> streams, bool byChannel);
+    SeqHandle loadCakewalk(std::vector<std::uint8_t> data, const FileProc& callback);
+    bool buildCakewalk(SeqHandle seq, const FileProc& callback, std::vector<std::uint8_t>& out,
+                       const std::function<void()>& failed);
+    SeqHandle loadMidi(const std::vector<std::uint8_t>& data);
+    bool buildMidi(SeqHandle seq, std::vector<std::uint8_t>& out);
     OpenFile io_;
     std::array<std::uint8_t, fileproc::kProgramVarsSize> programVars_{};
     Platform* platform_ = nullptr;

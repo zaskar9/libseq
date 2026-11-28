@@ -135,6 +135,37 @@ bool Engine::stringStream(const Stream& st, const std::uint32_t number, bytes::W
 }
 
 bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& path, const FileProc& callback) {
+    std::vector<std::uint8_t> out;
+    // a failed save leaves no file behind
+    const auto unlink = [&path] {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+    };
+    if (!buildCakewalk(seq, callback, out, unlink)) {
+        return false;
+    }
+    try {
+        bytes::writeFileBytes(path.string(), out);
+    } catch (const Error&) {
+        fileError_ = 7;
+        return false;
+    }
+    fileError_ = 0;
+    return true;
+}
+
+bool Engine::saveCakewalkMemory(const SeqHandle seq, std::vector<std::uint8_t>& out, const FileProc& callback) {
+    out.clear();
+    if (!buildCakewalk(seq, callback, out, {})) {
+        out.clear();
+        return false;
+    }
+    fileError_ = 0;
+    return true;
+}
+
+bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::vector<std::uint8_t>& out,
+                           const std::function<void()>& failed) {
     const Sequence* s = sequence(seq);
     if (s == nullptr) {
         return false;
@@ -148,11 +179,11 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
         return false;
     }
     io_ = OpenFile{{}, 0, true};
-    // a failed save leaves no file behind
-    const auto fail = [this, &path] {
+    const auto fail = [this, &failed] {
         io_ = OpenFile{};
-        std::error_code ec;
-        std::filesystem::remove(path, ec);
+        if (failed) {
+            failed();
+        }
         return false;
     };
     Writer w;
@@ -353,15 +384,8 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
     w.u8(wrk::END);
     io_.pos = io_.data.size();
     emit(io_, w);
-    const std::vector<std::uint8_t> out = std::move(io_.data);
+    out = std::move(io_.data);
     io_ = OpenFile{};
-    try {
-        bytes::writeFileBytes(path.string(), out);
-    } catch (const Error&) {
-        fileError_ = 7;
-        return false;
-    }
-    fileError_ = 0;
     return true;
 }
 
