@@ -105,7 +105,8 @@ ok   takeidle: midi: 213 messages in the same order
 ok   takestop: midi: 1746 messages in the same order
 ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
+ok   thrumode: midi: 44 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-110 of 110 suites agree
+111 of 111 suites agree

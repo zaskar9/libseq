@@ -1276,6 +1276,26 @@ out (suite `idlerings`). And a second sequence, whose Now stood at 40, began fro
 10 ms after the first one's last note ended (suite `standby`). C2 is closed, and half of C5
 with it.
 
+### 58. Manual and auto, the same to the engine (2026-11-28)
+
+MIDI thru has three modes in Cakewalk's dialog: none, manual, auto. The engine keeps the mode
+as sequence parameter 7, and no probe had ever found a difference between 1 and 2: both echo
+everything. Scripts cannot close such a question. "No difference found" may only mean the
+right state was never tried. That is what question C6 was for.
+
+The reading was short. The engine's copy of the mode is read at two places, both where input
+is echoed, and both only ask whether it is 0. There is nothing more to find. Manual and auto
+are the program's words: in Auto, Cakewalk gives the thru the settings of the track the
+cursor is on, and the engine has no cursor.
+
+A reading that says "nothing" still makes a prediction: values no program ever sets must
+echo as well. The DLL was given 3, 127 and 255, and it echoed each as it does 1 and 2 (suite
+`thrumode`). libseq already tested the mode against 0, so no code changed. Beside the
+question there was a mask of the sixteen input channels, tested before the echo and before
+the take. All its bits are on, and nothing in 1.01 changes it.
+
+With C2 and C6 closed, the working listings were deleted again.
+
 ## In this folder
 
 | File | Content |

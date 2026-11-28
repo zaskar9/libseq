@@ -142,7 +142,7 @@ three versions:
 | 4 | send MIDI Song Position Pointer | VARS 18 | yes | yes | yes |
 | 5 | use Continue (0 = "Start, never Continue") | VARS 19 | yes | yes | yes |
 | 6 | transmit MIDI sync (1 only when the byte is 255). 1.01 does not load it from a file and writes 0 for it, but it has the parameter and its sync output works (MIDI sync output, under Timing) | VARS 77 | no | yes | yes |
-| 7 | MIDI thru mode: 0 none, 1 manual, 2 auto | chunk 16, byte 0 | yes | yes | yes |
+| 7 | MIDI thru mode: 0 none, 1 manual, 2 auto (the engine only tells 0 from the rest) | chunk 16, byte 0 | yes | yes | yes |
 | 8 to 11 | thru mapping: port, channel (-1 = as received), Key+, Vel+ | chunk 16 | yes | yes | yes |
 | 12 | "Local On" port (-1 = none) | | yes | yes | yes |
 | 13, 14 | metronome during playback, during recording (read at the start) | VARS 31, 32 | yes | yes | yes |
@@ -398,8 +398,21 @@ What comes in is echoed to the output, with the scripted input of the fake port 
   it (Transport). Its streams' patch, volume and pan go out when set; those of other sequences
   do not.
 - Mode 0 echoes nothing; 1 (manual) and 2 (auto) echo every channel message, whether a sequence
-  plays or not; no difference between them was found. Sysex and system messages are not echoed,
-  and the record filter (parameter 28) does not apply.
+  plays or not. Sysex and system messages are not echoed, and the record filter (parameter 28)
+  does not apply.
+- The engine does not tell mode 1 from mode 2 [code, question C6]. Its copy of the mode is read
+  at two places, both in the input path, one for notes and one for the other channel messages,
+  and both only ask whether it is 0. Nothing else reads it. So every value but 0 turns the echo
+  on. The DLL agrees: 3, 127 and 255 echo as 1 and 2 do [virtual time, suite `thrumode`]. The
+  mode is kept as a byte with a sign, so 255 reads back as -1. "Manual" and "auto" are the
+  program's words. Cakewalk's help says that Auto echoes with the port, channel, Key+ and Vel+ of
+  the track the cursor is on, and Manual with those of the dialog. The engine has no current
+  track, so in Auto the program has to set parameters 8 to 11 itself when the track changes. The
+  engine keeps the 1 or 2 for it and writes it to the file.
+- Before the mode, the same two places test a mask of the sixteen input channels, and the take
+  tests it too. It starts with all channels on, and nothing in 1.01 changes it [code]: the
+  routine that would set it is never called. A thru or a recording by channel was planned here,
+  or was there once.
 - Port: parameter 8 (a port that does not exist gets nothing). Channel: with parameter 9 at 0 or
   more it is ORed into the status's high nibble, so 16 turns a program change (C2) into channel
   pressure (D0), key pressure into a controller and pitch wheel into F0. The F0 goes to
@@ -2021,7 +2034,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
-- MIDI thru: what tells mode 1 (manual) from mode 2 (auto); both echo everything in the probes.
 - Recording: what the third word of `SeqRecordCleanup` does.
 - The word that comes with code 3 in the file callbacks; how 3.00 reads string events without a
   load callback.

@@ -108,3 +108,4 @@ codedrop
 codeslow
 idlerings
 standby
+thrumode
