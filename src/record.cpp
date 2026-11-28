@@ -155,6 +155,8 @@ StreamHandle Engine::stepRecSetup(const SeqHandle seq, StepNotify notify) {
     step_.on = true;
     step_.seq = seq;
     step_.stream = s->createStream().handle();
+    take_.stream = step_.stream; // (the engine has one place for the stream of a take)
+    take_.seq = seq;
     step_.notify = std::move(notify);
     step_.held.clear();
     recCount_ = 0;
@@ -191,7 +193,7 @@ void Engine::stepRecord(const std::span<const std::uint8_t> message) {
         // the step is complete when its last key is up
         if (step_.held.erase(note) > 0 && step_.held.empty()) {
             if (step_.notify) {
-                step_.notify(recCount_);
+                step_.notify(step_.stream, recCount_);
             }
         }
         return;
@@ -249,19 +251,20 @@ bool Engine::recordStop() {
     take_.events.clear();
     take_.open.clear();
     take_.recording = false;
-    take_.pending = true;
     player_->stop(true);
     return recCount_ != 0; // 1.01 answers 0 for an empty take (suite param3)
 }
 
 bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& stream) {
+    // The engine keeps the handle of the last take's stream (a step recording's too) and never
+    // clears it. SeqRecordCleanup works on that stream, whatever state the take is in: it does
+    // not end a take that runs, and it works again after it has been called (suite takeend).
+    // With no take so far it answers 0. When the stream is gone (a take discarded, or merged into
+    // another stream) the DLL crashes; libseq answers 0.
     Sequence* s = sequence(take_.seq);
     Stream* st = s != nullptr ? s->stream(take_.stream) : nullptr;
-    if ((!take_.pending && !take_.recording) || st == nullptr) {
+    if (st == nullptr) {
         return false;
-    }
-    if (take_.recording) {
-        recordStop();
     }
     std::vector<Event> cut;
     if (take_.cut != 0) {
@@ -269,6 +272,7 @@ bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& s
             cut = std::move(c->events());
         }
         s->destroyStream(take_.cut);
+        take_.cut = 0;
         // only the take's events inside the punch range stay
         std::erase_if(st->events(), [&](const Event& e) { return e.time < take_.in || e.time + 1 >= take_.out; });
     }
@@ -292,7 +296,6 @@ bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& s
             stream = 0;
         }
     }
-    take_ = Take{};
     return true;
 }
 

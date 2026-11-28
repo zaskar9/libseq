@@ -23,5 +23,3 @@ ended 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; l
 #
 # Open: behaviours of the DLL that libseq does not have yet. Each goes with its own suite and commit.
 record 118 SEQPLAYSTOP # open: during a recording the DLL stops the clock and still says it runs
-record 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on
-steprec 127 SEQRECORDCLEANUP # open: during a recording and with step recording set up the DLL returns 1 and goes on

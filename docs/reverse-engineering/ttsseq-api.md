@@ -1528,6 +1528,16 @@ Punch-in (1.01 and 2.10; suite `punch`) [probe, trace]. The first three argument
   while they merge). After a punch the stream of cut events goes first, so merging into the
   target then makes 0x0101 [probe, suite `punch`].
 - Thru is not affected: input is echoed during the punch range as before.
+- The engine has one place for the handle of a take's stream and never clears it [probe, suite
+  `takeend`]. `SeqRecordCleanup` works on that stream whatever the take is doing. With no take
+  since the engine was loaded it returns 0. During a take it returns 1 and does what it does,
+  and the take goes on: kept with 0 at the pointer, the handle is written and `SeqRecordStop`
+  later fills that stream. Called again after a take was kept, it gives the same handle again;
+  with discard it destroys the stream that was kept, and the next stream created gets its
+  handle. A step recording puts its stream in the same place, so the call gives that one.
+- When the stream in that place is gone (after a discard, or after it was merged into another
+  stream) the next `SeqRecordCleanup` crashes the DLL. So does a discard during a take, a
+  little later. libseq returns 0 for the first and goes on without a take for the second.
 
 Cakewalk Apprentice 1.04 has no punch-in (its help lists it among the Professional features).
 The Professional demo (1.01) has, under Realtime > Punch-in values, and the trace above shows it.
@@ -1565,8 +1575,9 @@ From Cakewalk Apprentice 1.04's Step Record dialog (Professional 2.00's makes th
   position, with the given duration (0 gives notes of length 0). Controllers, wheel and patch
   changes go in at the current position with duration 0 and make no step. The record filter
   (parameter 28) applies as in real-time recording; sysex is not taken.
-- After each step the engine posts message 0x464 (WM_USER + 0x64) to the window, wParam 0x100,
-  lParam the number of events so far. The dialog then moves its position on by the step size.
+- After each step the engine posts message 0x464 (WM_USER + 0x64) to the window, wParam the
+  handle of the stream that collects the take (0x100 in the dialog's trace, 0x101 for a
+  sequence that has a stream already), lParam the number of events so far. The dialog then moves its position on by the step size.
 - `SeqSetRecCount(n32)` keeps the first n events of the take: the dialog's Delete removes the
   last step that way and moves the position back. Advance only moves the position (a rest).
 - `SeqStepRecTerm()` ends it and returns the number of events. On Keep, the dialog makes the

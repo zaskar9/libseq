@@ -848,6 +848,22 @@ The same scripts showed where the take is. Its stream exists from the start and 
 
 Suite `takeclock`.
 
+### 35. The cleanup has no state (2026-11-28)
+
+Two of the three open lines of the state matrix were `SeqRecordCleanup`: during a take, and
+with step recording set up. Both return 1. libseq had a little state machine for the take:
+recording, stopped, cleaned up. The DLL has none. It keeps the handle of the last take's stream
+in one word and never clears it. The cleanup takes that stream and keeps or discards it,
+whenever it is called: during a take, which goes on; a second time; after a step recording,
+whose stream is in the same word. Discard after keep destroys the stream the program was
+given. When the stream is gone the next call crashes, which libseq does not copy.
+
+The scripts also corrected a number that had been written down as a constant. The message a
+step recording posts carries the take's stream as its first word. It had always been 0x100
+because the sequences of the earlier scripts had no other stream.
+
+Suite `takeend`.
+
 ## In this folder
 
 | File | Content |

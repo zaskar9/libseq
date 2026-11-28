@@ -21,6 +21,7 @@ Offsets are hexadecimal, values little-endian.
 | 6568 | word | the take's counter: the ticks since the last message a take recorded, counted down from 240 | counts down with the two below, stopped or playing; 240 again when a message is recorded and when it reaches 0; 241 after a start |
 | 4332 | dword | the take's time: the tick of the last message recorded | the start tick after `SeqRecordStart`; 2, 10, 22 after a note on at 0 ms, its note off at 40 ms and a note on at 100 ms of a take at 100 bpm |
 | 433E | word | the number of events of the take | what `SeqRecCount` returns |
+| 432C | word | the handle of the take's stream | set by `SeqRecordStart` and `SeqStepRecSetup`; never cleared |
 | 02B6 | word | the metronome: 0 when it is off | 2 after a playback or a take started it, 1 after a start on time code; 0 after the stop that turns it off |
 | 02BA | word | the metronome: the MIDI clocks of a beat | 24 in 4/4, 12 in 3/8; changes when the metronome comes to a measure with another meter |
 | 02BC | word | the metronome: the beats of its measure | 4 in 4/4, 3 in 3/8 |

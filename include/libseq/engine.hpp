@@ -464,9 +464,10 @@ public:
     [[nodiscard]] std::uint32_t recCount() const noexcept { return recCount_; }
     /// SeqSetRecCount: keeps the first `count` events of the take; returns the count.
     std::uint32_t setRecCount(std::uint32_t count);
-    /// What a step recording tells the program after each step: the number of events so far (1.01
-    /// posts message 0x464 to the window SeqStepRecSetup got, wParam 0x100).
-    using StepNotify = std::function<void(std::uint32_t count)>;
+    /// What a step recording tells the program after each step: the stream that collects the take
+    /// and the number of events so far (1.01 posts message 0x464 to the window SeqStepRecSetup
+    /// got, with these as wParam and lParam).
+    using StepNotify = std::function<void(StreamHandle stream, std::uint32_t count)>;
     /// SeqStepRecSetup: starts a step recording into a new stream of `seq`, whose handle it returns
     /// (0 when there is no such sequence).
     StreamHandle stepRecSetup(SeqHandle seq, StepNotify notify);
@@ -662,7 +663,6 @@ private:
     /// punch's cut events, kept in a stream of their own.
     struct Take {
         bool recording = false;
-        bool pending = false; // stopped, not cleaned up yet
         SeqHandle seq = 0;
         StreamHandle stream = 0;
         StreamHandle cut = 0;

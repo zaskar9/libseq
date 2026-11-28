@@ -1,0 +1,248 @@
+mode oracle
+#! input TAKE.TXT
+#! secs 120
+# SeqRecordCleanup works on the stream of the last take, whatever the take is doing.
+load TTSSEQ.DLL
+call.w SEQOPEN 0000 0000
+buf 0 16
+buf 1 16
+buf 2 64
+echo == SeqRecordCleanup (keep) during a take: it answers 1 with the take's stream, and the take goes on; SeqRecordStop then fills that stream
+call.w SEQCREATESEQ 0000 0000
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 2 0 00 00 00 90 10 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000000
+call.w SEQINSEVT 0100 @2
+fill 2 0 3c 00 00 90 11 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000001
+call.w SEQINSEVT 0100 @2
+fill 2 0 78 00 00 90 12 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000002
+call.w SEQINSEVT 0100 @2
+fill 2 0 b4 00 00 90 13 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000003
+call.w SEQINSEVT 0100 @2
+fill 2 0 f0 00 00 90 14 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000004
+call.w SEQINSEVT 0100 @2
+fill 2 0 2c 01 00 90 15 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000005
+call.w SEQINSEVT 0100 @2
+fill 2 0 68 01 00 90 16 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000006
+call.w SEQINSEVT 0100 @2
+fill 2 0 a4 01 00 90 17 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000007
+call.w SEQINSEVT 0100 @2
+call.w SEQSETSTREAMPARAM 0100 0007 d:00000000
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0010 d:00000000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSTANDBYSEQ 0000
+sleep 200
+call.w SEQRECORDSTART 0000 d:00000000 d:00000000 null
+sleep 500
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQRECCOUNT
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+sleep 500
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQRECCOUNT
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+call.w SEQRECORDSTOP
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQRECCOUNT
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.d SEQSTREAMLEN 0101
+call.d SEQSEEK 0101 0000 d:00000000
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+sleep 100
+call.w SEQDESTROYSEQ 0001
+echo == after a take: kept, and kept again; a new stream; discarded: the kept stream is gone, and a new stream gets its handle; kept once more: that stream's handle
+call.w SEQCREATESEQ 0000 0000
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 2 0 00 00 00 90 10 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000000
+call.w SEQINSEVT 0100 @2
+fill 2 0 3c 00 00 90 11 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000001
+call.w SEQINSEVT 0100 @2
+fill 2 0 78 00 00 90 12 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000002
+call.w SEQINSEVT 0100 @2
+fill 2 0 b4 00 00 90 13 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000003
+call.w SEQINSEVT 0100 @2
+fill 2 0 f0 00 00 90 14 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000004
+call.w SEQINSEVT 0100 @2
+fill 2 0 2c 01 00 90 15 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000005
+call.w SEQINSEVT 0100 @2
+fill 2 0 68 01 00 90 16 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000006
+call.w SEQINSEVT 0100 @2
+fill 2 0 a4 01 00 90 17 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000007
+call.w SEQINSEVT 0100 @2
+call.w SEQSETSTREAMPARAM 0100 0007 d:00000000
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0010 d:00000000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSTANDBYSEQ 0000
+call.w SEQRECORDSTART 0000 d:00000000 d:00000000 null
+sleep 500
+call.w SEQRECORDSTOP
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0000 0000 @1
+dump 1 0 2
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0000 0000 @1
+dump 1 0 2
+call.w SEQCREATESTREAM 0001 0000 0000
+sleep 100
+call.w SEQDESTROYSEQ 0001
+echo == step recording: the message's first word is the take's stream; SeqRecordCleanup (keep) gives that stream and the step recording goes on, also after SeqStepRecTerm
+call.w SEQCREATESEQ 0000 0000
+call.w SEQCREATESTREAM 0001 0000 0000
+fill 2 0 00 00 00 90 10 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000000
+call.w SEQINSEVT 0100 @2
+fill 2 0 3c 00 00 90 11 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000001
+call.w SEQINSEVT 0100 @2
+fill 2 0 78 00 00 90 12 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000002
+call.w SEQINSEVT 0100 @2
+fill 2 0 b4 00 00 90 13 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000003
+call.w SEQINSEVT 0100 @2
+fill 2 0 f0 00 00 90 14 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000004
+call.w SEQINSEVT 0100 @2
+fill 2 0 2c 01 00 90 15 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000005
+call.w SEQINSEVT 0100 @2
+fill 2 0 68 01 00 90 16 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000006
+call.w SEQINSEVT 0100 @2
+fill 2 0 a4 01 00 90 17 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000007
+call.w SEQINSEVT 0100 @2
+call.w SEQSETSTREAMPARAM 0100 0007 d:00000000
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0010 d:00000000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSTANDBYSEQ 0000
+win
+call.v SEQSTEPRECPARAMS d:00000000 0077 0000
+call.w SEQSTEPRECSETUP 0001 hwnd
+sleep 500
+call.d SEQRECCOUNT
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+sleep 500
+call.d SEQRECCOUNT
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+call.w SEQSTEPRECTERM
+call.d SEQSTREAMLEN 0101
+call.d SEQSEEK 0101 0000 d:00000000
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 0 0 ee ee ee ee ee ee ee ee
+call.w SEQGETEVT 0101 @0
+dump 0 0 8
+call.w SEQNXTEVT 0101
+fill 1 0 00 00
+call.w SEQRECORDCLEANUP 0001 0001 0000 @1
+dump 1 0 2
+call.d SEQSTREAMLEN 0100
+call.d SEQSTREAMLEN 0101
+sleep 100
+call.w SEQDESTROYSEQ 0001
+call.w SEQCLOSE

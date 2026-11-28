@@ -997,8 +997,10 @@ uint32_t SeqGetDur(const HSEQ seq) {
 }
 
 HSTREAM SeqStepRecSetup(const HSEQ seq, void* hwnd) {
-    return engine().stepRecSetup(
-        seq, [hwnd](const std::uint32_t count) { platform().postMessage(hwnd, 0x0464, 0x0100, count); });
+    return engine().stepRecSetup(seq, [hwnd](const libseq::StreamHandle stream, const std::uint32_t count) {
+        // the message's first word is the stream that collects the take
+        platform().postMessage(hwnd, 0x0464, stream, count);
+    });
 }
 
 void SeqStepRecParams(const uint32_t position, const uint16_t duration, const uint16_t velocity) {

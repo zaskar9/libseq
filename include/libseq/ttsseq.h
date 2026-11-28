@@ -335,9 +335,12 @@ uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC 
 /** 109: ends the take and puts it into its stream, which is empty until then. 0 when nothing
  *  was recorded, and when no take runs. Turns the metronome off when parameter 14 is set now. */
 uint16_t SeqRecordStop(void);
-/** 110: ends the take. *stream is read and written: kept with 0 there, the take becomes a new
- *  stream, whose handle goes there; kept with a stream there, the two are merged into a new one.
- *  reserved has no effect found (the programs pass 0). See ttsseq-api.md. */
+/** 110: keeps or discards the stream of the last take (or step recording). *stream is read and
+ *  written: kept with 0 there, the take's stream stays and its handle goes there; kept with a
+ *  stream there, the two are merged into a new one. It does not look at what the take is doing:
+ *  during a take it returns 1 and the take goes on, and it works again when called again. 0 when
+ *  there was no take, or when its stream is gone (the DLL crashes then). reserved has no effect
+ *  found (the programs pass 0). See ttsseq-api.md. */
 uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t reserved, HSTREAM* stream);
 /** 111: 1 while stopped, 0 while the transport runs: also for a playback that has nothing left to
  *  play, until SeqIdle has taken note of its end. */
