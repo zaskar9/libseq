@@ -28,7 +28,8 @@ std::uint8_t byte(const std::int32_t v) {
 
 /// The VARS chunk (89 bytes): the times and the transport, metronome, filter and tempo ratio
 /// parameters, and the end of the sequence.
-Writer vars(const Sequence& s, const Tick end, const std::uint16_t source) {
+Writer vars(const Sequence& s, const Tick end, const std::uint16_t source,
+            const std::span<const std::uint8_t> program) {
     std::vector<std::uint8_t> v(89, 0);
     const auto put32 = [&v](const std::size_t at, const std::uint32_t x) {
         for (std::size_t i = 0; i < 4; ++i) {
@@ -36,8 +37,19 @@ Writer vars(const Sequence& s, const Tick end, const std::uint16_t source) {
         }
     };
     put32(0, s.now);
-    // 4 to 11, the program's From and Thru, stay 0. 12 is the tonic of the first key signature
-    // (7 semitones per sharp: 5 for one flat, F).
+    // The program's part, as the save callback left it (Engine::programVars): 4 to 11 (its From
+    // and Thru), 14, 40 to 56 and 64 to 72. Without a callback they are 0.
+    for (std::size_t i = 0; i < 8; ++i) {
+        v[4 + i] = program[i];
+        v[65 + i] = program[30 + i];
+    }
+    v[14] = program[9];
+    v[40] = program[10];
+    for (std::size_t i = 0; i < 16; ++i) {
+        v[41 + i] = program[12 + i];
+    }
+    v[64] = program[28];
+    // 12 is the tonic of the first key signature (7 semitones per sharp: 5 for one flat, F).
     const int key = s.meterMap.entries().front().key;
     v[12] = static_cast<std::uint8_t>(((key * 7) % 12 + 12) % 12);
     v[13] = static_cast<std::uint8_t>(source); // the engine's clock source (a load sets it again)
@@ -55,7 +67,7 @@ Writer vars(const Sequence& s, const Tick end, const std::uint16_t source) {
     v[34] = byte(s.param(qp::kCountIn));
     v[35] = 0xff; // the same in every file 1.01 writes
     v[36] = 0xff;
-    v[37] = 1;
+    v[37] = s.param(qp::kThruMode) != 0 ? 1 : 0; // MIDI thru is on (a load does not read it)
     v[38] = byte(s.param(qp::kFilter));
     v[57] = byte(s.param(qp::kAutoRestart));
     v[58] = byte(s.tempoRatio);
@@ -165,11 +177,14 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
     Writer b;
     b.u16(s->ppq);
     chunk(w, wrk::TIMEBASE, b);
-    chunk(w, wrk::VARS, vars(*s, end, clockSource_));
     emit(io_, w);
-    if (ask(fileproc::kVars, seq) == 0) {
+    // the program fills its part of VARS before the chunk is written
+    programVars_.fill(0);
+    if (ask(fileproc::kVars, fileproc::kProgramVars) == 0) {
         return fail();
     }
+    chunk(w, wrk::VARS, vars(*s, end, clockSource_, programVars_));
+    emit(io_, w);
     // the kinds of string events, when any is registered
     if (!kinds_.empty()) {
         b = Writer{};

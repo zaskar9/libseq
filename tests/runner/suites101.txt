@@ -112,3 +112,4 @@ thrumode
 searchflag
 searchsync
 rewind
+varsblock

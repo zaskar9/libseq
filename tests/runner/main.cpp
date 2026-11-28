@@ -355,6 +355,7 @@ Pass runPass(const Setup& setup) {
     if (!setup.iniName.empty()) {
         readIni(inputs / setup.iniName, capture);
     }
+    probe.block = [](const std::uint16_t word) { return LibSeqProgramVars(word); };
     probe.advance = [&capture](std::uint32_t ms) {
         while (ms-- > 0) {
             capture.step();

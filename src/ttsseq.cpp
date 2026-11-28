@@ -1320,6 +1320,10 @@ void LibSeqUnload(void) {
     slot().reset();
 }
 
+uint8_t* LibSeqProgramVars(const uint16_t word) {
+    return word == libseq::fileproc::kProgramVars ? engine().programVars().data() : nullptr;
+}
+
 // NOLINTEND(readability-identifier-naming)
 
 } // extern "C"

@@ -74,8 +74,9 @@ typedef uint16_t (*SEQSYSXRECEIVEPROC)(uint32_t received, uint32_t freeMemory);
 /** A load or save (SeqLoadCakewalkFile, SeqSaveCakewalkFile): (code, word, value). Load: 0xFE with
  *  the file when it is open, each chunk's type with the file before the engine reads it (return 1
  *  for a chunk the program read itself), 3 when the VARS chunk is done, 0xFF with the file at the
- *  end. Save: 0xFE with 0 first and with a percentage after each stream and bank, 3 after VARS (0 at
- *  either of the first two cancels the save), 0xFF with the file before the end marker. */
+ *  end. Save: 0xFE with 0 first and with a percentage after each stream and bank, 3 before VARS is
+ *  written (0 at either of the first two cancels the save), 0xFF with the file before the end
+ *  marker. With 3 the word is a handle to the program's part of VARS (LibSeqProgramVars). */
 typedef uint16_t (*SEQFILEPROC)(uint16_t code, uint16_t word, uint32_t value);
 
 /* ---- the exports of TTSSEQ.DLL 1.01, by ordinal */
@@ -513,6 +514,13 @@ void LibSeqReceive(const uint8_t* message, size_t length);
 /** As when Windows unloads the DLL: the engine and all it holds go; the next call starts a new
  *  one. The platform stays installed. */
 void LibSeqUnload(void);
+/** As GlobalLock on the word that comes with code 3 in a load or save callback (SEQFILEPROC): the
+ *  program's part of the VARS chunk, 38 bytes. NULL for any other word. In a load the engine has
+ *  filled it from the file; in a save it is all 0 and the program fills it, before VARS is
+ *  written. Offset in the block and byte of VARS: 0 to 7 are 4 to 11 (the program's From and
+ *  Thru), 9 is 14, 10 is 40, 12 to 27 are 41 to 56, 28 is 64, 30 to 37 are 65 to 72; offsets 8,
+ *  11 and 29 are not stored. */
+uint8_t* LibSeqProgramVars(uint16_t word);
 
 /* NOLINTEND(modernize-use-using, modernize-avoid-c-arrays, readability-identifier-naming) */
 

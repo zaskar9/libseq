@@ -1342,6 +1342,28 @@ One prediction was left to make. If the standby sequence is rewound by `SeqRewin
 with auto-rewind on must start at its rewind time. On the DLL it did: the note at tick 0 did
 not play (suite `rewind`).
 
+### 61. A handle, not a number (2026-11-28)
+
+The load and save callbacks get a word with code 3 that "is not the file". Its values in the
+probes showed no pattern, so the suites mask it. Question C7 asked what it is.
+
+It is a global memory handle. Before it calls the program for VARS, the engine allocates a
+block of 38 bytes and passes its handle. A load has put the program's part of the chunk into
+it: Cakewalk's From and Thru, its auto-save minutes, its punch settings. A save hands the
+block over empty and writes VARS with what the program put there. That is why libseq's files
+had zeros where Cakewalk's have From and Thru: "the engine does not keep them" was right, but
+it does carry them.
+
+A script could not have found this by looking at the number. It could show it once the
+reading had said what to do with it. The probe got two commands that lock such a handle
+inside a callback. A save whose callback wrote 01 to 26 into the block gave a file with those
+bytes in VARS, at the places read. A load of that file gave them back, but for three offsets
+that are not stored. And four bytes written to the file at code 3 landed before VARS, not
+after it: the engine writes the chunk after the call (suite `varsblock`).
+
+One more byte fell out of the same routine. Byte 37 of VARS was "1 in every file". It is 1
+when MIDI thru is on.
+
 ## In this folder
 
 | File | Content |

@@ -317,9 +317,14 @@ using FileProc = std::function<std::uint32_t(std::uint16_t code, std::uint16_t w
 
 namespace fileproc {
 inline constexpr std::uint16_t kStart = 0xfe; // load: the file is open; save: a percentage
-inline constexpr std::uint16_t kVars = 3;     // the VARS chunk is done (the word is not the file)
+inline constexpr std::uint16_t kVars = 3;     // the program's part of VARS: load, to read; save, to fill
 inline constexpr std::uint16_t kEnd = 0xff;   // the end; a save appends the program's chunks here
 inline constexpr std::uint16_t kFile = 7;     // the file word libseq passes (1.01's DOS handle)
+/// The word libseq passes with kVars. 1.01 passes a global memory handle to a block of 38 bytes
+/// there; libseq keeps the block itself (Engine::programVars).
+inline constexpr std::uint16_t kProgramVars = 1;
+/// The size of the program's part of VARS.
+inline constexpr std::size_t kProgramVarsSize = 38;
 } // namespace fileproc
 
 /// The program's callback of a start that waits (`StartProc`): (code, value, value). 1 counting
@@ -545,6 +550,14 @@ public:
     /// position. Read and write return the bytes moved; all give 0 with no file open.
     std::uint32_t ioSeek(std::int32_t offset, int origin);
     std::size_t ioRead(std::uint8_t* to, std::size_t count);
+    /// The program's part of the VARS chunk of a `.WRK` file: 38 bytes that the engine carries
+    /// between the file and the program and does not use. A load fills them from the file and
+    /// then calls the callback with fileproc::kVars. A save clears them, calls the callback
+    /// with fileproc::kVars before it writes VARS, and writes what the callback put there.
+    /// Offset in the block and byte of VARS: 0 to 7 are 4 to 11 (the program's From and Thru),
+    /// 9 is 14, 10 is 40, 12 to 27 are 41 to 56, 28 is 64, 30 to 37 are 65 to 72. Offsets 8, 11
+    /// and 29 are not stored.
+    [[nodiscard]] std::span<std::uint8_t> programVars() noexcept { return programVars_; }
     std::size_t ioWrite(const std::uint8_t* from, std::size_t count);
 
     /// SeqLoadCakewalkFile: a new sequence from a `.WRK` file; 0 when it fails (fileError() says why).
@@ -590,6 +603,7 @@ private:
     std::map<std::uint8_t, EventKind> kinds_;
     std::map<std::uint8_t, std::string> kindNames_;
     OpenFile io_;
+    std::array<std::uint8_t, fileproc::kProgramVarsSize> programVars_{};
     Platform* platform_ = nullptr;
     std::unique_ptr<Player> player_;
     SeqHandle standby_ = 0;
@@ -657,7 +671,7 @@ private:
         unsigned held = 0; // clocks taken with the Start or Continue
         bool stopKept = false;
         std::optional<Tick> position;
-        std::optional<Tick> sought; // a Song Position that came while this start waits
+        std::optional<Tick> sought; // the Song Position this start has taken
     };
     ClockSync clockSync_;
     /// MIDI Time Code: the engine's count of quarter frames and what a wait, a chase and a

@@ -29,7 +29,7 @@ std::int32_t u32At(const std::vector<std::uint8_t>& v, const std::size_t off) {
 
 /// The sequence parameters a VARS chunk (89 bytes) sets.
 void applyVars(Sequence& s, const std::vector<std::uint8_t>& v) {
-    // bytes 4 to 11 are the program's From and Thru; 1.01 does not keep them and writes 0
+    // (bytes 4 to 11, 14, 40 to 56 and 64 to 72 are the program's: Engine::programVars)
     s.now = static_cast<Tick>(u32At(v, 0));
     s.clockSource = v[13];
     s.setParam(qp::kZeroControllers, v[17]);
@@ -437,7 +437,22 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
                 if (source == kSourceInternal) {
                     clockRatio(s.tempoRatio < s.tempoRatios.size() ? s.tempoRatios.at(s.tempoRatio) : 64);
                 }
-                ask(fileproc::kVars, h);
+                // the program's part of the chunk, for the callback to read
+                programVars_.fill(0);
+                const auto var = [&](const std::size_t at) -> std::uint8_t {
+                    return at < len ? io_.data[base + at] : std::uint8_t{0};
+                };
+                for (std::size_t i = 0; i < 8; ++i) {
+                    programVars_.at(i) = var(4 + i);
+                    programVars_.at(30 + i) = var(65 + i);
+                }
+                programVars_.at(9) = var(14);
+                programVars_.at(10) = var(40);
+                for (std::size_t i = 0; i < 16; ++i) {
+                    programVars_.at(12 + i) = var(41 + i);
+                }
+                programVars_.at(28) = var(64);
+                ask(fileproc::kVars, fileproc::kProgramVars);
             }
         }
         loader.finish();

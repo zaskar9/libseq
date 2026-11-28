@@ -1446,10 +1446,12 @@ libseq writes the same bytes (`src/wrk_write.cpp`) [probe].
   TRKPATCH (14) when there is a patch, TRKREPS (12) when the loop count is neither 1 nor 9999,
   TRKOFFS (9) when time+ is not 0, TRKVOL (19) when there is a volume or a pan; then one SYSEX
   (6) per bank and END.
-- VARS (89 bytes): Now at 0; From and Thru (4 to 11) are 0, the engine does not keep them; 12 is
-  the tonic of the first key signature (7 semitones per sharp); then the transport, metronome and
-  filter parameters; 35 and 36 are FF, 37 is 1; 58 to 61 the selected tempo ratio and the three
-  ratios; 73 the end of the song (the longest stream).
+- VARS (89 bytes): Now at 0; 4 to 11, 14, 40 to 56 and 64 to 72 are the program's, which the
+  save callback fills and which are 0 without one (The file callbacks, below); 12 is the tonic
+  of the first key signature (7 semitones per sharp); then the transport, metronome and filter
+  parameters; 35 and 36 are FF; 37 is 1 when MIDI thru is on (parameter 7 not 0) and 0 when it
+  is off, and a load does not read it [code, then suite `varsblock`]; 58 to 61 the selected
+  tempo ratio and the three ratios; 73 the end of the song (the longest stream).
 - TRACK: the stream's position, its name cut into two Pascal strings of 15 characters, channel,
   key+, vel+, port and the flags (2 muted, 4 looped, 0x10 archived).
 
@@ -1546,11 +1548,22 @@ being the one passed to the load or save call [trace of Cakewalk Apprentice 1.04
 - Save: `0xFE` with a percentage (0, 14, 28, ... 100) for the progress bar, and `0xFF` with the
   open file at the end, before the engine's end marker: the program appends its own chunks there
   (Apprentice: the comments, as type byte, length, text length, text).
-- Code 3 comes once in both, right after the VARS chunk, with a word that is not the file. The
-  load does not report VARS itself: the engine reads it and then calls with code 3 (the file
-  stands at the end of VARS). In a save, 0 from code 3 cancels the save, and so does 0 from the
-  first 0xFE.
-- Save in full: 0xFE with 0 (0 cancels before anything is written), code 3 after VARS, then 0xFE
+- Code 3 comes once in both, for the VARS chunk. Its word is a global memory handle to a block
+  of 38 bytes: the program's part of VARS, which the engine carries between the file and the
+  program and does not use [code, question C7; suite `varsblock`]. The program locks the handle
+  (`GlobalLock`) while the callback runs; the engine frees the block when it is done with VARS.
+  - Load: the engine does not report VARS as a chunk. It reads it, puts the program's bytes
+    into the block and calls with code 3 (the file stands at the end of VARS).
+  - Save: the block is all 0 when the callback gets it. The program fills it, and the engine
+    then builds VARS with it and writes the chunk: code 3 comes before VARS is in the file,
+    after the header and the timebase chunk. Without a callback the program's bytes are 0 in
+    the file. 0 from code 3 cancels the save, and so does 0 from the first 0xFE.
+  - The block, by offset, and the VARS byte it comes from and goes to: 0 to 3 are 4 to 7
+    (Cakewalk's From), 4 to 7 are 8 to 11 (Thru), 9 is 14 (auto-save minutes), 10 is 40, 12
+    to 27 are 41 to 56, 28 is 64 (punch), 30 to 33 are 65 to 68 (punch in), 34 to 37 are 69 to
+    72 (punch out). Offsets 8, 11 and 29 are not stored; a load leaves them 0. The meanings are
+    Cakewalk's (`installation-media.md`); the engine only moves the bytes.
+- Save in full: 0xFE with 0 (0 cancels before anything is written), code 3 before VARS, then 0xFE
   with the percentage done after each stream and each sysex bank (done × 100 / count: 16, 33, 50,
   66, 83, 100 for six streams), and 0xFF with the file before the end marker. A cancelled or
   failed save leaves no file.
@@ -2082,8 +2095,7 @@ function the oracle suites call, found by trying layouts through the probe. Note
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
 - Recording: what the third word of `SeqRecordCleanup` does.
-- The word that comes with code 3 in the file callbacks; how 3.00 reads string events without a
-  load callback.
+- How 3.00 reads string events without a load callback.
 - Wine 9.0's ALSA driver passes Song Position Pointer and other system common messages to ALSA
   in a buffer that has gone out of scope, so the fake port logs them as zeros (`sysex 00 00 00`);
   Wine's `+midi` trace has the real bytes.

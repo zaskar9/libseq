@@ -164,9 +164,9 @@ std::uint32_t Probe::callbackBody(const FarPtr fn, const std::vector<std::uint16
             if (!matches(d)) {
                 continue;
             }
-            static const std::array<const char*, 17> kQuiet = {
-                "letw", "ret",   "fill",    "fillcb", "put",   "putw", "buf",        "let",  "add",
-                "set",  "cbret", "cbyield", "cbmask", "cbptr", "dxs",  "cbretafter", "sleep"};
+            static const std::array<const char*, 18> kQuiet = {
+                "letw", "ret", "fill",  "fillcb",  "fillh",  "put",   "putw", "buf",        "let",
+                "add",  "set", "cbret", "cbyield", "cbmask", "cbptr", "dxs",  "cbretafter", "sleep"};
             const std::vector<std::string> t = tokens(d.line);
             const bool loud =
                 t.empty() || std::none_of(kQuiet.begin(), kQuiet.end(), [&t](const char* q) { return t[0] == q; });
@@ -392,6 +392,29 @@ void Probe::run(const std::string& line) {
         } else if (std::uint8_t* b = mem.at(at, t.size() - 3)) {
             for (std::size_t i = 3; i < t.size(); ++i) {
                 b[i - 3] = static_cast<std::uint8_t>(num(t[i], 16));
+            }
+        }
+    } else if (cmd == "dumph" || cmd == "fillh") {
+        // word K of the running callback is a handle to a block (the DLL: a global memory handle)
+        const auto k = num(arg(1), 10) & 7U;
+        const auto off = num(arg(2), 0);
+        std::uint8_t* b = block ? block(cw_[k]) : nullptr;
+        if (cmd == "dumph") {
+            const auto len = num(arg(3), 0);
+            out_ << "dump h" << k << '+' << off << ":\n";
+            if (b != nullptr) {
+                for (unsigned long i = 0; i < len; ++i) {
+                    const char* sep = " ";
+                    if (i % 16 == 0) {
+                        sep = i == 0 ? "  " : "\n  ";
+                    }
+                    out_ << sep << hex(b[off + i], 2);
+                }
+                out_ << '\n';
+            }
+        } else if (b != nullptr) {
+            for (std::size_t i = 3; i < t.size(); ++i) {
+                b[off + i - 3] = static_cast<std::uint8_t>(num(t[i], 16));
             }
         }
     } else if (cmd == "time") {

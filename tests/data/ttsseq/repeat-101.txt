@@ -111,5 +111,6 @@ ok   thru: midi: 266 messages in the same order
 ok   thrumode: midi: 44 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
+ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-114 of 114 suites agree
+115 of 115 suites agree

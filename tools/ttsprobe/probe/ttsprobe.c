@@ -48,6 +48,10 @@
  *   dumpcb K OFF LEN          inside a callback: hex dump of LEN bytes at the far pointer in words
  *                             K (segment) and K+1 (offset) of the callback, plus OFF
  *   fillcb K OFF HEX...       inside a callback: write bytes there (an event procedure's event)
+ *   dumph K OFF LEN           inside a callback: word K of the callback is a global memory handle;
+ *                             lock it and dump LEN bytes at OFF (the block that comes with code 3
+ *                             in the load and save callbacks)
+ *   fillh K OFF HEX...        inside a callback: write bytes into that block
  *   cbmask HEX [merge]        callback words whose bit is set print as "----" (values that differ
  *                             from run to run, such as free memory); with "merge", repeated calls
  *                             that differ only in those words are counted as one
@@ -206,7 +210,7 @@ static DWORD cbrecord(int id, int n, WORD w0, WORD w1, WORD w2, WORD w3, WORD w4
             ++g_dodepth;
             for (i = 0; i < g_ndo; ++i)
                 if (g_do[i].id == id && (g_do[i].match < 0 || (WORD)g_do[i].match == w0)) {
-                    static const char* quiet[] = { "letw", "ret", "fill", "fillcb", "put", "putw", "buf", "let", "add", "set", "cbret", "cbyield",
+                    static const char* quiet[] = { "letw", "ret", "fill", "fillcb", "fillh", "put", "putw", "buf", "let", "add", "set", "cbret", "cbyield",
                                                    "cbmask", "cbptr", "dxs", "cbretafter", "sleep", NULL };
                     int q, loud = 1;
                     strcpy(line, g_do[i].line);
@@ -566,6 +570,22 @@ static void run(char* line) {
             q += off;
             while ((t = nexttok(&p)) != NULL && *t) *q++ = (BYTE)strtoul(t, NULL, 16);
         }
+    } else if (strcmp(cmd, "dumph") == 0 || strcmp(cmd, "fillh") == 0) {
+        /* dumph K OFF LEN / fillh K OFF HEX...: word K of the running callback is a global memory handle */
+        int k = atoi(nexttok(&p)) & 7;
+        unsigned off = (unsigned)strtoul(nexttok(&p), NULL, 0);
+        HGLOBAL h = (HGLOBAL)g_cw[k];
+        BYTE far* q = h ? (BYTE far*)GlobalLock(h) : NULL;
+        if (cmd[0] == 'd') {
+            unsigned len = (unsigned)strtoul(nexttok(&p), NULL, 0);
+            fprintf(g_out, "dump h%d+%u:\n", k, off);
+            if (q) hexdump(q + off, len);
+        } else if (q) {
+            char* t;
+            BYTE far* d = q + off;
+            while ((t = nexttok(&p)) != NULL && *t) *d++ = (BYTE)strtoul(t, NULL, 16);
+        }
+        if (q) GlobalUnlock(h);
     } else if (strcmp(cmd, "dumpr") == 0) {
         unsigned len = (unsigned)strtoul(nexttok(&p), NULL, 0);
         BYTE far* q = (BYTE far*)g_r;

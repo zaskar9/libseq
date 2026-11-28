@@ -64,6 +64,7 @@ types whose names begin with `LibSeq` stand in for that:
 | the program's message loop during a wait | `LIBSEQPLATFORM.wait` |
 | `PostMessage` (step recording) | `LIBSEQPLATFORM.postMessage` |
 | loading and unloading the DLL (`WEP`) | the first call; `LibSeqUnload` |
+| `GlobalLock` on the handle that comes with code 3 in a file callback (the program's part of the VARS chunk) | `LibSeqProgramVars` |
 
 A host installs its platform with `LibSeqSetPlatform` before `SeqOpen`.
 
