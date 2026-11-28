@@ -1208,6 +1208,21 @@ A probe with four streams settled it. A stream has no name until `SeqSetStreamNa
 one. An empty name takes the name away again, and the call returns 0. Only a stream with a
 name gets the chunk. Suite `nameless`.
 
+### 54. A ratio nobody hears (2026-11-28)
+
+The routine that gives the clock its tempo ratio begins with a test: with MIDI sync or time
+code as the clock source it returns at once. That was read on the way to the measured speed,
+and it made a prediction that reaches past time code. Select a ratio while an external source
+is set, go back to the internal clock, and the playback runs at the old ratio, though the
+sequence says otherwise.
+
+The DLL does that, and two more things that go through the same routine. The ports' closing
+and opening, which set the ratio to 1.0, leave it alone under an external source. And a load
+sets the clock source to the file's first and selects the file's ratio after, so whether the
+ratio reaches the clock depends on the file's source, not on the one selected before. A file
+saved under time code showed the last part, and one more thing: the file carries the clock
+source, which libseq had not written. Suite `ratiosrc`.
+
 ## In this folder
 
 | File | Content |

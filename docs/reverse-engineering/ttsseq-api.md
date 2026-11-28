@@ -779,6 +779,12 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
     1.0 when the ports open and when they close. `SeqSetTempoRatio` changes a sequence's ratio
     and reaches the clock only when that ratio is selected again. A MIDI file load,
     `SeqCreateSeq`, `SeqSetPlayingSeq` and a start leave it.
+    All of this holds while the internal clock is the clock source. While MIDI sync or time
+    code is selected nothing sets the clock's ratio: not `SeqSelectTempoRatio`, and not the
+    opening or the closing of the ports. The clock keeps the ratio it had, also after the
+    internal clock is selected again. A Cakewalk load sets the clock source to the file's
+    before it selects the file's ratio, so that ratio reaches the clock when the file's
+    source is the internal clock, whatever was selected before [code, then suite `ratiosrc`].
   - The ppq is that of the playing sequence as `SeqSetPlayingSeq` found it, and 120 when the
     ports open. `SeqSetPPQ` after that does not reach the clock, nor does a start or a load. A
     sequence played with another ppq than the clock's runs at the clock's: at 96 ppq under a
@@ -1351,6 +1357,10 @@ libseq writes the same bytes (`src/wrk_write.cpp`) [probe].
   ratios; 73 the end of the song (the longest stream).
 - TRACK: the stream's position, its name cut into two Pascal strings of 15 characters, channel,
   key+, vel+, port and the flags (2 muted, 4 looped, 0x10 archived).
+
+The file says which clock source the engine had when it was saved (the byte at 13 of the
+VARS chunk), and a load selects that source again [probe, suite `ratiosrc`: a file saved
+while time code was selected]. libseq had written 0 there.
 
 A stream has a name only once it was given one: `SeqCreateStream` gives none, and
 `SeqSetStreamName` with an empty name takes the name away and returns 0. A stream without a
@@ -1974,8 +1984,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
     tempo where a tick is longer than the timer's period the two can differ by a run.
   - The label of drop frame code goes through a conversion that was not read. libseq takes
     the label at 30 frames a second, as the scripts of 2026-11-02 found for whole minutes.
-  - While MIDI sync or time code is the clock source, selecting a tempo ratio does not reach
-    the clock [code]. Not tried with a script; libseq lets it through.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.

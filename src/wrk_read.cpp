@@ -427,8 +427,16 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
             io_.pos = base + len;
             if (type == wrk::VARS) {
                 // the file's selected tempo ratio is the clock's from here on, as after
-                // SeqSelectTempoRatio (suite runtempo)
-                ratioSelected(s.tempoRatio < s.tempoRatios.size() ? s.tempoRatios.at(s.tempoRatio) : 64);
+                // SeqSelectTempoRatio (suite runtempo). The load sets the clock source to the
+                // file's first, so the ratio reaches the clock when that is the internal clock
+                // (suite ratiosrc).
+                const std::uint16_t source =
+                    s.clockSource == kSourceMidi || s.clockSource == kSourceCode || s.clockSource == kSourceInternal
+                        ? s.clockSource
+                        : clockSource_;
+                if (source == kSourceInternal) {
+                    clockRatio(s.tempoRatio < s.tempoRatios.size() ? s.tempoRatios.at(s.tempoRatio) : 64);
+                }
                 ask(fileproc::kVars, h);
             }
         }

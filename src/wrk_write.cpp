@@ -28,7 +28,7 @@ std::uint8_t byte(const std::int32_t v) {
 
 /// The VARS chunk (89 bytes): the times and the transport, metronome, filter and tempo ratio
 /// parameters, and the end of the sequence.
-Writer vars(const Sequence& s, const Tick end) {
+Writer vars(const Sequence& s, const Tick end, const std::uint16_t source) {
     std::vector<std::uint8_t> v(89, 0);
     const auto put32 = [&v](const std::size_t at, const std::uint32_t x) {
         for (std::size_t i = 0; i < 4; ++i) {
@@ -40,6 +40,7 @@ Writer vars(const Sequence& s, const Tick end) {
     // (7 semitones per sharp: 5 for one flat, F).
     const int key = s.meterMap.entries().front().key;
     v[12] = static_cast<std::uint8_t>(((key * 7) % 12 + 12) % 12);
+    v[13] = static_cast<std::uint8_t>(source); // the engine's clock source (a load sets it again)
     v[17] = byte(s.param(qp::kZeroControllers));
     v[18] = byte(s.param(qp::kSendSpp));
     v[19] = byte(s.param(qp::kUseContinue));
@@ -164,7 +165,7 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
     Writer b;
     b.u16(s->ppq);
     chunk(w, wrk::TIMEBASE, b);
-    chunk(w, wrk::VARS, vars(*s, end));
+    chunk(w, wrk::VARS, vars(*s, end, clockSource_));
     emit(io_, w);
     if (ask(fileproc::kVars, seq) == 0) {
         return fail();

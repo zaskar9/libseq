@@ -377,6 +377,8 @@ public:
     /// SeqSelectTempoRatio and a Cakewalk load: the ratio selected, of whatever sequence, is the
     /// tempo ratio of the engine's clock from now on (64 is 1.0).
     void ratioSelected(std::uint16_t ratio);
+    /// The clock's tempo ratio, set whatever the clock source (a load, which sets the source first).
+    void clockRatio(std::uint16_t ratio);
     /// SeqDelEvt: the event at the stream's cursor goes (Stream::erase); a string event is freed
     /// first, as when its stream goes (message 3 to its kind's procedure, unless kNoFree).
     bool deleteEvent(Stream& stream);

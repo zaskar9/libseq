@@ -924,7 +924,7 @@ void Engine::close() {
     }
     // the clock's tempo is 100 bpm again and its ratio 1.0, when the ports close (suite runtempo)
     player_->setRunningTempo(Player::kDefaultTempo);
-    player_->setRatio(Player::kDefaultRatio);
+    ratioSelected(Player::kDefaultRatio); // (not while MIDI sync or time code is the clock source)
     // 1.01 sends nothing itself here: it resets its output ports (midiOutReset), and what goes out
     // then is the driver's (Wine's sends All Sound Off and sustain off on every channel). The
     // notes on stay in the engine's table.
@@ -996,6 +996,16 @@ void Engine::freeStringEvents(Stream& stream) {
 }
 
 void Engine::ratioSelected(const std::uint16_t ratio) {
+    // While MIDI sync or time code is the clock source a selected ratio does not reach the
+    // clock: it keeps the one it had, also after the internal clock is selected again (read for
+    // question C10, then suite ratiosrc).
+    if (clockSource_ != kSourceInternal) {
+        return;
+    }
+    player_->setRatio(ratio);
+}
+
+void Engine::clockRatio(const std::uint16_t ratio) {
     player_->setRatio(ratio);
 }
 

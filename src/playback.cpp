@@ -1069,7 +1069,9 @@ void Player::opened(const std::uint32_t now) {
     // the running tempo is 100 bpm again; a playback that runs (started while the ports were
     // closed) follows it until the tempo map changes it (suite openclose)
     setRunningTempo(kDefaultTempo);
-    ratio_ = kDefaultRatio;
+    if (engine_->srcClock() == 0) {
+        ratio_ = kDefaultRatio; // (with MIDI sync or time code selected the clock keeps its ratio)
+    }
     clockPpq_ = kDefaultPpq;
     tickBefore(now);
     lastRunMs_ = now;
