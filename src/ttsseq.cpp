@@ -588,14 +588,24 @@ uint32_t SeqEnumTempos(const HSEQ seq, const uint32_t from, const uint32_t thru,
     return 1;
 }
 
-uint16_t SeqTempoCopy(const HSEQ src, const HSEQ clip, const uint32_t from, const uint32_t thru, uint32_t /*reserved*/,
-                      uint16_t* flag) {
-    const Sequence* s = sequence(src);
-    Sequence* c = sequence(clip);
-    if (s == nullptr || c == nullptr) {
+uint16_t SeqTempoCopy(const HSEQ src, const HSEQ clip, const uint32_t from, const uint32_t thru, const uint16_t cut,
+                      const uint16_t closeUp, uint16_t* flag) {
+    Sequence* s = sequence(src);
+    Sequence* c = clip == 0 ? nullptr : sequence(clip);
+    if (clip == 0 && cut == 0) {
+        return 1; // nothing to do
+    }
+    if (s == nullptr || (clip != 0 && c == nullptr)) {
         return 0;
     }
-    if (c->tempoMap.copyFrom(s->tempoMap, from, thru)) {
+    const bool found = s->tempoMap.hasIn(from, thru);
+    if (c != nullptr) {
+        c->tempoMap.copyFrom(s->tempoMap, from, thru);
+    }
+    if (cut != 0) {
+        s->tempoMap.cut(from, thru, closeUp != 0);
+    }
+    if (found) {
         put<std::uint16_t>(flag, 1);
     }
     return 1;
@@ -838,18 +848,26 @@ uint32_t SeqEnumMeters(const HSEQ seq, const uint16_t from, const uint16_t thru,
 }
 
 uint16_t SeqMeterCopy(const HSEQ src, const HSEQ clip, const uint16_t from, const uint16_t thru, const uint16_t cut,
-                      uint16_t /*reserved*/, uint16_t* flag) {
+                      const uint16_t closeUp, uint16_t* flag) {
     Sequence* s = sequence(src);
-    Sequence* c = sequence(clip);
-    if (s == nullptr || c == nullptr) {
+    Sequence* c = clip == 0 ? nullptr : sequence(clip);
+    if (from == 0 || thru == 0 || from > thru || s == nullptr || (clip != 0 && c == nullptr)) {
         return 0;
     }
-    bool found = false;
-    const bool ok = c->meterMap.copyFrom(s->meterMap, from, thru, cut != 0, s->ppq, found);
+    if (clip == 0 && cut == 0) {
+        return 1; // nothing to do
+    }
+    const bool found = s->meterMap.hasIn(from, thru);
+    if (c != nullptr) {
+        c->meterMap.copyFrom(s->meterMap, from, thru, s->ppq);
+    }
+    if (cut != 0) {
+        s->meterMap.cut(from, thru, closeUp != 0, s->ppq);
+    }
     if (found) {
         put<std::uint16_t>(flag, 1);
     }
-    return ok ? 1 : 0;
+    return 1;
 }
 
 uint16_t SeqMeterPaste(const HSEQ clip, const HSEQ dst, const uint16_t measure, const uint16_t length,

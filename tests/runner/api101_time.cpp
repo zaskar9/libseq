@@ -95,9 +95,9 @@ void defineTime101(Probe& p) {
         const HSEQ clip = a.word();
         const std::uint32_t from = a.dword();
         const std::uint32_t thru = a.dword();
-        const std::uint32_t r = a.dword();
+        const std::uint32_t r = a.dword(); // (scripts write the two words as one double word)
         Out<std::uint16_t> flag(pr, a.ptr());
-        return SeqTempoCopy(src, clip, from, thru, r, flag.ptr());
+        return SeqTempoCopy(src, clip, from, thru, ttsrun::hi(r), ttsrun::lo(r), flag.ptr());
     });
     p.define("SEQTEMPOPASTE", [](Args& a, Probe&) -> std::uint32_t {
         const HSEQ clip = a.word();

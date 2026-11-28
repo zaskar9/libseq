@@ -230,9 +230,11 @@ uint16_t SeqInsTempo(HSEQ seq, uint32_t tick, uint16_t tempo);
 uint16_t SeqDelTempo(HSEQ seq, uint32_t tick);
 /** 60: calls proc per entry from the first on, then (0, 0) (ttsseq-api.md). Returns 1. */
 uint32_t SeqEnumTempos(HSEQ seq, uint32_t from, uint32_t thru, SEQENUMTEMPOPROC proc, uint32_t value);
-/** 61: copies the entries from..thru into clip. Sets *flag to 1 when src has an entry in the range;
- *  reserved has no effect found. Returns 1. */
-uint16_t SeqTempoCopy(HSEQ src, HSEQ clip, uint32_t from, uint32_t thru, uint32_t reserved, uint16_t* flag);
+/** 61: copies the entries from..thru into clip (0 for none). With cut not 0 the entries in the range
+ *  leave src (the last entry src has stays); with closeUp not 0 as well, the entries after thru
+ *  move earlier by thru - from. Sets *flag to 1 when src has an entry in the range. Returns 1. */
+uint16_t SeqTempoCopy(HSEQ src, HSEQ clip, uint32_t from, uint32_t thru, uint16_t cut, uint16_t closeUp,
+                      uint16_t* flag);
 /** 62: pastes clip's entries at the tick, reps times length apart. Returns 1. */
 uint16_t SeqTempoPaste(HSEQ clip, HSEQ dst, uint32_t at, uint32_t length, uint16_t reps, uint16_t slide);
 /** 63: returns 0. */
@@ -295,10 +297,11 @@ uint16_t SeqInsMeter(HSEQ seq, uint16_t measure, int16_t key, uint16_t meter);
 uint16_t SeqDelMeter(HSEQ seq, uint16_t measure);
 /** 89: calls proc per entry from the first on, then (0, 0, 0); measures from 1. Returns 1. */
 uint32_t SeqEnumMeters(HSEQ seq, uint16_t from, uint16_t thru, SEQENUMMETERPROC proc, uint32_t value);
-/** 90: copies the measures from..thru (from 1) into clip, and with cut takes them out of src. Sets
- *  *flag to 1 when src has an entry in the range; reserved has no effect found. 0 unless
- *  1 <= from <= thru. */
-uint16_t SeqMeterCopy(HSEQ src, HSEQ clip, uint16_t from, uint16_t thru, uint16_t cut, uint16_t reserved,
+/** 90: copies the measures from..thru (from 1) into clip (0 for none). With cut not 0 the entries
+ *  in the range leave src (the last entry src has stays); with closeUp not 0 as well, the entries
+ *  after thru move earlier by thru - from measures. Sets *flag to 1 when src has an entry in the
+ *  range. 0 unless 1 <= from <= thru. */
+uint16_t SeqMeterCopy(HSEQ src, HSEQ clip, uint16_t from, uint16_t thru, uint16_t cut, uint16_t closeUp,
                       uint16_t* flag);
 /** 91: pastes clip's entries at the measure, reps times length apart. Returns 1. */
 uint16_t SeqMeterPaste(HSEQ clip, HSEQ dst, uint16_t measure, uint16_t length, uint16_t reps, uint16_t slide);

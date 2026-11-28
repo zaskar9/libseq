@@ -163,7 +163,7 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 58 | `SEQINSTEMPO` | `SeqInsTempo` | `TempoMap::insert` |
 | 59 | `SEQDELTEMPO` | `SeqDelTempo` | `TempoMap::remove` |
 | 60 | `SEQENUMTEMPOS` | `SeqEnumTempos` | `TempoMap::enumCount` |
-| 61 | `SEQTEMPOCOPY` | `SeqTempoCopy` | `TempoMap::copyFrom` |
+| 61 | `SEQTEMPOCOPY` | `SeqTempoCopy` | `TempoMap::copyFrom`, `TempoMap::cut` |
 | 62 | `SEQTEMPOPASTE` | `SeqTempoPaste` | `TempoMap::paste` |
 | 63 | `SEQSWAPTEMPOMAPS` | `SeqSwapTempoMaps` | `Sequence::tempoMap` (swapped) |
 | 64 | `SEQSETFPS` | `SeqSetFps` | `Sequence::setFps` |
@@ -192,7 +192,7 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 87 | `SEQINSMETER` | `SeqInsMeter` | `MeterMap::insert` |
 | 88 | `SEQDELMETER` | `SeqDelMeter` | `MeterMap::remove` |
 | 89 | `SEQENUMMETERS` | `SeqEnumMeters` | `MeterMap::enumCount` |
-| 90 | `SEQMETERCOPY` | `SeqMeterCopy` | `MeterMap::copyFrom` |
+| 90 | `SEQMETERCOPY` | `SeqMeterCopy` | `MeterMap::copyFrom`, `MeterMap::cut` |
 | 91 | `SEQMETERPASTE` | `SeqMeterPaste` | `MeterMap::paste` |
 | 92 | `SEQSWAPMETERMAPS` | `SeqSwapMeterMaps` | `Sequence::meterMap` (swapped) |
 | 93 | `SEQMBT2TICK` | `SeqMBT2Tick` | `MeterMap::toTick` |

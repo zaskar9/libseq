@@ -69,6 +69,12 @@ public:
     /// entries after `from` up to `thru` follow at their distance from `from`. True when `src` has
     /// an entry in [from, thru] (the engine then sets the caller's flag).
     bool copyFrom(const TempoMap& src, Tick from, Tick thru);
+    /// Whether the map has an entry in [from, thru].
+    [[nodiscard]] bool hasIn(Tick from, Tick thru) const noexcept;
+    /// SeqTempoCopy's cut: the entries in [from, thru] leave the map (the last entry it has
+    /// stays), and with `closeUp` the entries after `thru` move earlier by thru - from. The map
+    /// is recomputed (the first entry to tick 0).
+    void cut(Tick from, Tick thru, bool closeUp);
     /// SeqTempoPaste of `clip` into this map at `at`, `reps` times `length` ticks apart. With
     /// `slide` the entries at or after `at` (but the first) move later by length × reps; without,
     /// the entries in [at, at + length × reps] go, the end included.
@@ -144,10 +150,13 @@ public:
     void clear(std::int8_t key, std::uint16_t meter);
 
     /// SeqMeterCopy into this map (the clipboard): measures `from` to `thru` (from 1) of `src`, the
-    /// entry in effect at `from` at measure 1. With `cut` the entries in the range leave `src`.
-    /// False, with nothing done, unless 1 <= from <= thru. `found` tells whether `src` has an entry
-    /// in the range (the engine then sets the caller's flag).
-    bool copyFrom(MeterMap& src, std::uint16_t from, std::uint16_t thru, bool cut, std::uint16_t ppq, bool& found);
+    /// entry in effect at `from` at measure 1. The caller checks 1 <= from <= thru.
+    void copyFrom(const MeterMap& src, std::uint16_t from, std::uint16_t thru, std::uint16_t ppq);
+    /// Whether the map has an entry in measures [from, thru] (from 1).
+    [[nodiscard]] bool hasIn(std::uint16_t from, std::uint16_t thru) const noexcept;
+    /// SeqMeterCopy's cut: the entries in measures [from, thru] leave the map (the last entry it
+    /// has stays), and with `closeUp` the entries after `thru` move earlier by thru - from.
+    void cut(std::uint16_t from, std::uint16_t thru, bool closeUp, std::uint16_t ppq);
     /// SeqMeterPaste of `clip` into this map at `measure` (from 1), `reps` times `length` measures
     /// apart; `slide` and the range removed as for the tempo paste.
     bool paste(const MeterMap& clip, std::uint16_t measure, std::uint16_t length, std::uint16_t reps, bool slide,

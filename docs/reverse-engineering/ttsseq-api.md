@@ -1989,11 +1989,15 @@ with every combination of the last words, 108 meter and 90 tempo cases [probe]. 
 answer it alike; 3.00 too, but its `SeqGetMeterAtIx` returns the last entry instead of
 0xFFFFFFFF past the end. libseq 1.1.0 follows all of it.
 
-- **`SeqTempoCopy(src, clip, from32, thru32, ?32, &flag)`** puts the tempo in effect at `from` at
+- **`SeqTempoCopy(src, clip, from32, thru32, cut, closeUp, &flag)`** puts the tempo in effect at `from` at
   tick 0 of the clipboard and the entries after `from` up to `thru` (included) at their distance
   from `from`, replacing entries at the same tick; the clipboard keeps anything else it had. The
   times are then recomputed. It sets `*flag` to 1 (a word) when `src` has an entry in
-  [from, thru], and returns 1. The fifth argument had no visible effect.
+  [from, thru], and returns 1. What the probes passed as one double word is two words [code,
+  question C3; suite `copycut`]. With `cut` not 0 the entries in [from, thru] leave `src`, one
+  by one, but never the last entry `src` has. With `closeUp` not 0 as well, the entries after
+  `thru` then move earlier by thru − from. `clip` may be 0: a cut without a copy. With no
+  clipboard and no cut the call does nothing and answers 1.
 - **`SeqTempoPaste(clip, dst, at32, length32, reps, slide)`**: with `slide`, the entries at or
   after `at` move later by `length × reps`, all but the first. Without it, the entries from `at`
   to `at + length × reps` go, the end included (so with Apprentice's length, thru − from + 1, the
@@ -2002,11 +2006,13 @@ answer it alike; 3.00 too, but its `SeqGetMeterAtIx` returns the last entry inst
   replacing an entry at the same tick, but never before or instead of the first entry. A paste
   at tick 0 therefore leaves two entries at tick 0, the old first one first. The map is
   recomputed (the first entry to tick 0). It returns 1.
-- **`SeqMeterCopy(src, clip, from, thru, cut, ?, &flag)`** works in measures counted from 1: the
+- **`SeqMeterCopy(src, clip, from, thru, cut, closeUp, &flag)`** works in measures counted from 1: the
   entry in effect at `from` goes to measure 1 of the clipboard, the entries after `from` up to
   `thru` follow at their distance. With `cut` not 0 the entries in [from, thru] leave `src`; the
   later ones keep their measures. It returns 0 and does nothing unless 1 <= from <= thru, else 1,
-  and sets `*flag` as `SeqTempoCopy` does. The sixth word had no visible effect.
+  and sets `*flag` as `SeqTempoCopy` does. The sixth word is `closeUp`, as in `SeqTempoCopy`:
+  with `cut`, the entries after `thru` move earlier by thru − from measures. The last entry
+  the map has is never cut, and `clip` may be 0 [code, then suite `copycut`].
 - **`SeqMeterPaste(clip, dst, measure, length, reps, slide)`** is the tempo paste in measures:
   the clipboard's measure 1 lands at `measure`, repetitions `length` measures apart, the same
   removal (end included) or slide, the same placement after the first entry. When the removal

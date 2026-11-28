@@ -122,17 +122,37 @@ void TempoMap::rescale(const std::uint16_t from, const std::uint16_t to) {
 
 bool TempoMap::copyFrom(const TempoMap& src, const Tick from, const Tick thru) {
     insert(0, src.tempoAt(from));
-    bool found = false;
     for (const TempoEntry& e : src.entries_) {
-        if (e.tick >= from && e.tick <= thru) {
-            found = true;
-            if (e.tick > from) {
-                insert(e.tick - from, e.tempo);
-            }
+        if (e.tick > from && e.tick <= thru) {
+            insert(e.tick - from, e.tempo);
         }
     }
     recalc();
-    return found;
+    return src.hasIn(from, thru);
+}
+
+bool TempoMap::hasIn(const Tick from, const Tick thru) const noexcept {
+    return std::ranges::any_of(entries_,
+                               [from, thru](const TempoEntry& e) { return e.tick >= from && e.tick <= thru; });
+}
+
+void TempoMap::cut(const Tick from, const Tick thru, const bool closeUp) {
+    // The entries in the range go one by one, but never the last one the map has. With
+    // `closeUp` the entries after the range then move earlier by thru - from.
+    std::size_t i = 0;
+    while (i < entries_.size() && entries_[i].tick <= thru) {
+        if (entries_[i].tick >= from && entries_.size() > 1) {
+            entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
+    if (closeUp) {
+        for (; i < entries_.size(); ++i) {
+            entries_[i].tick -= thru - from;
+        }
+    }
+    recalc();
 }
 
 bool TempoMap::insertAfterFirst(const Tick tick, const std::uint16_t tempo, const std::size_t limit) {
@@ -339,36 +359,43 @@ bool MeterMap::insertAfterFirst(const MeterEntry& e, const std::size_t limit) {
     return true;
 }
 
-bool MeterMap::copyFrom(MeterMap& src, const std::uint16_t from, const std::uint16_t thru, const bool cut,
-                        const std::uint16_t ppq, bool& found) {
-    found = false;
-    if (from == 0 || from > thru) {
-        return false;
-    }
+void MeterMap::copyFrom(const MeterMap& src, const std::uint16_t from, const std::uint16_t thru,
+                        const std::uint16_t ppq) {
     const auto m0 = static_cast<std::uint16_t>(from - 1);
     const MeterEntry& first = src.entries_[src.indexAtMeasure(m0)];
     insert(1, first.key, first.meter(), ppq);
     for (const MeterEntry& e : src.entries_) {
         const unsigned m = e.measure + 1U;
-        if (m >= from && m <= thru) {
-            found = true;
-            if (m > from) {
-                insert(static_cast<std::uint16_t>(m - from + 1), e.key, e.meter(), ppq);
-            }
+        if (m > from && m <= thru) {
+            insert(static_cast<std::uint16_t>(m - from + 1), e.key, e.meter(), ppq);
         }
-    }
-    if (cut) {
-        std::erase_if(src.entries_, [from, thru](const MeterEntry& e) {
-            const unsigned m = e.measure + 1U;
-            return m >= from && m <= thru;
-        });
-        if (src.entries_.empty()) {
-            src.entries_.emplace_back();
-        }
-        src.refresh(ppq);
     }
     recalc(ppq);
-    return true;
+}
+
+bool MeterMap::hasIn(const std::uint16_t from, const std::uint16_t thru) const noexcept {
+    return std::ranges::any_of(entries_, [from, thru](const MeterEntry& e) {
+        const unsigned m = e.measure + 1U;
+        return m >= from && m <= thru;
+    });
+}
+
+void MeterMap::cut(const std::uint16_t from, const std::uint16_t thru, const bool closeUp, const std::uint16_t ppq) {
+    // as TempoMap::cut, in measures counted from 1
+    std::size_t i = 0;
+    while (i < entries_.size() && entries_[i].measure + 1U <= thru) {
+        if (entries_[i].measure + 1U >= from && entries_.size() > 1) {
+            entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
+    if (closeUp) {
+        for (; i < entries_.size(); ++i) {
+            entries_[i].measure = static_cast<std::uint16_t>(entries_[i].measure - (thru - from));
+        }
+    }
+    recalc(ppq); // (the first entry to measure 1)
 }
 
 bool MeterMap::paste(const MeterMap& clip, const std::uint16_t measure, const std::uint16_t length,
