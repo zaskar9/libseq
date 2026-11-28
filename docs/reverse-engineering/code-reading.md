@@ -96,6 +96,11 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   on the timer (`state/clock-101.md`, On time code). libseq's separate way of following the
   code went out, and the twenty sections agree. The scripts name an input script and need the
   watchdog, so `watch on` is off in them, but `peek` costs too little to shift a run.
+- **More words on time code** (2026-11-28). `snap` and `diff` around single runs of such a
+  playback listed every byte a quarter frame changes. Read after every run, with code that
+  stopped, paused, jumped or ran at another speed, they showed four behaviours nobody had
+  asked about (`ttsseq-api.md`, Open). They are written down as seen, without suites, and
+  libseq does not have them yet. Question C10 below proposes how to go on.
 - **Access records and coverage: not built yet.** Both need the DLL's code executed one
   instruction at a time, from outside, with only data addresses and code addresses kept.
 
@@ -181,6 +186,7 @@ Each entry starts at level 2. The column "Functions" bounds what may be read if 
 | C7 | What is the word that comes with code 3 in the load and save callbacks? | Its values in the probes show no pattern | `SeqLoadCakewalkFile`, `SeqSaveCakewalkFile`, at the VARS chunk | open |
 | C8 | What does the engine do with a handle it does not hold: does any function check? Level 1 on 2026-11-27 answered it for one function: `SeqSetPlayingSeq` does not check, it stores the handle (suite `playingseq`) | Scripts see crashes and garbage, which says nothing about the cases that happen to work | The handle lookup that the functions share | open |
 | C9 | Is the limit of MIDI Time Code after the offset exactly 4096 quarter notes, and where does it come from? | Scripts found a limit near that value; the exact rule needs many long runs | The time code path, at that comparison | open |
+| C10 | How does the engine follow MIDI Time Code, in full: how it measures the code's speed, how it counts quarter frames against the times they arrive, which offset and rate it uses where, and what one playback leaves behind for the next? | Level 2 on 2026-11-28 answered the main question (the code sets the clock's time; `SeqIdle` alone ends the playback) and met four more behaviours by accident, each in a script made for something else: an offset and a rate the engine keeps for itself, a measured speed of the code, a count that jumps by groups after a gap, and a lock that comes a group early after a playback at another rate (`ttsseq-api.md`, Open). The words are named (`state/clock-101.md`), the rules behind them are not, and nothing says the list is complete. More scripts can work out each rule; they cannot show that no fifth is left | The MIDI input handler and the timer handler, as far as they take quarter frames; the wait for time code in `SeqPlayStart` and `SeqRecordStart`; `SeqSetFrameOfs`, `SeqSetFPS` | proposed |
 
 ### The state survey (S1)
 

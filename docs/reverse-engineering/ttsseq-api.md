@@ -1842,6 +1842,36 @@ function the oracle suites call, found by trying layouts through the probe. Note
 
 ## Open
 
+- MIDI Time Code in 1.01: four behaviours seen on 2026-11-28 while watching the DLL's data
+  [watch; `state/clock-101.md`, On time code], none of them in libseq yet. The suites do not
+  meet them: they use one playback at a time, code at its own speed and without gaps.
+  - **The offset and the rate are the engine's own.** The engine keeps the SMPTE offset and
+    the frame rate that were set last, in whatever sequence: by `SeqSetFrameOfs`, `SeqSetFPS`
+    and a Cakewalk load. `SeqCreateSeq`, `SeqDestroySeq`, `SeqSetPlayingSeq`, `SeqClose` and
+    `SeqOpen` leave them. At a lock the start position comes from the sequence's own offset,
+    but the clock's time is counted from the engine's. So a new sequence, played after one
+    that had an offset of one second, starts at the right position and one second late.
+    libseq uses the sequence's offset for both. Which of the two the test of the code's rate,
+    the end of the chase and the limit of 4096 quarter notes use has not been asked.
+  - **The code's speed is measured.** During the chase the engine takes the code's time over
+    128 timer runs. A 128th of it is what the timer adds to the clock at a run, in place of
+    its period: 0.75 of the period for code at 0.75 times its speed, 1.492 for code at 1.5
+    times. libseq adds the period. For code at its own speed both are the same. Code at 1.5
+    times its speed still agreed at 100 bpm; code at 0.75 locks at another run than in
+    libseq. `SyncAllowRateTweak` may be the switch for this; that has not been tried.
+  - **Gaps in the code.** The engine counts quarter frames, and it also adds up the time
+    between their arrivals. After a gap it moves the count on by whole groups of eight, to
+    the value nearest the arrival time: by none when one quarter frame comes 20 ms late, by
+    one group after 50 or 100 ms, by four after 300 ms. The clock's time follows the count.
+    When the code was gone for longer than `FlywheelAmount` and comes back before `SeqIdle`
+    is called, the count starts again and the clock goes on from where the timer brought it.
+    libseq counts quarter frames only: 20 ms late agrees (suite `codemove`), longer gaps do
+    not.
+  - **A lock after a playback at another rate.** A playback on 25 fps code that follows one
+    on 30 fps code in the same process locks one group (80 ms) earlier than it does
+    otherwise, and starts 30 ticks earlier. Seen three times; the cause is not found.
+
+  These were found one by one, each in a script made for something else. There may be more.
 - Sizes: all exports that are API are measured.
 - The third word of `SeqMergeStreams` and the zero words of the sysex receive calls: no visible
   effect yet.
@@ -1849,7 +1879,8 @@ function the oracle suites call, found by trying layouts through the probe. Note
   not from any dialog, no effect on playback; probably recording.
 - The parameters of `SeqSetRecordBufferParams` (3.00); punch-in and loop recording in 3.00
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
-- `SyncAllowRateTweak` in `TTSSEQ.INI`: no visible effect found.
+- `SyncAllowRateTweak` in `TTSSEQ.INI`: no visible effect found (see the measured speed of
+  time code above).
 - MIDI Time Code: whether the limit after the offset is exactly 4096 quarter notes.
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.

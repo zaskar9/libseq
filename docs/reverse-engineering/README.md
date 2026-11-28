@@ -1066,6 +1066,34 @@ In libseq the two places that ended the playback now leave a note for `SeqIdle`,
 note a MIDI Stop during the wait leaves. Suite `codeend`: the code stops, or jumps, with and
 without `SeqIdle`, and after `SeqSetNow`.
 
+### 47. What else the words showed (2026-11-28)
+
+The scripts of chapters 45 and 46 read more words than T and U. A snapshot around one timer
+run of a playback on time code listed every byte a quarter frame changes, and those were read
+too, while the code stopped, paused, jumped, ran slow and ran fast. Four things showed that
+nobody had asked about.
+
+The engine keeps an SMPTE offset and a frame rate of its own: the ones set last, in whatever
+sequence. A new sequence played after one with an offset starts at the right place and late
+by that offset. The engine measures the code's speed during the chase, over 128 timer runs,
+and lets the timer move the clock by that much instead of its period. It counts quarter
+frames against the times they arrive, and after a gap it moves the count on by whole groups.
+And a playback on 25 fps code that follows one on 30 fps code locks 80 ms early, for a reason
+not found.
+
+The second suite of chapter 45 met two of these before they had a name. Its sections were
+playbacks in a row, and a section played nothing because the one before it had set an offset.
+Another started 30 ticks early because the one before it had run at 30 fps. The suite now
+sets the offset back and plays its 30 fps section last. That keeps it a suite about moves; it
+does not make the two things go away.
+
+None of the four is in libseq yet. They are in the API document's open list, and the words
+are in `state/clock-101.md`, as seen and without suites. They were found by accident, in
+scripts made for something else, and a suite answers only the question it asks (chapter 21).
+So the question log has a new
+entry, C10, for the developer to decide: whether to work these out one by one with scripts,
+or to read how the engine takes a quarter frame.
+
 ## In this folder
 
 | File | Content |

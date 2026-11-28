@@ -93,6 +93,29 @@ the running tempo, read after every timer run.
 The word at 6558 holds the same value as T in all of this. The word at 76D0 holds the value T
 had one run before.
 
+More words change with the code. They were found with `snap` and `diff` around single runs of
+a playback on time code, and then read after every run in scripts that made the code stop,
+pause, jump, or run slow or fast. What each holds is what it showed there; none of these
+meanings has a suite yet, and libseq does not use them (`../ttsseq-api.md`, Open).
+
+| Offset | Size | What it showed |
+|---|---|---|
+| 02DA | dword | the SMPTE offset set last, in frames: by `SeqSetFrameOfs` on any sequence and by a Cakewalk load; unchanged by `SeqCreateSeq`, `SeqDestroySeq`, `SeqSetPlayingSeq`, `SeqClose`, `SeqOpen`. T at a lock counts from it |
+| 02DE | word | the frame rate set last: 30 after loading the DLL; by `SeqSetFPS` on any sequence and by a Cakewalk load |
+| 7702, 799E | words | where the MIDI input is read and written: 2 more for every quarter frame; equal when nothing waits |
+| 79D2 | word | the timer's period in ms (10) |
+| 79D6 | dword | a clock in ms |
+| 79DC | dword | the time of a group of eight quarter frames (9,600,000 at 25 fps and 120 ppq) |
+| 79E4 | dword | the code's time over 128 timer runs, measured during the chase: 153,600,000 for code at its own speed, 115,200,000 at 0.75 times, 229,200,000 at 1.5 times |
+| 79E8 | dword | what the timer adds to T at a run: 79E4 / 128 (1,200,000; 900,000; 1,790,625) |
+| 79EC | dword | A: the time between the arrivals of the quarter frames, added up at the measured speed; it moves only at a run that takes a quarter frame, by as many runs as went by |
+| 79F0 | dword | B: the quarter frames counted, as time. One more for each; after a gap in the arrivals it jumps by whole groups to the value nearest A (9 after gaps of 50 and 100 ms, 33 after 300 ms). T is B plus a constant at every run that takes a quarter frame |
+| 76DA | word | B minus A in quarter frames, at the last quarter frame (0 and 1 in step; -2, 2 and 3 after gaps) |
+| 76D6 | word | at the first quarter frame of a group, the frame number of that group; 0x8000 at the others |
+
+After the code was gone for longer than `FlywheelAmount`, new code set A and B to one quarter
+frame's time and T went on from where the timer had brought it.
+
 ## The playback's step counter
 
 656C counts the ticks to the playback's next step. At a step `SeqGetNow` moves to the step's
