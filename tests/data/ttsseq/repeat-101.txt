@@ -109,6 +109,7 @@ ok   takeclock: midi: 425 messages in the same order
 ok   takecode: midi: 523 messages in the same order
 ok   takeend: midi: 175 messages in the same order
 ok   takeidle: midi: 213 messages in the same order
+ok   takesplit: midi: 186 messages in the same order
 ok   takestop: midi: 1746 messages in the same order
 ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
@@ -117,4 +118,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-119 of 119 suites agree
+120 of 120 suites agree

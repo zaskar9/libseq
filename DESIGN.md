@@ -212,7 +212,7 @@ function: Windows plumbing, and the device dialog, which belongs to the applicat
 | 107 | `SEQPLAYSTOP` | `SeqPlayStop` | `Engine::playStop` |
 | 108 | `SEQRECORDSTART` | `SeqRecordStart` | `Engine::recordStart` |
 | 109 | `SEQRECORDSTOP` | `SeqRecordStop` | `Engine::recordStop` |
-| 110 | `SEQRECORDCLEANUP` | `SeqRecordCleanup` | `Engine::recordCleanup` |
+| 110 | `SEQRECORDCLEANUP` | `SeqRecordCleanup` | `Engine::recordCleanup`, `Engine::recordCleanupByChannel` |
 | 111 | `SEQEXPIRED` | `SeqExpired` | `Engine::expired` |
 | 112 | `SEQREWIND` | `SeqRewind` | `Engine::setNow` (0) |
 | 113 | `SEQSETNOW` | `SeqSetNow` | `Engine::setNow` |

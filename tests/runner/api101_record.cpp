@@ -18,9 +18,14 @@ void defineRecord101(Probe& p) {
     p.define("SEQRECORDCLEANUP", [](Args& a, Probe& pr) -> std::uint32_t {
         const HSEQ seq = a.word();
         const std::uint16_t keep = a.word();
-        const std::uint16_t r = a.word(); // always 0 in the programs' calls; no effect found
-        Out<HSTREAM> stream(pr, a.ptr());
-        return SeqRecordCleanup(seq, keep, r, stream.ptr());
+        const std::uint16_t byChannel = a.word(); // (0 in the programs' calls)
+        const FarPtr at = a.ptr();
+        if (byChannel != 0) {
+            Out<std::array<HSTREAM, 16>> table(pr, at); // a handle for each channel
+            return SeqRecordCleanup(seq, keep, byChannel, table.ptr() != nullptr ? table.ptr()->data() : nullptr);
+        }
+        Out<HSTREAM> stream(pr, at);
+        return SeqRecordCleanup(seq, keep, byChannel, stream.ptr());
     });
     p.define("SEQSETRECCOUNT", [](Args& a, Probe&) -> std::uint32_t { return SeqSetRecCount(a.dword()); });
     // the window is the probe's; the engine's message reaches it through the platform

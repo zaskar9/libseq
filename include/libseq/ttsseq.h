@@ -355,13 +355,17 @@ uint16_t SeqRecordStart(HSTREAM target, uint32_t in, uint32_t out, SEQSTARTPROC 
  *  was recorded, and when no take runs (also one that SeqPlayStop has stopped). Turns the
  *  metronome off when parameter 14 is set now. */
 uint16_t SeqRecordStop(void);
-/** 110: keeps or discards the stream of the last take (or step recording). *stream is read and
- *  written: kept with 0 there, the take's stream stays and its handle goes there; kept with a
- *  stream there, the two are merged into a new one. It does not look at what the take is doing:
- *  during a take it returns 1 and the take goes on, and it works again when called again. 0 when
- *  there was no take, or when its stream is gone (the DLL crashes then). reserved has no effect
- *  found (the programs pass 0). See ttsseq-api.md. */
-uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t reserved, HSTREAM* stream);
+/** 110: keeps or discards the stream of the last take (or step recording). keep = 0 discards it.
+ *  keep not 0, byChannel = 0: *stream is read and written: with 0 there the take's stream stays
+ *  and its handle goes there; with a stream there, the two are merged into a new one, whose
+ *  handle goes there. That stream is not muted afterwards. keep and byChannel not 0: stream
+ *  points to 16 handles, one for each channel, and the take is split by channel: an event goes
+ *  into its channel's stream, in time order; where the handle is 0 a new stream is made in seq
+ *  and its handle put there; the take's own stream is destroyed. The function does not look at
+ *  what the take is doing: during a take it returns 1 and the take goes on, and it works again
+ *  when called again. 0 when there was no take, when its stream is gone (the DLL crashes then),
+ *  or when stream is NULL. See ttsseq-api.md. */
+uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t byChannel, HSTREAM* stream);
 /** 111: 1 while stopped, 0 while the transport runs: also for a playback that has nothing left to
  *  play, until SeqIdle has taken note of its end. */
 uint16_t SeqExpired(void);

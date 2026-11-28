@@ -982,11 +982,15 @@ uint16_t SeqRecordStop(void) {
     return engine().recordStop() ? 1 : 0;
 }
 
-uint16_t SeqRecordCleanup(const HSEQ seq, const uint16_t keep, uint16_t /*reserved*/, HSTREAM* stream) {
-    HSTREAM s = stream != nullptr ? *stream : 0;
-    const bool ok = engine().recordCleanup(seq, keep != 0, s);
-    put(stream, s);
-    return ok ? 1 : 0;
+uint16_t SeqRecordCleanup(const HSEQ seq, const uint16_t keep, const uint16_t byChannel, HSTREAM* stream) {
+    if (stream == nullptr) {
+        return 0;
+    }
+    if (byChannel != 0) {
+        // (the pointer is a table of 16 handles, one for each channel)
+        return engine().recordCleanupByChannel(seq, keep != 0, std::span<HSTREAM, 16>(stream, 16)) ? 1 : 0;
+    }
+    return engine().recordCleanup(seq, keep != 0, *stream) ? 1 : 0;
 }
 
 uint16_t SeqExpired(void) {

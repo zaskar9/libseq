@@ -281,6 +281,16 @@ bool Engine::recordStop() {
 }
 
 bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& stream) {
+    return cleanupTake(seq, keep, std::span<StreamHandle>(&stream, 1), false);
+}
+
+bool Engine::recordCleanupByChannel(const SeqHandle seq, const bool keep, const std::span<StreamHandle, 16> streams) {
+    return cleanupTake(seq, keep, streams, true);
+}
+
+bool Engine::cleanupTake(const SeqHandle seq, const bool keep, const std::span<StreamHandle> streams,
+                         const bool byChannel) {
+    StreamHandle& stream = streams.front();
     // The engine keeps the handle of the last take's stream (a step recording's too) and never
     // clears it. SeqRecordCleanup works on that stream, whatever state the take is in: it does
     // not end a take that runs, and it works again after it has been called (suite takeend).
@@ -301,11 +311,39 @@ bool Engine::recordCleanup(const SeqHandle seq, const bool keep, StreamHandle& s
         // only the take's events inside the punch range stay
         std::erase_if(st->events(), [&](const Event& e) { return e.time < take_.in || e.time + 1 >= take_.out; });
     }
-    if (keep) {
+    if (keep && byChannel) {
+        // by channel: each event into the stream its channel has in the table, after the events
+        // that are at its time already; a channel without a stream gets a new one in `seq`
+        Sequence* dst = sequence(seq);
+        const std::vector<Event> events = st->events();
+        for (const Event& e : events) {
+            StreamHandle& h = streams[e.status & 0x0fU];
+            if (h == 0 && dst != nullptr) {
+                h = dst->createStream().handle();
+            }
+            Stream* to = this->stream(h);
+            if (to == nullptr) {
+                return false;
+            }
+            std::vector<Event>& into = to->events();
+            into.insert(std::upper_bound(into.begin(), into.end(), e,
+                                         [](const Event& a, const Event& b) { return a.time < b.time; }),
+                        e);
+        }
+        destroyStream(take_.stream);
+        for (const StreamHandle h : streams) {
+            if (Stream* to = h != 0 ? this->stream(h) : nullptr; to != nullptr && !to->events().empty()) {
+                to->setParam(sp::kMuted, 0);
+            }
+        }
+    } else if (keep) {
         if (stream == 0) {
             stream = take_.stream;
         } else {
             stream = mergeStreams(seq, stream, true, take_.stream, true, 0);
+        }
+        if (Stream* kept = this->stream(stream)) {
+            kept->setParam(sp::kMuted, 0); // (the stream that holds the take is not muted)
         }
     } else {
         destroyStream(take_.stream);

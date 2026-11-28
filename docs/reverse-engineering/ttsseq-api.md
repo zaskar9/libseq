@@ -1851,7 +1851,13 @@ counter starts at 241, one tick before). When the code ends, `SeqIdle` ends the 
 the take.
 
 Ending a take (1.01 and 2.10; suite `punch`) [probe, trace]. `SeqRecordCleanup(seq, keep, 0,
-&stream)` reads the word at the pointer before it writes it:
+&stream)` reads the word at the pointer before it writes it. Its third word, 0 in the
+programs' calls, splits a kept take by channel [code, question C3; suite `takesplit`]. When it
+is not 0 the pointer leads to 16 handles, one for each channel. Each event of the take goes
+into the stream of its channel, in time order and after the events that are at its time
+already. Where the handle is 0 the engine makes a new stream in `seq` and writes its handle.
+The take's own stream is destroyed. Whichever way a take is kept, the streams that hold it are
+not muted afterwards (stream parameter 7 is set to 0). With the third word 0:
 
 - Keep, with 0 there: the take goes into a new stream, whose handle is written (0x0100 for the
   first). It gets the default stream parameters; the programs then set its track position, port,
@@ -2115,7 +2121,6 @@ function the oracle suites call, found by trying layouts through the probe. Note
   ("Reject Loop Take", `SeqCancelLoopRecordTake`, `SeqEnumRecordStreams`).
 - Timing in virtual time: 2.10 and 3.00; other meters and resolutions for the count-in; time code
   at 24, 25 and 29.97 fps at every phase.
-- Recording: what the third word of `SeqRecordCleanup` does.
 - How 3.00 reads string events without a load callback.
 - Wine 9.0's ALSA driver passes Song Position Pointer and other system common messages to ALSA
   in a buffer that has gone out of scope, so the fake port logs them as zeros (`sysex 00 00 00`);

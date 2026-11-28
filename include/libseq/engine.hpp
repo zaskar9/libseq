@@ -512,8 +512,15 @@ public:
     /// take becomes a new stream, whose handle goes there; kept with a stream there, the two are
     /// merged into a new one (the stream's events first at equal times). After a punch only the
     /// take's events with in <= time and time + 1 < out are kept, and discarding puts the cut
-    /// events back into the stream there.
+    /// events back into the stream there. The stream that holds a kept take is not muted.
     bool recordCleanup(SeqHandle seq, bool keep, StreamHandle& stream);
+    /// SeqRecordCleanup with its third word set: a kept take is split by channel. `streams` has
+    /// a handle for each of the 16 channels, read and written: an event goes into its channel's
+    /// stream, in time order and after the events that are at its time already; where the handle
+    /// is 0 a new stream is made in `seq` and its handle put there. The take's own stream is
+    /// destroyed. Every stream of the table that has events is not muted afterwards. A discarded
+    /// take works as in recordCleanup, with the table's first handle.
+    bool recordCleanupByChannel(SeqHandle seq, bool keep, std::span<StreamHandle, 16> streams);
     /// The program's callback of a sysex receive: the bytes received so far and the free memory.
     /// It returns 0 to go on receiving.
     using SysxReceiveProc = std::function<std::uint32_t(std::uint32_t received, std::uint32_t free)>;
@@ -604,6 +611,7 @@ private:
     std::map<SeqHandle, std::unique_ptr<Sequence>> sequences_;
     std::map<std::uint8_t, EventKind> kinds_;
     std::map<std::uint8_t, std::string> kindNames_;
+    bool cleanupTake(SeqHandle seq, bool keep, std::span<StreamHandle> streams, bool byChannel);
     OpenFile io_;
     std::array<std::uint8_t, fileproc::kProgramVarsSize> programVars_{};
     Platform* platform_ = nullptr;
