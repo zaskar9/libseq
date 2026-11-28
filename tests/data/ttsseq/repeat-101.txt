@@ -94,4 +94,5 @@ ok   tempo: midi: 24 messages in the same order
 ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
-96 of 96 suites agree
+ok   waiting: midi: 48 messages in the same order
+97 of 97 suites agree

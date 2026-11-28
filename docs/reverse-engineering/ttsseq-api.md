@@ -540,6 +540,13 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   Continue; while playing it does not move the playback, but it is kept for the next
   Continue. At a Song Position during the wait, and at Continue, the engine sends the search-back
   output for the new position.
+- While a start waits, the transport runs as far as the engine's functions can tell (1.01;
+  state matrix, state "waitclock", every function called from the waiting callback; suite
+  `waiting`): `SeqExpired` is 0; `SeqSetPlayingSeq`, `SeqSetSrcClock`, stream parameters 8, 9
+  and 11 and the first growth of a tempo or meter map are refused as during a playback.
+  `SeqPlayStop` from the callback returns 1 and sends the stop output, and the engine is
+  stopped; the start call goes on asking the callback until that gives up, and then returns 0
+  without more output.
 - A Song Position during the wait also puts the streams at its position, and a Start after it
   does not take them back: Now is 0 and the clocks count from 0, but nothing before the Song
   Position plays, and the events from there on play when the clocks reach them. Without a Song

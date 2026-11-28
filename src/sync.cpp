@@ -76,8 +76,8 @@ bool Engine::setSrcClock(const std::uint16_t source) {
     if (source != kSourceInternal && source != kSourceMidi && source != kSourceCode) {
         return false;
     }
-    if (player_->playing()) {
-        return false; // not while the transport runs
+    if (player_->playing() || player_->waiting()) {
+        return false; // not while the transport runs, or a start waits for its sync
     }
     clockSource_ = source;
     restartTimer(); // (the DLL's timer start count goes up, and its clock begins again)
@@ -102,7 +102,10 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     clockSync_.stopKept = false;
     bool first = true;
     while (clockSync_.go == 0) {
-        if (callback && callback(first ? startproc::kWaitSync : startproc::kWaiting, 0, 0) != 0) {
+        const bool giveUp = callback && callback(first ? startproc::kWaitSync : startproc::kWaiting, 0, 0) != 0;
+        // (the callback may have destroyed the sequence, with SeqClose or SeqDestroySeq: the DLL
+        // goes on waiting for a sequence that is gone; libseq gives the start up)
+        if (giveUp || !alive(s)) {
             clockSync_.waiting = false;
             player_->cancel();
             return false;
@@ -114,6 +117,9 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
         platform_->wait();
     }
     clockSync_.waiting = false;
+    if (!player_->waiting()) {
+        return false; // the callback stopped the start with SeqPlayStop before the sync came
+    }
     Tick from = 0;
     if (clockSync_.go == 2) {
         from = clockSync_.position.value_or(s.now);
@@ -299,7 +305,7 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
         }
         return startAt(code_.time + chase) / std::max<Tick>(s.ppq, 1) < 4096;
     };
-    if (callback && callback(startproc::kWaitCode, 0, 0) != 0) {
+    if ((callback && callback(startproc::kWaitCode, 0, 0) != 0) || !alive(s)) {
         player_->cancel();
         return false;
     }
@@ -345,7 +351,7 @@ bool Engine::startOnCode(Sequence& s, const StartProc& callback, const bool reco
         } else if (callback) {
             r = callback(startproc::kWaiting, 0, 0);
         }
-        if (r != 0) {
+        if (r != 0 || !alive(s)) {
             player_->cancel();
             return false;
         }

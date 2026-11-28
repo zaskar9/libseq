@@ -973,6 +973,21 @@ Start plays from 0 whatever Now was. So the Song Position moves the streams when
 and Start only resets the position. libseq had sent the Song Position's search-back output and
 left the streams alone. Suite `syncpos`.
 
+### 43. Asked from the callback (2026-11-28)
+
+A start that still waits for its sync can only be reached from its own callback. The matrix
+got a state for that: the callback makes the call the first time it is asked, and then gives
+up.
+
+The first run of libseq against it crashed. `SeqClose` from the callback destroys the
+sequence the start is waiting with, and libseq went on using it. The DLL goes on with a
+destroyed sequence too, and gets away with it; libseq now gives the start up.
+
+Then the answers. For the DLL a waiting start is a running transport: `SeqExpired` is 0, and
+the functions that are refused during a playback are refused. `SeqPlayStop` from the callback
+ends the start, but the start call keeps asking the callback until that gives up. libseq had
+treated the wait as "not playing yet". Suite `waiting`.
+
 ## In this folder
 
 | File | Content |

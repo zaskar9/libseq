@@ -68,6 +68,7 @@ bool Engine::recordStart(const StreamHandle target, const Tick in, const Tick ou
         player_->start(*s, true);
     }
     if (!started) {
+        punch = stream(target); // (the callback may have destroyed it)
         if (punch != nullptr) {
             std::vector<Event>& events = punch->events();
             for (const Event& e : cut) {

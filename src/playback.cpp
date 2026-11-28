@@ -872,7 +872,9 @@ void Player::go(const Tick from, const Tick streams) {
 void Player::cancel() {
     if (waiting_) {
         waiting_ = false;
-        stopOutput(seq_->param(qp::kZeroControllers) != 0);
+        if (seq_ != nullptr) {
+            stopOutput(seq_->param(qp::kZeroControllers) != 0);
+        }
     }
 }
 
@@ -1255,8 +1257,16 @@ void Player::jump(const Tick tick) {
 }
 
 bool Player::stop(const bool take) {
-    if (!playing_) {
+    if (seq_ == nullptr || (!waiting_ && !playing_)) {
         return false;
+    }
+    if (waiting_) {
+        // SeqPlayStop from the callback of a start that waits for its sync: the stop output goes
+        // out and the start is over, though its call goes on asking the callback until that
+        // gives up
+        waiting_ = false;
+        stopOutput(seq_->param(qp::kZeroControllers) != 0);
+        return true;
     }
     // (the running tempo stays where the playback was)
     playing_ = false;

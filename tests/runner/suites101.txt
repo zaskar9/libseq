@@ -94,3 +94,4 @@ takeidle
 takeclk
 takecode
 syncpos
+waiting

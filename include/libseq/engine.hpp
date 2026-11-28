@@ -606,6 +606,8 @@ private:
     bool startOnCode(Sequence& s, const StartProc& callback, bool recording = false, bool resume = false);
     /// The take that runs is over: it goes into its stream.
     void finishTake();
+    /// Whether a sequence is still there: a start's callback may have destroyed it.
+    [[nodiscard]] bool alive(const Sequence& s) const noexcept;
     /// A system message that came in: MIDI sync or a quarter frame.
     void syncInput(std::span<const std::uint8_t> message);
     void quarterFrame(std::uint8_t data);

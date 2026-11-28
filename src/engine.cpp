@@ -864,8 +864,9 @@ std::uint16_t Engine::idle() {
 }
 
 bool Engine::expired() const noexcept {
-    // (a take that SeqPlayStop has stopped is still a take: not expired)
-    return !player_->playing() && !take_.recording;
+    // (a take that SeqPlayStop has stopped is still a take: not expired; and a start that still
+    // waits for its sync runs already, as far as the engine's functions can tell)
+    return !player_->playing() && !player_->waiting() && !take_.recording;
 }
 
 void Engine::open() {
@@ -998,7 +999,7 @@ void Engine::ratioSelected(const std::uint16_t ratio) {
 }
 
 bool Engine::plays(const Sequence& s) const noexcept {
-    return player_->playing() && player_->sequence() == &s;
+    return (player_->playing() || player_->waiting()) && player_->sequence() == &s;
 }
 
 void Engine::tempoSet(const SeqHandle seq, const std::uint16_t tempo) {
@@ -1076,6 +1077,10 @@ std::size_t Engine::ioWrite(const std::uint8_t* from, const std::size_t count) {
     std::copy_n(from, count, io_.data.begin() + static_cast<std::ptrdiff_t>(io_.pos));
     io_.pos += count;
     return count;
+}
+
+bool Engine::alive(const Sequence& s) const noexcept {
+    return std::ranges::any_of(sequences_, [&s](const auto& entry) { return entry.second.get() == &s; });
 }
 
 Sequence* Engine::sequence(const SeqHandle handle) const noexcept {

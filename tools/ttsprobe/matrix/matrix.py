@@ -77,6 +77,8 @@ STATES = collections.OrderedDict([
                    'a playback on MIDI clock, a few clocks after Start')),
     ('clockrec', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\ncall.w SEQRECORDSTART 0000 0000 0000 0000 0000 null\nsleep 150\n',
                   'a take on MIDI clock, a few clocks after Start')),
+    ('waitclock', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\n',
+                   'inside the callback of a start that waits for MIDI Start')),
 ])
 
 # States that need MIDI sync from outside: the suite header lines of their scripts (the input
@@ -85,6 +87,13 @@ STATES = collections.OrderedDict([
 SYNCED = {
     'clockplay': '#! irq\n#! input MXCLOCK.TXT\n',
     'clockrec': '#! irq\n#! input MXCLOCK.TXT\n',
+}
+
+# States in which the call is made from inside a callback: the start call whose callback makes it.
+# The callback runs the call when it first hears of the wait (word 0 = 2), then answers 1, which
+# gives the wait up; so the call is made once, while the start waits.
+WAITING = {
+    'waitclock': 'call.w SEQPLAYSTART cb3',
 }
 
 
@@ -110,7 +119,12 @@ def gen(d, states):
                 for s in setup:
                     f.write(s.strip() + '\n')
                 f.write(after)
-                if st in SYNCED:
+                if st in WAITING:
+                    f.write('echo == call\n')
+                    for line in call.splitlines():
+                        f.write('cbdo cb3 0002 ' + line + '\n')
+                    f.write('cbdo cb3 0002 ret 0001\n' + WAITING[st] + '\ncbdo -\n')
+                elif st in SYNCED:
                     f.write('echo == call\n' + call + '\n')
                 else:
                     f.write('echo == call\nwatch on\n' + call + '\nwatch off\n')
