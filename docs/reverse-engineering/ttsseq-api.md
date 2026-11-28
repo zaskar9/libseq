@@ -84,6 +84,10 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
 - When the count becomes 0 the ports close: the timer stops, the input closes, the output is
   reset and closed.
 - Every `SeqClose` destroys all sequences, whatever the count: the next `SeqCreateSeq` returns 1.
+  By the code it destroys the sequences of the program that calls it: each sequence's place
+  begins with the Windows task that created it, and `SeqClose` goes through the 8 places and
+  destroys those of its caller [code]. With one program that is all of them (Handles the
+  engine does not hold).
   The handle of the playing sequence stays as it was (Transport).
   It also unregisters every event kind (suite `deferred`). What waits for `SeqIdle` stays.
 - While the ports are closed nothing goes out, and the engine works on as if it had. The calls
@@ -124,7 +128,11 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
   while only time passes]. This does not happen once the ports have been open. libseq does not
   reproduce it.
 - The engine has 8 places for sequences, one after the other in its data segment [watch]. With
-  all 8 taken, `SeqCreateSeq` and the loads crash the engine [probe]. libseq returns 0.
+  all 8 taken, `SeqCreateSeq` shows a message box and returns 0, and so do the loads, which
+  leave file error 1 [code, then suite `ninthseq`]. The box has the title "SEQ Server:" and
+  says "SeqCreateSeq(): out of HSEQ's". Until 2026-11-28 this line said that the engine
+  crashes: the probe had been waiting for someone to answer the box. libseq returns 0 without
+  a box.
 
 ## Sequences and parameters
 
@@ -2092,8 +2100,9 @@ function the oracle suites call, found by trying layouts through the probe. Note
 [probe]:
 
 - Handles are the lowest free number: after destroying sequence 1, the next one is 1 again.
-- An invalid sequence, stream or bank handle crashes the engine or returns stack contents; the
-  suites only use handles that exist.
+- An invalid sequence, stream or bank handle crashes the engine or returns other data in most
+  functions; a few test the handle (Handles the engine does not hold). Apart from the suite
+  `nohandle`, the suites only use handles that exist.
 - `SeqSetSeqParam` returns 1, or 0 for a parameter the version does not have.
 - `SeqCreateStream(seq, ?, ?)` adds an empty stream (its last two words are never read
   [code]); `SeqAdoptStream(seq, stream)` gives it a new
@@ -2179,6 +2188,93 @@ The suite sets DX to a sentinel before each call (`dxs`). The fifteen return the
 the high word. The enumerations return the high word of the suite's callback result. The
 rest of the list above cannot be shown by a suite: a leftover that is always 0 looks like a
 result that is 0. That those are leftovers is a finding from the code alone.
+
+## Handles the engine does not hold (1.01)
+
+Scripts had seen crashes and garbage from handles that do not exist, and one function that
+stores such a handle untested (`SeqSetPlayingSeq`, suite `playingseq`). Question C8 asked the
+code: how does a handle become an address, and which functions test it first? [code, then the
+suites `nohandle` and `ninthseq`]
+
+**There is no lookup routine.** Every function does the arithmetic itself, with the same few
+instructions each time:
+
+- A sequence handle is a number from 1 to 8. The sequences lie in the data segment, in 8 places
+  of 2107 bytes. A function multiplies the handle by 2107 and adds the fixed address of the
+  field it wants. Nothing tests that the handle is between 1 and 8, and nothing tests that the
+  place is taken.
+- A stream handle is two bytes: the sequence in the high byte, the stream's number in the low
+  byte. Each place holds a table of 256 far pointers, one per stream. A stream is a block of
+  global memory of its own. The function takes the pointer from the table and follows it.
+  `SeqDestroyStream` frees the block and sets the entry to null.
+- A sysex bank handle is built the same way, with a second table of 256 far pointers.
+- Handle 0 is not an empty place. Multiplied, it points at the 2107 bytes before the first
+  place, where the engine keeps other variables. A function that takes sequence 0 without a
+  test reads those as if they were a sequence.
+
+**What marks a place as taken.** The first word of a place is the Windows task that created
+the sequence; 0 means free. `SeqCreateSeq` takes the first free place and stores the calling
+task there. `SeqDestroySeq` sets it to 0. Only these read it:
+
+- the first `SeqOpen`, which clears all 8 places (Open and closed);
+- `SeqClose`, which destroys the sequences of the calling task;
+- `SeqPlayStop` and `SeqRecordStop`: they do nothing and return 0 unless the playing sequence
+  belongs to the calling task. A second program cannot stop the first one's playback;
+- `SeqEnumStreams` and `SeqEnumSysxBanks`, which pass over a free place.
+
+No other function reads it. So the engine keeps sequences per program, but it does not
+protect them: any program can read and change any sequence whose number it knows.
+
+**Which functions test a handle.**
+
+| Handle | Tested by | Answer for a handle not held |
+|---|---|---|
+| sequence | no function | |
+| stream | `SeqDestroyStream` only: is the table's pointer null? | 0 |
+| sysex bank | ten functions: is the table's pointer null? | `SeqGetSysxBankLen`, `SeqGetSysxBankParam`, `SeqGetSysxAscLen`, `SeqSetSysxBankParam`, `SeqSetSysxBankName`, `SeqSendSysxBank`, `SeqDestroySysxBank`: 0. `SeqGetSysxBankName`: 0 and an empty name. `SeqLoadSysxBank`, `SeqSaveSysxBank`: 0 and file error 3 |
+| sysex bank | not by `SeqEmptySysxBank`, `SeqReceiveSysxBank`, `SeqSysxBin2Asc`, `SeqSysxAsc2Bin` | |
+
+A test for a null pointer catches a stream or bank that was never created or was destroyed,
+in a place from 1 to 8. A destroyed sequence's tables are all null, so the ten bank functions
+and `SeqDestroyStream` answer 0 there too. It does not catch a sequence number above 8: that
+reads past the places.
+
+Every other function follows the pointer. With a null pointer Windows stops the program: that
+is the crash the scripts saw. `SeqDestroySeq` tests nothing either, but it only frees what it
+finds: for an empty place it returns 1 and does no harm (suite `nohandle`).
+
+**Handle 0 has a meaning in a few functions**, which test for it before anything else:
+
+| Function | With handle 0 |
+|---|---|
+| `SeqEnumStreams`, `SeqEnumSysxBanks` | sequence 0 is every sequence: the callback gets the streams (banks) of all places that are taken, then the last call. For a place that is free only the last call comes. The result is 1 |
+| `SeqEnumTempos`, `SeqEnumMeters` | sequence 0, or a sequence without a map (a free place): 0, and no callback at all |
+| `SeqSaveCakewalkFile`, `SeqSaveMidiFile` | sequence 0: nothing is written, file error 0, result 1 |
+| `SeqMeterCopy` | source sequence 0: 0 |
+| `SeqAdoptStream` | stream 0: 0 |
+| `SeqMeasHasEvts` | stream 0: 0 |
+| `SeqMergeStreams` | both streams 0: 0. One of them 0 means no such stream, and the merge goes on with the other (Recording, Copy and paste) |
+| `SeqSysxAsc2Bin` | bank 0: 3, the result it also gives when it cannot make the bank it works in |
+| `SeqReceiveSysxBank` | bank 0, or no callback: -3, before it looks at the ports |
+
+`SeqTempoCopy` does not test its source, unlike `SeqMeterCopy`.
+
+**The ninth sequence.** `SeqCreateSeq` with all 8 places taken shows a message box, title
+"SEQ Server:", text "SeqCreateSeq(): out of HSEQ's", and returns 0. It has two more boxes,
+for memory it cannot get for the tempo map and the meter map. A load with all places taken
+shows the same box, returns 0 and leaves file error 1 (suite `ninthseq`; the recording
+answers the boxes, see `mkoracles.sh`).
+
+**What the suites show, and what they cannot.** `nohandle` calls every function that tests,
+with a bank and a stream that were never created, with handle 0, and with the handles of a
+destroyed sequence. `ninthseq` asks for a ninth sequence and loads with all places taken.
+Each answer was written down from the code first, and the DLL gave it. Three things are from
+the code alone. That a function does not test cannot be shown without crashing the DLL. The
+task in a place's first word cannot be shown either: the probe is one program. And the box's
+text is read from the DLL's data; the recording sees the box's title.
+
+libseq is one engine in one process, so it has one "task". For a handle it does not hold it
+answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It shows no box.
 
 ## Open
 

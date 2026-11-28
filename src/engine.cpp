@@ -668,7 +668,7 @@ SeqHandle Engine::freeHandle() const {
 SeqHandle Engine::createSequence() {
     const SeqHandle h = freeHandle();
     if (h == 0) {
-        return 0; // all 8 places taken: 1.01 crashes here
+        return 0; // all 8 places taken: 1.01 shows a message box ("out of HSEQ's") and returns 0
     }
     sequences_.emplace(h, std::make_unique<Sequence>(h, &shared_));
     player_->created();

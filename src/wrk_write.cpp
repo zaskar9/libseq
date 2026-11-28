@@ -141,6 +141,10 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
         std::error_code ec;
         std::filesystem::remove(path, ec);
     };
+    if (seq == 0) {
+        fileError_ = 0; // no sequence asked for: nothing is written, and 1.01 calls that a success
+        return true;
+    }
     if (!buildCakewalk(seq, callback, out, unlink)) {
         return false;
     }

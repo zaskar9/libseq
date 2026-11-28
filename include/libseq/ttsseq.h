@@ -15,8 +15,10 @@
  * installs its MIDI ports and clock with LibSeqSetPlatform before SeqOpen. Functions whose names
  * begin with LibSeq are libseq's own: they do what Windows did for the DLL.
  *
- * A handle the engine does not hold makes TTSSEQ.DLL crash or misbehave; libseq answers 0 (or does
- * nothing). Callbacks are called from inside the call that takes them, except event procedures,
+ * TTSSEQ.DLL turns a handle into an address without testing it, in almost every function: a handle
+ * it does not hold makes it crash or read other data. libseq answers 0 there (or does nothing).
+ * The few functions that do test answer here as they do in the DLL (ttsseq-api.md, Handles the
+ * engine does not hold). Callbacks are called from inside the call that takes them, except event procedures,
  * which stay registered, and the step recording's message (LIBSEQPLATFORM.postMessage).
  */
 #ifndef LIBSEQ_TTSSEQ_H
@@ -107,8 +109,8 @@ uint16_t SeqClose(void);
  *  time has come: the timer leaves them to this call, in two rings of 64. Call it often. */
 uint16_t SeqIdle(void);
 /** 6: a new, empty sequence with the lowest free handle. The programs pass 0, 0. The engine has
- *  8 places for sequences; with all taken TTSSEQ.DLL crashes, here and in the loads, and libseq
- *  returns 0. */
+ *  8 places for sequences; with all taken TTSSEQ.DLL shows a message box ("out of HSEQ's") and
+ *  returns 0, here and in the loads (which leave file error 1). libseq returns 0 without a box. */
 HSEQ SeqCreateSeq(uint16_t reserved1, uint16_t reserved2);
 /** 7: 1, also for a handle that holds no sequence. */
 uint16_t SeqDestroySeq(HSEQ seq);
@@ -116,11 +118,13 @@ uint16_t SeqDestroySeq(HSEQ seq);
 uint16_t SeqSetSeqParam(HSEQ seq, uint16_t param, int32_t value);
 /** 9. */
 int32_t SeqGetSeqParam(HSEQ seq, uint16_t param);
-/** 10: a new stream in the sequence. The last two words have no effect found. */
+/** 10: a new stream in the sequence. The last two words are never read. */
 HSTREAM SeqCreateStream(HSEQ seq, uint16_t reserved1, uint16_t reserved2);
-/** 11: the stream goes, after its string events are freed. */
+/** 11: the stream goes, after its string events are freed. 0 for a stream that is not there: the
+ *  only stream function of the DLL that tests its handle. */
 uint16_t SeqDestroyStream(HSTREAM stream);
-/** 12: calls proc(seq, stream, value) per stream, then (0, 0, value). Returns 1. */
+/** 12: calls proc(seq, stream, value) per stream, then (0, 0, value). Returns 1. Sequence 0 is
+ *  every sequence; a sequence that is not there has no streams. */
 uint16_t SeqEnumStreams(HSEQ seq, SEQENUMPROC proc, uint32_t value);
 /** 13: a kind of string event: the lowest free number from 1, 0 when all 127 are taken. A name
  *  may be registered twice. TTSSEQ.DLL keeps the name's pointer; libseq keeps a copy. Flags: 1 no
@@ -417,7 +421,7 @@ uint16_t SeqEnumSysxBanks(HSEQ seq, SEQENUMPROC proc, uint32_t value);
 uint16_t SeqSetSysxBankParam(HSYSXBANK bank, uint16_t param, int32_t value);
 int32_t SeqGetSysxBankParam(HSYSXBANK bank, uint16_t param);
 uint16_t SeqSetSysxBankName(HSYSXBANK bank, const char* name);
-/** 132: as much of the name as fits; 1 when all of a name did. */
+/** 132: as much of the name as fits; 1 when all of a name did. No such bank: an empty name, 0. */
 uint16_t SeqGetSysxBankName(HSYSXBANK bank, char* buffer, uint16_t size);
 /** 133: the bytes. */
 uint32_t SeqGetSysxBankLen(HSYSXBANK bank);
@@ -426,9 +430,10 @@ uint32_t SeqGetSysxAscLen(HSYSXBANK bank, uint16_t bytesPerLine);
 /** 135: "F0 7E ... " lines with CR LF; the bytes. An empty bank leaves the buffer as it is. */
 uint32_t SeqSysxBin2Asc(HSYSXBANK bank, char* buffer, uint16_t bytesPerLine);
 /** 136: text to bytes. 0, or 1 (no F0 at the start), 2 (no F7 at the end), 4 (not hex; the offset of
- *  the character goes to *position). On an error the bank keeps its bytes. */
+ *  the character goes to *position). On an error the bank keeps its bytes. 3 for bank 0. */
 uint16_t SeqSysxAsc2Bin(HSYSXBANK bank, const char* text, uint32_t* position);
-/** 137, 138: the bank's bytes as a file. */
+/** 137, 138: the bank's bytes as a file. File error 0, 3 for a bank that is not there, 7 for a
+ *  file that cannot be opened. */
 uint16_t SeqSaveSysxBank(HSYSXBANK bank, const char* file);
 uint16_t SeqLoadSysxBank(HSYSXBANK bank, const char* file);
 /** 139: sends the bank to its port in packets of SysxSendPacketSize bytes, 60 ms apart. proc, when
@@ -437,10 +442,10 @@ uint16_t SeqLoadSysxBank(HSYSXBANK bank, const char* file);
  *  NULL. */
 uint16_t SeqSendSysxBank(HSYSXBANK bank, SEQSYSXSENDPROC proc);
 /** 140: adds incoming sysex to the bank until proc returns non-zero. Universal messages (F0 7E,
- *  F0 7F) are left out. 1, or -2 when the bank stayed empty, -4 when the input buffers could not
- *  be prepared. request and requestLength name bytes to send before the receive begins (a dump
- *  request). 1.01 sends them to port 0xFFFF, which does not exist, so they never go out; libseq
- *  does not send them either. */
+ *  F0 7F) are left out. 1, or -2 when the bank stayed empty, -3 for bank 0 or no proc, -4 when the
+ *  input buffers could not be prepared. request and requestLength name bytes to send before the
+ *  receive begins (a dump request). 1.01 sends them to port 0xFFFF, which does not exist, so they
+ *  never go out; libseq does not send them either. */
 int16_t SeqReceiveSysxBank(HSYSXBANK bank, SEQSYSXRECEIVEPROC proc, const uint8_t* request, uint16_t requestLength);
 /** 141: a new sequence from a .WRK file; 0 when it fails (SeqGetFileError says why). proc may be
  *  NULL; it gets value as its last argument. With file NULL the "file" is read from the memory
@@ -449,12 +454,13 @@ int16_t SeqReceiveSysxBank(HSYSXBANK bank, SEQSYSXRECEIVEPROC proc, const uint8_
 HSEQ SeqLoadCakewalkFile(const char* file, uint16_t memory, SEQFILEPROC proc, uint32_t value);
 /** 142: the sequence as 1.01 writes it. With file NULL it is written into a new memory block, whose
  *  handle goes to *memory (0 when the save fails); the caller frees it (LibSeqFreeMemory). The
- *  programs pass a name and NULL. */
+ *  programs pass a name and NULL. Sequence 0: nothing is written, and the result is 1. */
 uint16_t SeqSaveCakewalkFile(HSEQ seq, const char* file, uint16_t* memory, SEQFILEPROC proc, uint32_t value);
 /** 143: a new sequence from a Standard MIDI File; 0 when it fails. file NULL: from the memory block,
  *  as SeqLoadCakewalkFile. */
 HSEQ SeqLoadMidiFile(const char* file, uint16_t memory);
-/** 144: a format 1 Standard MIDI File. file NULL: into a new memory block, as SeqSaveCakewalkFile. */
+/** 144: a format 1 Standard MIDI File. file NULL: into a new memory block, as SeqSaveCakewalkFile;
+ *  sequence 0 too. */
 uint16_t SeqSaveMidiFile(HSEQ seq, const char* file, uint16_t* memory);
 /** 145 to 147: the file the engine has open, in the load and save callbacks and the event
  *  procedures. SeqIOSeek uses the handle it gets; SeqIOWrite and SeqIORead do not. Seek: origin 0
@@ -462,7 +468,8 @@ uint16_t SeqSaveMidiFile(HSEQ seq, const char* file, uint16_t* memory);
 uint32_t SeqIOSeek(uint16_t file, int32_t offset, uint16_t origin);
 uint16_t SeqIOWrite(uint16_t file, const void* buffer, uint16_t count);
 uint16_t SeqIORead(uint16_t file, void* buffer, uint16_t count);
-/** 148: what the last file operation reported (7 for a missing file). */
+/** 148: what the last file operation reported (7 for a missing file, 1 for a load when all 8
+ *  places for sequences are taken, 3 for a sysex bank that is not there). */
 uint16_t SeqGetFileError(void);
 /* 149 SeqConfigMidi: the device dialog; not here (DESIGN.md). */
 /** 150: "1: device"; past the ports the devices come round again, with that number. Returns 1. */

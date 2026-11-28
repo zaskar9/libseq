@@ -47,7 +47,8 @@ more keeps it where the callback can find it.
 
 Windows loaded a DLL once for all programs, so there was one engine. The C interface has one engine
 per process, created by the first call. A handle the engine does not hold makes the DLL crash or
-answer garbage; the C interface answers 0, or does nothing.
+answer garbage in most functions; the C interface answers 0, or does nothing. Where the DLL tests
+a handle, the C interface answers as the DLL does (suite `nohandle`).
 
 ### What Windows did
 

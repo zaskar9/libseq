@@ -245,6 +245,10 @@ void streamTrack(const Stream& st, Event& scratch, std::vector<std::uint8_t>& fi
 
 bool Engine::saveMidiFile(const SeqHandle seq, const std::filesystem::path& path) {
     std::vector<std::uint8_t> out;
+    if (seq == 0) {
+        fileError_ = 0; // as in saveCakewalkFile: nothing to write is a success
+        return true;
+    }
     if (!buildMidi(seq, out)) {
         return false;
     }

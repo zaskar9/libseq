@@ -213,21 +213,19 @@ uint16_t SeqDestroyStream(const HSTREAM stream) {
 }
 
 uint16_t SeqEnumStreams(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
-    const Sequence* s = sequence(seq);
-    if (s == nullptr) {
-        return 0;
-    }
     if (proc != nullptr) {
-        // by stream number, each step with the streams as they are then: the callback may destroy
-        // and create streams (suite enumcb)
-        for (unsigned id = 0; id < 256; ++id) {
-            const Sequence* now = sequence(seq);
-            const libseq::StreamHandle handle = libseq::makeStreamHandle(seq, static_cast<std::uint8_t>(id));
-            if (now == nullptr) {
-                break;
-            }
-            if (now->stream(handle) != nullptr) {
-                proc(seq, handle, value);
+        // sequence 0 stands for every sequence there is; a sequence that is not there has no
+        // streams, and the last call still comes (suite nohandle)
+        const HSEQ first = seq == 0 ? 1 : seq;
+        const HSEQ last = seq == 0 ? libseq::Engine::kMaxSequences : seq;
+        for (HSEQ h = first; h <= last && h != 0; ++h) {
+            // by stream number, each step with the streams as they are then: the callback may
+            // destroy and create streams (suite enumcb)
+            for (unsigned id = 0; id < 256 && sequence(h) != nullptr; ++id) {
+                const libseq::StreamHandle handle = libseq::makeStreamHandle(h, static_cast<std::uint8_t>(id));
+                if (sequence(h)->stream(handle) != nullptr) {
+                    proc(h, handle, value);
+                }
             }
         }
         proc(0, 0, value);
@@ -1097,18 +1095,15 @@ uint16_t SeqEmptySysxBank(const HSYSXBANK bank) {
 }
 
 uint16_t SeqEnumSysxBanks(const HSEQ seq, const SEQENUMPROC proc, const uint32_t value) {
-    const Sequence* s = sequence(seq);
-    if (s == nullptr) {
-        return 0;
-    }
     if (proc != nullptr) {
-        for (unsigned id = 0; id < 256; ++id) {
-            const Sequence* now = sequence(seq);
-            if (now == nullptr) {
-                break;
-            }
-            if (now->sysxBanks.contains(static_cast<std::uint8_t>(id))) {
-                proc(seq, libseq::makeStreamHandle(seq, static_cast<std::uint8_t>(id)), value);
+        // as SeqEnumStreams: sequence 0 is every sequence, one that is not there has no banks
+        const HSEQ first = seq == 0 ? 1 : seq;
+        const HSEQ last = seq == 0 ? libseq::Engine::kMaxSequences : seq;
+        for (HSEQ h = first; h <= last && h != 0; ++h) {
+            for (unsigned id = 0; id < 256 && sequence(h) != nullptr; ++id) {
+                if (sequence(h)->sysxBanks.contains(static_cast<std::uint8_t>(id))) {
+                    proc(h, libseq::makeStreamHandle(h, static_cast<std::uint8_t>(id)), value);
+                }
             }
         }
         proc(0, 0, value);
@@ -1137,7 +1132,14 @@ uint16_t SeqSetSysxBankName(const HSYSXBANK bank, const char* name) {
 
 uint16_t SeqGetSysxBankName(const HSYSXBANK bank, char* buffer, const uint16_t size) {
     const libseq::SysxBank* b = findBank(bank);
-    if (b == nullptr || size == 0) {
+    if (b == nullptr) {
+        // one of the functions that test the bank: no bank, an empty name (suite nohandle)
+        if (buffer != nullptr) {
+            *buffer = '\0';
+        }
+        return 0;
+    }
+    if (size == 0) {
         return 0;
     }
     // as much of the name as fits; 1 when all of a name did
@@ -1170,6 +1172,9 @@ uint32_t SeqSysxBin2Asc(const HSYSXBANK bank, char* buffer, const uint16_t bytes
 }
 
 uint16_t SeqSysxAsc2Bin(const HSYSXBANK bank, const char* text, uint32_t* position) {
+    if (bank == 0) {
+        return 3; // (the result 1.01 also gives when it has no room to work in)
+    }
     libseq::SysxBank* b = findBank(bank);
     if (b == nullptr) {
         return 0;
@@ -1183,27 +1188,44 @@ uint16_t SeqSysxAsc2Bin(const HSYSXBANK bank, const char* text, uint32_t* positi
     return static_cast<std::uint16_t>(r.result);
 }
 
+// The file error of the two bank functions (suite nohandle): 0 when it worked, 3 for a bank the
+// engine does not hold, 7 for a file that cannot be opened.
 uint16_t SeqSaveSysxBank(const HSYSXBANK bank, const char* file) {
     const libseq::SysxBank* b = findBank(bank);
-    if (b == nullptr || file == nullptr) {
+    if (b == nullptr) {
+        engine().setFileError(3);
         return 0;
     }
-    std::ofstream f(file, std::ios::binary);
+    std::ofstream f;
+    if (file != nullptr) {
+        f.open(file, std::ios::binary);
+    }
+    if (!f.is_open()) {
+        engine().setFileError(7);
+        return 0;
+    }
     const std::string bytes(b->data.begin(), b->data.end());
     f << bytes;
+    engine().setFileError(0);
     return f ? 1 : 0;
 }
 
 uint16_t SeqLoadSysxBank(const HSYSXBANK bank, const char* file) {
     libseq::SysxBank* b = findBank(bank);
-    if (b == nullptr || file == nullptr) {
+    if (b == nullptr) {
+        engine().setFileError(3);
         return 0;
     }
-    std::ifstream f(file, std::ios::binary);
-    if (!f) {
+    std::ifstream f;
+    if (file != nullptr) {
+        f.open(file, std::ios::binary);
+    }
+    if (!f.is_open()) {
+        engine().setFileError(7);
         return 0;
     }
     b->data.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    engine().setFileError(0);
     return 1;
 }
 
@@ -1218,6 +1240,9 @@ uint16_t SeqSendSysxBank(const HSYSXBANK bank, const SEQSYSXSENDPROC proc) {
 int16_t SeqReceiveSysxBank(const HSYSXBANK bank, const SEQSYSXRECEIVEPROC proc, const uint8_t* /*request*/,
                            uint16_t /*requestLength*/) {
     // (1.01 sends the request to port 0xFFFF, which no machine has: it never goes out)
+    if (bank == 0 || proc == nullptr) {
+        return -3; // the first thing 1.01 tests, before it looks at the ports
+    }
     return engine().receiveSysxBank(bank,
                                     [proc](const std::uint32_t received, const std::uint32_t free) -> std::uint32_t {
                                         return proc != nullptr ? proc(received, free) : 0U;
@@ -1239,7 +1264,7 @@ HSEQ SeqLoadCakewalkFile(const char* file, const uint16_t memory, const SEQFILEP
 
 uint16_t SeqSaveCakewalkFile(const HSEQ seq, const char* file, uint16_t* memory, const SEQFILEPROC proc,
                              const uint32_t value) {
-    if (file != nullptr) {
+    if (file != nullptr || seq == 0) {
         return engine().saveCakewalkFile(seq, str(file), fileProc(proc, value)) ? 1 : 0;
     }
     if (memory == nullptr) {
@@ -1264,7 +1289,7 @@ HSEQ SeqLoadMidiFile(const char* file, const uint16_t memory) {
 }
 
 uint16_t SeqSaveMidiFile(const HSEQ seq, const char* file, uint16_t* memory) {
-    if (file != nullptr) {
+    if (file != nullptr || seq == 0) {
         return engine().saveMidiFile(seq, str(file)) ? 1 : 0;
     }
     if (memory == nullptr) {

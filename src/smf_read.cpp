@@ -255,7 +255,8 @@ SeqHandle Engine::loadMidi(const std::vector<std::uint8_t>& data) {
     }
     const SeqHandle h = createSequence();
     if (h == 0) {
-        return 0; // no place left for a sequence (1.01 crashes)
+        fileError_ = 1; // no place left for a sequence (1.01 says so in a message box first)
+        return 0;
     }
     Sequence& s = *sequence(h);
     s.ppq = division;

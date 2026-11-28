@@ -344,8 +344,8 @@ inline constexpr std::uint16_t kWaiting = 5;
 class Engine {
 public:
     static constexpr std::uint16_t kVersion = 0x0101;
-    /// 1.01's table of sequences has 8 places. With all taken, SeqCreateSeq and the loads crash
-    /// the DLL; libseq returns 0.
+    /// 1.01's table of sequences has 8 places. With all taken, SeqCreateSeq and the loads show a
+    /// message box and return 0 (the loads with file error 1); libseq returns 0 without a box.
     static constexpr SeqHandle kMaxSequences = 8;
 
     Engine();
@@ -579,7 +579,8 @@ public:
     SeqHandle loadCakewalkFile(const std::filesystem::path& path, const FileProc& callback = {});
     /// SeqSaveCakewalkFile: the sequence as 1.01 writes it. The callback gets 0xFE with 0 first and
     /// with a percentage after each stream and sysex bank, 3 after VARS (0 at either of the first
-    /// two cancels the save), and 0xFF with the file before the end marker.
+    /// two cancels the save), and 0xFF with the file before the end marker. Sequence 0 is "no
+    /// sequence": nothing is written and the save succeeds, as in 1.01 (also saveMidiFile).
     bool saveCakewalkFile(SeqHandle seq, const std::filesystem::path& path, const FileProc& callback = {});
     /// SeqSaveMidiFile: the sequence as a format 1 Standard MIDI File, as 1.01 writes it.
     bool saveMidiFile(SeqHandle seq, const std::filesystem::path& path);

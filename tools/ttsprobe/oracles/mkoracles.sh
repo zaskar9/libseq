@@ -11,7 +11,9 @@
 # "#! irq" runs timer and MIDI callbacks without the Win16 lock, as at interrupt time on Windows 3.1
 # (needs Wine's krnl386.exe16 built with wine/krnl386-irq.patch; see wine/build-wine16.sh); in
 # virtual time it also turns on the watchdog, for the waits that call nothing ("#! watchdog" turns
-# on only that, in virtual time).
+# on only that, in virtual time); "#! box TITLE" presses Return in every message box whose title
+# has TITLE in it while the suite runs (xdotool), and lists the boxes in the raw folder (SUITE.box):
+# for calls that make the DLL show a box, which would wait for ever otherwise.
 # The suites run in virtual time (Wine's 16-bit MMSYSTEM built with wine/mmsystem16-vtime.patch):
 # the DLL's timer, its clock and the MIDI devices run on a millisecond clock that moves only where
 # the probe waits, so every run gives the same output to the millisecond. VTIME=0 runs them on the
@@ -40,12 +42,24 @@ for s in "${suites[@]}"; do
   ini=$(sed -n 's/^#! ini //p' "$tpl")
   irq=$(grep -q '^#! irq' "$tpl" && echo 1)
   watch=$(grep -q '^#! \(irq\|watchdog\)' "$tpl" && echo 1)
+  box=$(sed -n 's/^#! box //p' "$tpl"); boxpid=
   [ -n "$ini" ] && { cp "$V/TTSSEQ.INI" "$raw/TTSSEQ.INI.saved"; cp "$INPUTS/$ini" "$V/TTSSEQ.INI"; }
   rm -rf "$ORC/OUT"; mkdir -p "$ORC/OUT"
   python3 "$here/render.py" $ver "$tpl" > "$out/$s.txt"
   [ "${WATCH:-0}" = 1 ] && sed -i '/^load /a watch on' "$out/$s.txt"
   cp "$out/$s.txt" "$V/orc.txt"; rm -f "$V/orc.out"
   : > "$raw/$s.fake"
+  if [ -n "$box" ]; then
+    rm -f "$raw/$s.box"
+    ( while :; do
+        sleep 2
+        for w in $(xdotool search --name "$box" 2> /dev/null); do
+          echo "box: $(xdotool getwindowname "$w" 2> /dev/null)" >> "$raw/$s.box"
+          xdotool key --window "$w" Return 2> /dev/null; xdotool windowfocus "$w" key Return 2> /dev/null
+        done
+      done ) &
+    boxpid=$!
+  fi
   if [ "${VTIME:-1}" = 1 ]; then
     WINE_VTIME=1 VTIME_LOG="$raw/$s.fake" VTIME_INPUT=${input:+$INPUTS/$input} FAKESEQ_OUTPUTS=$outputs \
     VTIME_WATCHDOG=${watch:+200} WINE_WIN16_IRQ_CALLBACKS=${watch:+serial} TRACE=-all \
@@ -54,6 +68,7 @@ for s in "${suites[@]}"; do
     FAKESEQ_LOG="$raw/$s.fake" FAKESEQ_INPUT=${input:+$INPUTS/$input} FAKESEQ_OUTPUTS=$outputs WINE_WIN16_IRQ_CALLBACKS=${irq:+serial} TRACE=-all \
         "$RUNCW" "$V" ttsprobe.exe "$raw/$s.log" $secs orc.txt orc.out || true
   fi
+  [ -n "$boxpid" ] && { kill "$boxpid" 2> /dev/null; wait "$boxpid" 2> /dev/null; }
   [ -n "$ini" ] && cp "$raw/TTSSEQ.INI.saved" "$V/TTSSEQ.INI"
   tr -d '\r' < "$V/orc.out" > "$out/$s.out" 2>/dev/null || echo "(no output)" > "$out/$s.out"
   if grep -q "short\|sysex" "$raw/$s.fake"; then python3 "$TTSPROBE/analysis/fake2cap.py" "$raw/$s.fake" "$out/$s.midi"; else rm -f "$out/$s.midi"; fi
