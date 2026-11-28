@@ -1198,6 +1198,16 @@ at 100 bpm the start for code from 00:40:55:07 is tick 491490, Song Position 163
 code from two frames later it would be 16384. Suite `codelimit` sends both. The DLL locks to
 the first, sending `F2 7F 7F`, and never to the second. C9 is closed.
 
+### 53. A file that was 7 bytes too long (2026-11-28)
+
+The suite for the next step saved a sequence that a script had made, and libseq's file came
+out 7 bytes longer than the DLL's. It had a name chunk for a stream that never got a name.
+Every file suite before had saved songs that were loaded first, whose tracks all have names.
+
+A probe with four streams settled it. A stream has no name until `SeqSetStreamName` gives it
+one. An empty name takes the name away again, and the call returns 0. Only a stream with a
+name gets the chunk. Suite `nameless`.
+
 ## In this folder
 
 | File | Content |

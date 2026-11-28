@@ -440,7 +440,13 @@ uint16_t SeqSetStreamName(const HSTREAM stream, const char* name) {
     if (s == nullptr) {
         return 0;
     }
-    s->setName(str(name));
+    // an empty name takes the name away and answers 0 (suite nameless)
+    const std::string text = str(name);
+    if (text.empty()) {
+        s->clearName();
+        return 0;
+    }
+    s->setName(text);
     return 1;
 }
 

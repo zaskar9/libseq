@@ -34,6 +34,7 @@ ok   midiout: midi: 114 messages in the same order
 ok   misc: midi: 25 messages in the same order
 ok   mtc: midi: 5463 messages in the same order
 ok   mtcbreaks: midi: 7526 messages in the same order
+ok   nameless: midi: 16 messages in the same order; files: 1 identical
 ok   openclose: midi: 192 messages in the same order
 ok   options1: midi: 1585 messages in the same order
 ok   options2: midi: 23 messages in the same order
@@ -102,4 +103,4 @@ ok   thru: midi: 266 messages in the same order
 ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   waiting: midi: 48 messages in the same order
-104 of 104 suites agree
+105 of 105 suites agree

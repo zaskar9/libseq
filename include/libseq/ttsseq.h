@@ -186,7 +186,7 @@ int32_t SeqGetStreamParam(HSTREAM stream, uint16_t param);
  *  of the parameters are written; with fewer only that word is set, to 22. Returns 22. */
 uint32_t SeqGetStreamAllParams(HSTREAM stream, uint8_t* buffer);
 /** 43. */
-uint16_t SeqSetStreamName(HSTREAM stream, const char* name);
+uint16_t SeqSetStreamName(HSTREAM stream, const char* name); /* an empty name takes the name away: 0 */
 /** 44: as much of the name as fits in size bytes with its 0; returns 1. */
 uint16_t SeqGetStreamName(HSTREAM stream, char* buffer, uint16_t size);
 /** 45: 480. */

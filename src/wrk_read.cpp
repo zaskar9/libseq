@@ -187,7 +187,9 @@ public:
             Stream& t = track(c.u16());
             std::string name = c.pstr();
             name += c.pstr();
-            t.setName(std::move(name));
+            if (!name.empty()) {
+                t.setName(std::move(name));
+            }
             t.setParam(sp::kChannel, c.s8());
             t.setParam(sp::kKeyPlus, c.s8());
             t.setParam(sp::kVelPlus, c.s8());
@@ -200,7 +202,11 @@ public:
         }
         case wrk::TRKNAME: {
             Stream& t = track(c.u16());
-            t.setName(c.pstr());
+            if (std::string name = c.pstr(); !name.empty()) {
+                t.setName(std::move(name));
+            } else {
+                t.clearName();
+            }
             break;
         }
         case wrk::STREAM: {

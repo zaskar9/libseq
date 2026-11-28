@@ -268,10 +268,12 @@ bool Engine::saveCakewalkFile(const SeqHandle seq, const std::filesystem::path& 
         b.u8(flags);
         chunk(w, wrk::TRACK, b);
 
-        b = Writer{};
-        b.u16(number);
-        b.pstr(name.substr(0, 255));
-        chunk(w, wrk::TRKNAME, b);
+        if (st->named()) {
+            b = Writer{};
+            b.u16(number);
+            b.pstr(name.substr(0, 255));
+            chunk(w, wrk::TRKNAME, b);
+        }
 
         const bool strings =
             std::any_of(st->events().begin(), st->events().end(), [](const Event& e) { return e.status < 0x80; });

@@ -92,7 +92,17 @@ public:
     [[nodiscard]] StreamHandle handle() const noexcept { return handle_; }
 
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
-    void setName(std::string name) { name_ = std::move(name); }
+    void setName(std::string name) {
+        name_ = std::move(name);
+        named_ = true;
+    }
+    /// A stream has no name until it is given one (SeqCreateStream gives none), and an empty
+    /// name takes it away again. A stream without a name has no name chunk in a `.WRK` file.
+    [[nodiscard]] bool named() const noexcept { return named_; }
+    void clearName() {
+        name_.clear();
+        named_ = false;
+    }
 
     /// The parameter as the engine reports it (sign-extended where the engine sign-extends).
     [[nodiscard]] std::int32_t param(int p) const noexcept;
@@ -156,6 +166,7 @@ private:
     friend class Engine;
     StreamHandle handle_;
     std::string name_;
+    bool named_ = false;
     std::array<std::int32_t, sp::kCount> params_{};
     std::vector<Event> events_;
 };

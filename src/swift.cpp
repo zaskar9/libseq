@@ -219,7 +219,13 @@ bool SharedEngine::setStreamName(const StreamHandle stream, const char* name) co
     if (s == nullptr) {
         return false;
     }
-    s->setName(str(name));
+    // (an empty name takes the name away, and the engine answers 0 to it)
+    const std::string text = str(name);
+    if (text.empty()) {
+        s->clearName();
+        return false;
+    }
+    s->setName(text);
     return true;
 }
 

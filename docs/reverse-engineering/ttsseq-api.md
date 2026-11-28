@@ -1352,6 +1352,12 @@ libseq writes the same bytes (`src/wrk_write.cpp`) [probe].
 - TRACK: the stream's position, its name cut into two Pascal strings of 15 characters, channel,
   key+, vel+, port and the flags (2 muted, 4 looped, 0x10 archived).
 
+A stream has a name only once it was given one: `SeqCreateStream` gives none, and
+`SeqSetStreamName` with an empty name takes the name away and returns 0. A stream without a
+name has no name chunk (24) in the file; its track chunk has an empty name [probe, suite
+`nameless`: four streams, of which the one named "X" gets the chunk]. libseq had written an
+empty name chunk for such streams.
+
 ### Writing MIDI files (1.01)
 
 The same songs saved with `SeqSaveMidiFile` (the `files` suite) and the probes of the
