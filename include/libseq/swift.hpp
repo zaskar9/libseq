@@ -57,6 +57,8 @@ public:
     bool setPpq(SeqHandle seq, std::uint16_t ppq) const;
     [[nodiscard]] Tick now(SeqHandle seq) const;
     Tick setNow(SeqHandle seq, Tick tick) const;
+    /// SeqRewind: to 0, or to the rewind time with auto-rewind on.
+    Tick rewind(SeqHandle seq) const;
     /// The start of the last event (SeqGetEnd).
     [[nodiscard]] Tick endTick(SeqHandle seq) const;
 

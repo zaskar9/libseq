@@ -966,7 +966,7 @@ uint16_t SeqExpired(void) {
 }
 
 uint32_t SeqRewind(const HSEQ seq) {
-    return engine().setNow(seq, 0);
+    return engine().rewind(seq);
 }
 
 uint32_t SeqSetNow(const HSEQ seq, const uint32_t tick) {

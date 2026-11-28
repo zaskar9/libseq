@@ -126,6 +126,10 @@ Tick SharedEngine::setNow(const SeqHandle seq, const Tick tick) const {
     return engine_->setNow(seq, tick);
 }
 
+Tick SharedEngine::rewind(const SeqHandle seq) const {
+    return engine_->rewind(seq);
+}
+
 Tick SharedEngine::endTick(const SeqHandle seq) const {
     const Sequence* s = engine_->sequence(seq);
     return s == nullptr ? 0 : s->end();

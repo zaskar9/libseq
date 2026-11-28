@@ -1278,9 +1278,8 @@ std::uint16_t Player::idle(const bool take) {
     stopSent_ = false;
     metroStop(take);
     tickBefore(lastRunMs_);
-    if (seq_->param(qp::kAutoRewind) != 0) {
-        seq_->now = static_cast<Tick>(seq_->param(qp::kRewindTime));
-    }
+    // (auto-rewind does not move Now here: the engine rewinds only at the auto-shuttle's wrap,
+    // and a program that wants Now back after the end calls SeqRewind, which honours it)
     return 1;
 }
 

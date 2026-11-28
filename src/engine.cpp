@@ -831,6 +831,15 @@ Tick Engine::setNow(const SeqHandle seq, const Tick tick) {
     return tick;
 }
 
+Tick Engine::rewind(const SeqHandle seq) {
+    const Sequence* s = sequence(seq);
+    if (s == nullptr) {
+        return 0;
+    }
+    const auto home = static_cast<Tick>(s->param(qp::kRewindTime));
+    return setNow(seq, s->param(qp::kAutoRewind) != 0 && s->now != home ? home : 0);
+}
+
 bool Engine::playStart(const StartProc& callback) {
     Sequence* s = sequence(current_);
     if (s == nullptr) {
@@ -868,7 +877,7 @@ std::uint16_t Engine::idle() {
         const SeqHandle next = standby_;
         setPlayingSeq(next);
         setStandbySeq(0);
-        setNow(playingSeq(), 0);
+        rewind(playingSeq());
         playStart();
         return 2;
     }

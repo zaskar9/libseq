@@ -111,3 +111,4 @@ standby
 thrumode
 searchflag
 searchsync
+rewind

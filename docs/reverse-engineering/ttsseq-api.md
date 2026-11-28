@@ -475,6 +475,12 @@ not take `SeqSetPlayingSeq(0)` (it answers 0) and goes on echoing.
   ENG_ORDR, whose last note lasts until 1920); the playback runs on until the last note has
   ended. `SeqSetDur` and `SeqGetDur` keep a number for the program; the engine does not use it.
   `SeqSetNow` and `SeqRewind` return the new Now [probe, suite `transport`].
+- `SeqRewind(seq)` sets Now to 0. With auto-rewind on (parameter 24) it sets Now to the rewind
+  time (parameter 26) instead, unless Now is there already: then to 0. So two calls in a row go
+  to the rewind time and then to the beginning. It sets "Now jumped" as `SeqSetNow` does. The
+  engine calls it itself at the auto-shuttle's wrap and when `SeqIdle` starts the standby
+  sequence, which therefore starts at its rewind time when it has auto-rewind on [code, question
+  C5; suite `rewind`].
 - Stream parameters go out when set: `SeqSetStreamParam` of the patch (5), volume (6) or pan (10)
   sends the program change or controller at once (the low 7 bits; -1 sends nothing), on the
   forced channel or else the channel of the stream's first message, to the stream's port. So does
@@ -747,9 +753,10 @@ order at the same milliseconds (Timing, below). The rules:
   search-back on they do not: it sets them again); the engine rewinds with its own `SeqRewind`;
   and the rewind time becomes the playback's position, so the streams' patch, volume and pan go
   out again at every wrap, and the search-back with them [code, then suite `searchflag`].
-  With auto-stop alone the playback stops at the stop time, whose events do not play;
-  auto-rewind puts Now at the rewind time when the playback ends by itself. The stop time does
-  not stop the clock:
+  With auto-stop alone the playback stops at the stop time, whose events do not play.
+  Auto-rewind alone does nothing to a playback: Now stays where it was after `SeqPlayStop` and
+  after the end of the song. It is `SeqRewind` that honours it (Transport), and a program that
+  wants Now back calls that [suite `rewind`]. The stop time does not stop the clock:
   what lies at or after it does not play, the playback steps on with nothing to play (Now moves
   on in MIDI clocks from where it was, not from the stop time), and `SeqIdle` ends it. A start
   at or past the stop time plays nothing (1.01, suite `autostop`).
@@ -945,7 +952,7 @@ that a sysex event goes out a little after its time. libseq keeps the rings as t
    when the auto-stop parameter is set and Now has come to the stop time; with MIDI sync or
    time code, when the sync has said stop. Then it stops the playback as `SeqPlayStop` does.
 5. After such a stop, when a standby sequence is set (`SeqSetStandbySeq`): that sequence
-   becomes the playing sequence, the standby is cleared, the sequence is rewound
+   becomes the playing sequence, the standby is cleared, the sequence is rewound (`SeqRewind`)
    and started as by `SeqPlayStart` without a callback, and `SeqIdle` returns 2. With no
    standby sequence it returns 1. A take that ends does not start the standby sequence, nor
    does `SeqPlayStop` [suite `standby`].

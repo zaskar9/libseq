@@ -147,6 +147,11 @@ public struct SeqSequence: Hashable {
         nonmutating set { _ = cxx.setNow(handle, newValue) }
     }
 
+    /// Rewinds: Now to 0, or to the rewind time when auto-rewind is on and Now is not there yet.
+    /// Returns the new position.
+    @discardableResult
+    public func rewind() -> SeqTick { cxx.rewind(handle) }
+
     /// The start of the last event.
     public var end: SeqTick { cxx.endTick(handle) }
 

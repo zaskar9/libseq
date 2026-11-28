@@ -355,7 +355,8 @@ uint16_t SeqRecordCleanup(HSEQ seq, uint16_t keep, uint16_t reserved, HSTREAM* s
 /** 111: 1 while stopped, 0 while the transport runs: also for a playback that has nothing left to
  *  play, until SeqIdle has taken note of its end. */
 uint16_t SeqExpired(void);
-/** 112: Now to 0. */
+/** 112: Now to 0. With auto-rewind on (parameter 24) Now goes to the rewind time (parameter 26)
+ *  instead, unless it is there already: then to 0. Sets parameter 3 as SeqSetNow does. */
 uint32_t SeqRewind(HSEQ seq);
 /** 113: moves Now. While playing only the position moves: the streams go on where they are, and
  *  what is then behind the position plays at the playback's next step. Returns the tick. Sets

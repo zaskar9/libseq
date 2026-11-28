@@ -467,6 +467,9 @@ public:
     bool playStop();
     /// SeqSetNow: moves Now (sets parameter 3); while playing, the playback goes on from there.
     Tick setNow(SeqHandle seq, Tick tick);
+    /// SeqRewind: Now to 0; with auto-rewind on (parameter 24) to the rewind time (parameter 26),
+    /// unless Now is there already. Sets parameter 3 as SeqSetNow does.
+    Tick rewind(SeqHandle seq);
     /// SeqIdle: 1 once when the playback has ended by itself (and its stop output goes out then).
     std::uint16_t idle();
     /// SeqExpired: true while the transport is stopped.

@@ -1324,6 +1324,24 @@ Reading the flag's writers and its reader turned up more, each then shown on the
 streams' patch, volume and pan go out again at every wrap of the auto-shuttle, and the
 search-back with them. And the wrap zeroes the controllers when the search-back is off.
 
+### 60. Who rewinds (2026-11-28)
+
+`SeqRewind` is one of the two functions that set the flag, so it was read with C5. It is ten
+instructions long, and libseq had it wrong: "Now to 0". With auto-rewind on (parameter 24) it
+goes to the rewind time instead, and to 0 only when Now is there already. Two calls in a row
+go to the rewind time and then to the beginning.
+
+The engine calls it at two places, the auto-shuttle's wrap and the start of the standby
+sequence by `SeqIdle`. It does not call it when a playback ends. libseq had rewound there
+since its first version: with auto-rewind on, Now went to the rewind time when the song was
+over. That rule came from watching the programs, not the engine. On the DLL, Now stays at the
+end, and after `SeqPlayStop` it stays where the playback was. Whoever rewinds there, it is
+not `SeqIdle`.
+
+One prediction was left to make. If the standby sequence is rewound by `SeqRewind`, then one
+with auto-rewind on must start at its rewind time. On the DLL it did: the note at tick 0 did
+not play (suite `rewind`).
+
 ## In this folder
 
 | File | Content |
