@@ -799,6 +799,9 @@ none of the songs turned it on, and the state matrix found it [probe, virtual ti
   start (patch, volume, pan, the search-back), then Start (`FA`) when the start tick is 0 and
   Continue (`FB`) otherwise. A recording does the same. Parameter 5 ("use Continue") changes
   nothing here. With Song Position on a start below one MIDI beat is a start at 0, so Start.
+- A take with a count-in sends the Song Position and the streams' output at the call, and Start
+  or Continue when the count-in is over. The counter is set to 1 there too, so the take's first
+  tick sends a Clock (suite `syncrec`).
 - The counter takes the timer's ticks only while the internal timer is the clock source. With
   MIDI sync or time code as the source no Clock goes out, stopped or playing; back on the
   timer they go on from where the counter stood. A playback on MIDI clock sends no Start, no

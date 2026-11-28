@@ -670,10 +670,14 @@ void Player::countInRun() {
     pOffset_ = 0;
     lastIndex_ = -1;
     // The take begins as a playback does: the MIDI Clock counter starts again, so the take's
-    // first tick is a MIDI clock. The metronome counts on from the start position; a click that
-    // still sounds ends where the beat says, which is one clock sooner than in the count-in
-    // (Now 1000, with and without Song Position).
+    // first tick is a MIDI clock, and MIDI Start or Continue goes out now, not at the call. The
+    // metronome counts on from the start position; a click that still sounds ends where the beat
+    // says, which is one clock sooner than in the count-in (Now 1000, with and without Song
+    // Position).
     syncDown_ = 1;
+    if (syncOut()) {
+        send(engine_->syncPort(), {static_cast<std::uint8_t>(recordTick_ == 0 ? 0xfa : 0xfb)});
+    }
     if (seq_->param(qp::kMetroRecord) != 0) {
         metroInit(recordTick_);
     } else {
@@ -779,10 +783,11 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive) 
     if (seq_->param(qp::kSearchBack) != 0) {
         searchBack(tick);
     }
-    if (syncOut() && drive == Drive::Timer) {
+    if (syncOut() && !countIn_ && drive == Drive::Timer) {
         // MIDI Start from tick 0, Continue from anywhere else (parameter 5 does not change it),
-        // after the Song Position and what the streams send at a start; a playback on time code
-        // sends it when the code has locked, and one on MIDI clock sends none
+        // after the Song Position and what the streams send at a start; a take with a count-in
+        // sends it when the count-in is over, a playback on time code when the code has locked,
+        // and one on MIDI clock sends none
         send(engine_->syncPort(), {static_cast<std::uint8_t>(tick == 0 ? 0xfa : 0xfb)});
     }
     ranSince_ = false;

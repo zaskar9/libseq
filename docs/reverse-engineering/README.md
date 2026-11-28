@@ -808,6 +808,16 @@ with the one that is gone. libseq turns it off.
 
 Suites `metrorun`, `syncsrc` and `metrocode`.
 
+### 33. Start after the count-in (2026-11-28)
+
+A take with a count-in and MIDI sync output had never been run. The DLL sends the Song Position
+and the streams' output at the call, counts in, and sends MIDI Start when the count-in is over.
+libseq sent Start at the call. The take then begins as any start does, with the MIDI Clock
+counter at 1, so the first tick of the take sends a Clock. The watch of chapter 32 had shown
+that already: the three counters are 1 when `SeqRecordStart` returns.
+
+Suite `syncrec`.
+
 ## In this folder
 
 | File | Content |
