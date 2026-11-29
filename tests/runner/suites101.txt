@@ -141,3 +141,4 @@ syncstart
 takesearch
 midireg
 markername
+nokind

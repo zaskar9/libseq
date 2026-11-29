@@ -108,6 +108,9 @@ bool Engine::stringStream(const Stream& st, const std::uint32_t number, bytes::W
     const auto seq = static_cast<SeqHandle>(handle >> 8U);
     for (std::size_t i = 0; i < st.events().size(); ++i) {
         const Event e = st.events()[i];
+        if (e.status < 0x80 && !kinds_.contains(e.status)) {
+            continue; // a string event of a kind that is not registered: nothing is written for it
+        }
         w.u24(e.time);
         w.u8(e.status);
         if (e.status < 0x80) {

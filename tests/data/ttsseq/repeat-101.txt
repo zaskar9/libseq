@@ -54,6 +54,7 @@ ok   mtcbreaks: midi: 7526 messages in the same order
 ok   nameless: midi: 16 messages in the same order; files: 1 identical
 ok   ninthseq: midi: 16 messages in the same order; files: 1 identical
 ok   nohandle: midi: 16 messages in the same order; files: 1 identical
+ok   nokind: midi: 16 messages in the same order; files: 2 identical
 ok   openclose: midi: 192 messages in the same order
 ok   openfail: 
 ok   options1: midi: 1585 messages in the same order
@@ -141,4 +142,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-143 of 143 suites agree
+144 of 144 suites agree
