@@ -223,10 +223,9 @@ private:
     Engine* engine_;
     Sequence* seq_ = nullptr;
     TickClock clock_;
-    std::int64_t lastIndex_ = 0;     // the clock's MIDI clock at the last run
+    std::int64_t syncClocks_ = 0;    // the MIDI Clocks the sync counter has counted
     std::int64_t countInTarget_ = 0; // the count-in ends when the position counter reaches it
     std::int64_t countInBegin_ = 0;  // the MIDI clock the count-in began at
-    std::int64_t countInOff_ = 0;    // the MIDI clock its click ends at
     std::int64_t pOffset_ = 0;       // the position counter: the clock plus this
     std::vector<Voice> voices_;
     std::array<Event, 64> ring_{}; // string events that wait for SeqIdle
@@ -257,7 +256,6 @@ private:
     std::uint16_t countInBeats_ = 0;
     std::uint16_t countInDone_ = 0;
     std::uint8_t countInNumerator_ = 4;
-    bool crossed_ = false; // the clock entered a new MIDI clock at this run
     bool pStarted_ = false;
     bool playing_ = false;
     bool ended_ = false; // reached the end; SeqIdle reports it

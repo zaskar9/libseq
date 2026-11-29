@@ -1121,36 +1121,44 @@ clocks of a beat, the beats of the measure, and the clocks into the measure.
 
 ### The count-in (parameter 16)
 
-- A second counter, P, decides the end: P = E plus an offset. The first `SeqCreateSeq` sets the
-  offset so that P is -1; a count-in's end and a playback start set P to E. The offset carries
-  over `SeqClose` and `SeqOpen` like E.
+The count-in is the metronome. Until 2026-11-29 this section had rules of its own for the
+count-in's clicks, built on the clock's position. They gave the DLL's clicks wherever the
+position and the sync counter were in step, which was every case tried until then. A count-in
+begun before the timer's first run, and one after a playback from a tick between two MIDI
+clocks, showed that the clicks follow the sync counter (state matrix, state `countin`; suite
+`countphase`).
+
+- `SeqRecordStart` with a count-in sets the metronome to Now, with the meter there, and turns
+  it on, whatever parameter 14 says (The metronome). A meter or a Now that changes after the
+  call does not change the count-in's clicks.
+- The metronome counts the MIDI Clocks of the sync counter, so the first click comes at the
+  first MIDI Clock after the call where Now is on a beat. That counter is not the position:
+  it begins at 0 when the DLL is loaded, so the very first tick is a MIDI Clock and the next
+  comes four ticks later, and a playback start sets it to 1, so it is in step with the start
+  and not with the clock's multiples.
+- The callback's beats left count down from the first MIDI Clock after the call, one per
+  beat, whatever Now does to the clicks: with Now one clock off a beat the last click comes at
+  the end, and (1, 0) is still called before it.
+- A second counter, P, decides the end. The first `SeqCreateSeq` sets it to -1. A count-in's
+  end sets it to the clock's -1. A playback start sets it to the start's tick less what that
+  tick is past a MIDI clock, so the end of a later count-in does not depend on where in a
+  clock the playback started (starts from ticks 0 to 12, suite `countphase`). It carries over
+  `SeqClose` and `SeqOpen` like the clock.
 - At the call the target is (trunc(P / clk) + 1) × clk + the count-in's length - clk, with C's
   truncation toward zero (P = -1 gives clk, not 0).
-- The count-in begins at the first run after the call where E / clk (rounded down) is greater
-  than at the end of the run before; a playback start in between does not change that value.
-- Clicks: at the begin when trunc(Now / clk) is a multiple of a beat's clocks; then at every run
-  where E / clk grows and (E / clk - begin + trunc(Now / clk)) is a multiple of them. So the
-  clicks fall on Now's beats (Now 0 to 500, 37 values; and Now after a play). A click ends 23
-  clocks after it began.
-- The callback's beats left count down from the begin, one per beat, whatever Now does to the
-  clicks: with Now one clock off a beat the last click comes at the end, and (1, 0) is still
-  called before it. Counting the clicks instead loses that call.
-- It ends at the first run where P reaches the target. Then E and P start again at -1, counting
-  from one tick before that run, and the take's position is E plus the start (Now, rounded down to
-  a MIDI beat with Song Position). Seen in the stamps of input after the count-in: from Now 1000
-  with Song Position the take begins at 990, without it at 1000, and the stamps after the start
-  are the same as from Now 0 (suite `countins`). Setting E to the start - 1 gives the same stamps
-  but begins the next count-in one run late and ends its clicks 10 ms early (Now 2 to 500, 38
-  count-ins).
-- A click still sounding at the end goes off in the take, as many MIDI clocks after its start as
-  it had left, less one (Now 1000). The metronome explains the one: the take begins as a start
-  does, with a MIDI clock at its first tick, and the click ends at its place in the beat (The
-  metronome).
+- It ends at the first run where P reaches the target. Then the clock and P start again at
+  -1, counting from one tick before that run, and the take's position is the clock plus the
+  start (Now, rounded down to a MIDI beat with Song Position). Seen in the stamps of input
+  after the count-in: from Now 1000 with Song Position the take begins at 990, without it at
+  1000, and the stamps after the start are the same as from Now 0 (suite `countins`).
+- The take begins as a start does, with a MIDI Clock at its first tick. The metronome is not
+  set again. With parameter 14 it counts on from where the count-in left it, and the clock
+  that comes early moves its beats: where the count-in's clocks and its end are not in step,
+  the last click of the count-in comes before the take begins, or the take's first click a
+  clock after its begin. Without parameter 14 the take begins by turning the metronome off,
+  and the count-in's last click lasts until the stop (suite `metrorun`).
 - A click that the metronome left sounding when the take was started ends in the count-in at
-  that same place of the beat. Without parameter 14 the take has no metronome, and the
-  count-in's last click lasts until the stop (suite `metrorun`).
-- 3,568 count-ins at 100 and 120 bpm, after plays and stops at every phase, reproduce at the
-  millisecond with these rules.
+  its place in the beat, as any click does.
 
 ### Recording
 

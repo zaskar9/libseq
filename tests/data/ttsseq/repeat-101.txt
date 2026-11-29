@@ -15,6 +15,7 @@ ok   codespeed0: midi: 1745 messages in the same order
 ok   copycut: midi: 16 messages in the same order
 ok   copypaste: midi: 30 messages in the same order
 ok   countins: midi: 5762 messages in the same order
+ok   countphase: midi: 502 messages in the same order
 ok   deferred: midi: 327 messages, times within 0.0 ms
 ok   ended: midi: 87 messages, times within 0.0 ms
 ok   enumcb: midi: 16 messages in the same order
@@ -123,4 +124,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-125 of 125 suites agree
+126 of 126 suites agree
