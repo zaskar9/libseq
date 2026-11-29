@@ -1795,6 +1795,11 @@ file (the `*_M.WRK` files); libseq reads them into the same sequences (`src/smf_
   change gets 5A, the second data byte of the last event the writer took when it saved the file
   just before.
 
+- A MIDI file load changes neither the engine's own frame rate and SMPTE offset nor the
+  clock source (a Cakewalk load sets all three). The new sequence has 30 fps and no offset,
+  whatever the file says: the writer puts no SMPTE offset into a file, and the reader passes
+  over one (meta event 54) [probe, watch; suite `midireg`].
+
 ### The metronome's note
 
 Parameters 17 to 21 (metronome port, channel, key, velocity and duration) are kept by every
