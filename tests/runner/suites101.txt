@@ -143,3 +143,6 @@ midireg
 markername
 nokind
 firstchan
+midikinds
+midiother
+midisizes

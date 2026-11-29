@@ -3,6 +3,9 @@
 // events with their procedures.
 #include "api.hpp"
 
+#include <array>
+#include <utility>
+
 #include <vector>
 
 namespace ttsrun {
@@ -15,16 +18,17 @@ std::uint16_t fileProc(const std::uint16_t code, const std::uint16_t word, const
     return static_cast<std::uint16_t>(g.probe->callback(g.fileCb, {code, word, hi(value), lo(value)}));
 }
 
-/// An event procedure: (message, pointer to the event, length). The probe's procedure of the
-/// event's kind gets the event where the caller of SeqCallEventProc has it, otherwise a place of
-/// its own in the engine's memory.
-std::uint16_t eventProc(const std::uint16_t message, SEQEVENT* event, const std::uint16_t length) {
+/// An event procedure: (message, pointer to the event, length). The probe's procedure gets the
+/// event where the caller of SeqCallEventProc has it, otherwise a place of its own in the
+/// engine's memory. Each registration has a procedure of its own (a slot), since a procedure
+/// cannot always tell its kind from the event: a MIDI file load asks every procedure about an
+/// event that has no kind yet.
+constexpr std::size_t kSlots = 64;
+
+std::uint16_t eventProcOf(const std::size_t slot, const std::uint16_t message, SEQEVENT* event,
+                          const std::uint16_t length) {
     Glue& g = glue();
     Probe& pr = *g.probe;
-    const auto kind = g.kinds.find(event->status);
-    if (kind == g.kinds.end()) {
-        return 0;
-    }
     FarPtr at;
     if (event == g.callerEvent) {
         at = g.callerFar;
@@ -34,10 +38,22 @@ std::uint16_t eventProc(const std::uint16_t message, SEQEVENT* event, const std:
         std::memcpy(bytes.data(), event, sizeof(SEQEVENT));
         at = pr.mem.window(bytes);
     }
-    const std::uint32_t r = pr.callback(kind->second, {message, at.seg, at.off, length});
+    const std::uint32_t r = pr.callback(g.kindProcs[slot], {message, at.seg, at.off, length});
     readEvent(pr, at, *event);
     return static_cast<std::uint16_t>(r);
 }
+
+template <std::size_t N>
+std::uint16_t eventProc(const std::uint16_t message, SEQEVENT* event, const std::uint16_t length) {
+    return eventProcOf(N, message, event, length);
+}
+
+template <std::size_t... N>
+constexpr std::array<SEQEVENTPROC, sizeof...(N)> eventProcs(std::index_sequence<N...> /*slots*/) {
+    return {&eventProc<N>...};
+}
+
+constexpr auto kEventProcs = eventProcs(std::make_index_sequence<kSlots>{});
 
 } // namespace
 
@@ -98,11 +114,10 @@ void defineFiles101(Probe& p) {
         // TTSSEQ keeps the name the program passes; libseq keeps a copy
         const std::string name = pr.mem.string(a.ptr());
         const FarPtr fn = a.ptr();
-        const std::uint16_t kind = SeqRegisterEventKind(name.c_str(), fn.null() ? nullptr : eventProc, a.dword());
-        if (kind != 0) {
-            glue().kinds[kind] = fn;
-        }
-        return kind;
+        Glue& g = glue();
+        const std::size_t slot = g.kindSlot++ % kSlots;
+        g.kindProcs[slot] = fn;
+        return SeqRegisterEventKind(name.c_str(), fn.null() ? nullptr : kEventProcs[slot], a.dword());
     });
     p.define("SEQUNREGISTEREVENTKIND", [](Args& a, Probe& pr) -> std::uint32_t {
         return SeqUnregisterEventKind(pr.mem.string(a.ptr()).c_str());

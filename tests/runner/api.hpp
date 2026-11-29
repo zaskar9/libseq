@@ -46,7 +46,8 @@ struct Glue {
     FarPtr sysxCb;  // SeqReceiveSysxBank
     FarPtr sendCb;  // SeqSendSysxBank
     /// The procedure of each event kind, by its number.
-    std::map<std::uint16_t, FarPtr> kinds;
+    std::map<std::size_t, FarPtr> kindProcs; // the probe's procedure of each registration, by slot
+    std::size_t kindSlot = 0;
     /// SeqCallEventProc: the event it passes and where the probe has it.
     const SEQEVENT* callerEvent = nullptr;
     FarPtr callerFar;

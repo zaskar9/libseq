@@ -661,7 +661,18 @@ private:
                        const std::function<void()>& failed);
     bool writeCakewalk(const Sequence& sequence, const std::function<std::uint32_t(std::uint16_t, std::uint16_t)>& ask,
                        std::vector<std::uint8_t>& out);
-    SeqHandle loadMidi(const std::vector<std::uint8_t>& data);
+    /// The MIDI file reader (smf_read.cpp): the file is `io_`, and what it reads goes into the
+    /// sequence at `h`, made before the file was opened.
+    struct MidiLoad;
+    SeqHandle loadMidi(SeqHandle h, std::vector<std::uint8_t> data);
+    bool midiTrack(const MidiLoad& load, int index);
+    bool midiOffer(std::uint8_t status, Tick time);
+    Stream* midiStream(Sequence& s, int number);
+    static Tick midiTime(const MidiLoad& load, std::uint32_t time);
+    std::uint8_t midiByte();
+    std::uint32_t midiNumber();
+    std::string midiText(std::size_t count);
+    std::uint8_t midiLast_ = 0; // the last byte the reader took: what it gets again past the end
     bool buildMidi(SeqHandle seq, std::vector<std::uint8_t>& out);
     OpenFile io_;
     std::array<std::uint8_t, fileproc::kProgramVarsSize> programVars_{};

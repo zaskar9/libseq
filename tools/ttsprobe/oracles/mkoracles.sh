@@ -33,7 +33,7 @@ V=$PROBE_C/V$ver; ORC=$PROBE_C/ORC
 out=$TTSSEQ_DATA/${OUTDIR:-$ver}; raw=$TTSPROBE_WORK/oracles/${OUTDIR:-$ver}
 [ "${WATCH:-0}" = 1 ] && { out=$TTSPROBE_WORK/watch/$ver; raw=$out/raw; }
 mkdir -p "$out" "$raw" "$ORC"
-cp "$SONGS"/*/*.WRK "$ORC"/
+cp "$SONGS"/*/*.WRK "$SONGS"/*/*.MID "$ORC"/
 suites=("$@"); [ ${#suites[@]} -eq 0 ] && suites=($(cd "$here/suites" && ls *.tpl | sed 's/\.tpl$//'))
 for s in "${suites[@]}"; do
   tpl=${SUITES:-$here/suites}/$s.tpl

@@ -57,6 +57,13 @@ memory, so they are not authoritative editions).
 | `E2_STOP`, `E3_DENS` | stopping and resuming, a dense sequence |
 | `E3_SHTL` | auto-stop, auto-rewind and auto-restart |
 
+## MIDI files for the reader
+
+`midi/` holds small MIDI files made by hand (`tools/ttsprobe/oracles/mkmidi.py`) with what the
+engine's own files never have: texts and channel messages in the first track, format 0, other
+divisions, meta events of other sizes, files that end too soon. The suites `midiother`,
+`midisizes` and `midikinds` load them. They have a few notes each and no music.
+
 ## Copyright
 
 The realistic sequences use works whose authors died more than 70 years ago or that are traditional:

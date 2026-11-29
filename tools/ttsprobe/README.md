@@ -203,6 +203,9 @@ of working it changed.
 Version-independent scripts that call the engine systematically, and the tools to run them on
 every version and compare the results. The results are in `tests/data/ttsseq/`.
 
+- `mkmidi.py` writes the hand-made MIDI files for the reader (`tests/data/songs/midi`) and the
+  suites that load them (`midiother`, `midisizes`, `midikinds`); `mkoracles.sh` copies every
+  `.WRK` and `.MID` file under `tests/data/songs` to the probe's folder.
 - `gen.py` writes the suites (`suites/*.tpl`); `render.py` turns a suite into the script of one
   version (`@open`, `@load`, `@save`, `@play` ... become that version's calls).
 - `mkoracles.sh VER [SUITE...]` runs suites on one version into `tests/data/ttsseq/VER/`;
