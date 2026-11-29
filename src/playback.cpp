@@ -1178,15 +1178,18 @@ void Player::clockTick() {
 
 void Player::pastEnd() {
     // past the end, until SeqIdle sees it, the playback steps on with nothing to play: Now moves
-    // in whole MIDI clocks, and the tempo map is followed as before (state matrix, "ended")
+    // in whole MIDI clocks, and the tempo map is followed as before (state matrix, "ended").
+    // Past the auto-stop time it is not: the tempo stays what it was there (suite stoptempo).
     const auto clk = static_cast<std::int64_t>(std::max<Tick>(seq_->ppq / 24U, 1));
-    if (tempoKnown_ != kNever && position() >= static_cast<std::int64_t>(tempoKnown_)) {
+    if (!stopAt_ && tempoKnown_ != kNever && position() >= static_cast<std::int64_t>(tempoKnown_)) {
         seq_->now = tempoKnown_;
         tempoStep(seq_->now);
     }
     if (position() >= static_cast<std::int64_t>(seq_->now) + clk) {
         seq_->now += static_cast<Tick>((position() - static_cast<std::int64_t>(seq_->now)) / clk * clk);
-        tempoStep(seq_->now);
+        if (!stopAt_) {
+            tempoStep(seq_->now);
+        }
     }
 }
 

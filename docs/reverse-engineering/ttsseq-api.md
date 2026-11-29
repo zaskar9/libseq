@@ -809,7 +809,10 @@ order at the same milliseconds (Timing, below). The rules:
   wants Now back calls that [suite `rewind`]. The stop time does not stop the clock:
   what lies at or after it does not play, the playback steps on with nothing to play (Now moves
   on in MIDI clocks from where it was, not from the stop time), and `SeqIdle` ends it. A start
-  at or past the stop time plays nothing (1.01, suite `autostop`).
+  at or past the stop time plays nothing (1.01, suite `autostop`). Past the stop time the
+  playback no longer follows the tempo map: Now steps on at the tempo it had there, through
+  any tempo change, until `SeqIdle` ends it. Past the song's own end it does follow the map
+  (suite `stoptempo`). libseq had followed the map in both.
 - The metronome (parameter 13): the note of parameters 17 to 21 on every beat (Timing, The
   metronome).
 - Stop and the end: for each channel of each port in use the sounding notes' ends in key order and

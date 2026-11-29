@@ -127,3 +127,4 @@ countphase
 eventcopy
 banksave
 loadtimer
+stoptempo
