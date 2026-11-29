@@ -19,8 +19,13 @@ void defineEvents101(Probe& p) {
             const HSTREAM h = a.word();
             const FarPtr out = a.ptr();
             SEQEVENT ev{};
-            const std::uint16_t r = get(h, pr.mem.at(out, sizeof ev) != nullptr ? &ev : nullptr);
-            if (r != 0) {
+            const bool there = pr.mem.at(out, sizeof ev) != nullptr;
+            if (there) {
+                readEvent(pr, out, ev);
+            }
+            const std::uint16_t r = get(h, there ? &ev : nullptr);
+            // (SeqGetEvtCopy writes the buffer also when the program's procedure refuses the copy)
+            if (there) {
                 writeEvent(pr, out, ev);
             }
             return r;

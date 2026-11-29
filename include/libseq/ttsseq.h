@@ -65,7 +65,8 @@ typedef uint16_t (*SEQENUMTEMPOPROC)(uint32_t elapsed, uint32_t value);
  *  then. */
 typedef uint16_t (*SEQENUMMETERPROC)(uint16_t key, uint16_t meter, uint32_t value);
 /** An event procedure (SeqRegisterEventKind): (message, event, length). Messages: 1 the event
- *  plays (a copy, length 0), 3 it is freed (length 0), 4 load its data from the .WRK file (length
+ *  plays (a copy, length 0), 2 it was copied (the copy, length 0; answer 0 to refuse), 3 it is
+ *  freed (length 0), 4 load its data from the .WRK file (length
  *  7), 5 save it there (length 7), 7 the MIDI file (length 0: write it? length 7: write it). A
  *  load fails when it returns 0. The procedure reads and writes the file with SeqIORead and
  *  SeqIOWrite. */
@@ -131,7 +132,7 @@ uint16_t SeqDestroyStream(HSTREAM stream);
 uint16_t SeqEnumStreams(HSEQ seq, SEQENUMPROC proc, uint32_t value);
 /** 13: a kind of string event: the lowest free number from 1, 0 when all 127 are taken. A name
  *  may be registered twice. TTSSEQ.DLL keeps the name's pointer; libseq keeps a copy. Flags: 1 no
- *  message when the events play, 2 none when they are freed. */
+ *  message when the events play, 2 none when they are freed or copied. */
 uint16_t SeqRegisterEventKind(const char* name, SEQEVENTPROC proc, uint32_t flags);
 /** 14: removes the first kind of that name. */
 uint16_t SeqUnregisterEventKind(const char* name);
@@ -159,7 +160,8 @@ uint16_t SeqEos(HSTREAM stream);
 uint32_t SeqSeek(HSTREAM stream, uint16_t origin, uint32_t offset);
 /** 25: moves the cursor on; 1 while it is at an event. */
 uint16_t SeqNxtEvt(HSTREAM stream);
-/** 26, 27: the event at the cursor; 0 at the end. */
+/** 26, 27: the event at the cursor; 0 at the end. SeqGetEvtCopy tells the event procedure of a
+ *  string event that the buffer is a copy (message 2), and returns 0 when it refuses. */
 uint16_t SeqGetEvt(HSTREAM stream, SEQEVENT* event);
 uint16_t SeqGetEvtCopy(HSTREAM stream, SEQEVENT* event);
 /** 28: replaces the event at the cursor. */
@@ -173,7 +175,9 @@ uint16_t SeqDelEvt(HSTREAM stream);
  *  returns its new index. */
 uint32_t SeqMoveEvt(HSTREAM stream, uint32_t tick);
 /** 32: a copy of the stream in the sequence, with its events and name, and with its parameters
- *  when copyParams is not 0 (a new stream's parameters otherwise). */
+ *  when copyParams is not 0 (a new stream's parameters otherwise). The event procedure hears of
+ *  every string event copied (message 2), here and in SeqMergeStreams and SeqInsertRange; 0 when
+ *  it refuses one (ttsseq-api.md, String events, for what each function leaves behind then). */
 HSTREAM SeqCloneStream(HSEQ seq, HSTREAM stream, uint16_t copyParams);
 /** 33: moves the stream into the sequence; returns its new handle. */
 HSTREAM SeqAdoptStream(HSEQ seq, HSTREAM stream);
@@ -184,7 +188,7 @@ HSTREAM SeqAdoptStream(HSEQ seq, HSTREAM stream);
  *  over itself when it is to be destroyed. */
 HSTREAM SeqMergeStreams(HSEQ seq, HSTREAM a, uint16_t destroyA, HSTREAM b, uint16_t destroyB, uint32_t offset);
 /** 35: inserts copies of all events of src before index, keeping their times, without sorting.
- *  Returns 1. */
+ *  Returns 1. When the event procedure refuses a copy, dst is destroyed and the result is 0. */
 uint16_t SeqInsertRange(HSTREAM dst, uint32_t index, HSTREAM src);
 /** 36: deletes the events from first up to end (not included); string events are freed first. 1;
  *  the first index when the range is empty, the length when nothing changes (ttsseq-api.md). */

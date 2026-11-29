@@ -81,9 +81,6 @@ savecb 159 SEQLOADMIDIFILE # the engine has one open file; the DLL crashes when 
 # Open: a behaviour of the DLL that libseq does not have yet is listed here until its suite and commit.
 shuttle 017 SEQSETPPQ # OPEN: SeqSetPPQ during a playback in the auto-shuttle: Now differs afterwards
 shuttle 188 SEQSETSEQPARAM 27 # OPEN: the stop time set during a playback in the auto-shuttle: the DLL plays on, libseq ends
-rings 030 SEQCLONESTREAM # OPEN: the DLL calls the event procedure with message 2 for a string event that is copied; libseq does not
-rings 043 SEQMERGESTREAMS # OPEN: message 2 of the event procedure, as SeqCloneStream
-rings 049 SEQGETEVTCOPY # OPEN: message 2 of the event procedure, as SeqCloneStream
 rings 156 SEQLOADCAKEWALKFILE # OPEN: a load during a playback with a string event waiting: Now differs afterwards
 countin 019 SEQSETNOW # OPEN: SeqSetNow during a count-in: the DLL counts in to the end, libseq ends the count-in early
 countin 118 SEQPLAYSTOP # OPEN: SeqPlayStop during a count-in: the DLL counts in to the end and then does not play; libseq stops at once

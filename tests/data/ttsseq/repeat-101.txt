@@ -19,6 +19,7 @@ ok   countphase: midi: 502 messages in the same order
 ok   deferred: midi: 327 messages, times within 0.0 ms
 ok   ended: midi: 87 messages, times within 0.0 ms
 ok   enumcb: midi: 16 messages in the same order
+ok   eventcopy: midi: 16 messages in the same order
 ok   eventedit: midi: 19 messages in the same order
 ok   eventkinds: midi: 50 messages, times within 0.0 ms; files: 4 identical
 ok   events: midi: 23 messages in the same order
@@ -124,4 +125,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-126 of 126 suites agree
+127 of 127 suites agree

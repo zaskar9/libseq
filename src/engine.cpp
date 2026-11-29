@@ -583,76 +583,107 @@ Engine::~Engine() = default;
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sequences the engine owns
 StreamHandle Engine::mergeStreams(const SeqHandle seq, const StreamHandle a, const bool destroyA, const StreamHandle b,
                                   const bool destroyB, const Tick offset) {
-    Sequence* dst = sequence(seq);
     const Stream* sa = a == 0 ? nullptr : stream(a);
     const Stream* sb = b == 0 ? nullptr : stream(b);
-    if (dst == nullptr || (a == 0 && b == 0) || (a != 0 && sa == nullptr) || (b != 0 && sb == nullptr)) {
+    if (sequence(seq) == nullptr || (a == 0 && b == 0) || (a != 0 && sa == nullptr) || (b != 0 && sb == nullptr)) {
         return 0;
     }
-    const auto destroy = [this](const StreamHandle s) { sequence(seqOf(s))->destroyStream(s); };
-    const auto takeFrom = [](Stream& to, const Stream& from) {
-        to.name_ = from.name_;
-        to.named_ = from.named_;
-        to.params_ = from.params_;
+    // (the streams go as SeqDestroyStream makes them go: their string events are freed)
+    const auto destroyBoth = [this, a, destroyA, b, destroyB] {
+        if (destroyA && a != 0) {
+            destroyStream(a);
+        }
+        if (destroyB && b != 0) {
+            destroyStream(b);
+        }
+    };
+    struct Look {
+        std::string name;
+        bool named = false;
+        std::array<std::int32_t, sp::kCount> params{};
+    };
+    const auto lookOf = [](const Stream& from) { return Look{from.name_, from.named_, from.params_}; };
+    const auto give = [](Stream& to, const Look& look) {
+        to.name_ = look.name;
+        to.named_ = look.named;
+        to.params_ = look.params;
     };
     const bool emptyA = sa == nullptr || sa->events().empty();
     const bool emptyB = sb == nullptr || sb->events().empty();
-    StreamHandle h = 0;
+    const std::optional<Look> lookA = sa != nullptr ? std::optional<Look>(lookOf(*sa)) : std::nullopt;
+    // What is copied, in the order of the new stream: the program's procedure hears of every
+    // string event copied (message 2). A stream that moves over itself is not copied.
+    std::vector<Event> from;
+    StreamHandle moved = 0;
     if (emptyA) {
         // nothing to merge: the second stream itself moves over when it is to be destroyed, else
         // its events are copied; the first stream, when there is one, gives its name and
         // parameters; then the offset
         if (sb != nullptr && destroyB) {
-            h = adoptStream(seq, b);
+            moved = b;
         } else if (sb != nullptr) {
-            Stream& m = dst->createStream();
-            m.events_ = sb->events();
-            h = m.handle();
-        }
-        if (Stream* m = stream(h)) {
-            if (sa != nullptr) {
-                takeFrom(*m, *sa);
-            }
-            for (Event& e : m->events_) {
+            from = sb->events();
+            for (Event& e : from) {
                 e.time += offset;
             }
         }
-        if (destroyA && sa != nullptr) {
-            destroy(a);
-        }
-        return h;
-    }
-    if (emptyB) {
+    } else if (emptyB) {
         // the first stream itself moves over when it is to be destroyed, else it is copied with
         // its name and parameters; the offset has nothing to move
         if (destroyA) {
-            h = adoptStream(seq, a);
+            moved = a;
         } else {
-            Stream& m = dst->createStream();
-            m.events_ = sa->events();
-            takeFrom(m, *sa);
-            h = m.handle();
+            from = sa->events();
         }
-        if (destroyB && sb != nullptr) {
-            destroy(b);
+    } else {
+        std::vector<Event> later = sb->events();
+        for (Event& e : later) {
+            e.time += offset;
+        }
+        std::ranges::merge(sa->events(), later, std::back_inserter(from),
+                           [](const Event& x, const Event& y) { return x.time < y.time; });
+    }
+    if (moved != 0) {
+        const StreamHandle h = adoptStream(seq, moved);
+        if (Stream* m = stream(h)) {
+            if (moved == b) {
+                if (lookA) {
+                    give(*m, *lookA);
+                }
+                for (Event& e : m->events_) {
+                    e.time += offset;
+                }
+            }
+        }
+        if (moved == b && destroyA && a != 0) {
+            destroyStream(a);
+        }
+        if (moved == a && destroyB && b != 0) {
+            destroyStream(b);
         }
         return h;
     }
+    std::vector<Event> copies;
+    if (!copyEvents(from, copies)) {
+        // a procedure answered 0: every copy made is freed, the one that failed too, and the
+        // streams that were to be destroyed are destroyed all the same (suite eventcopy)
+        for (Event& e : copies) {
+            freeStringEvent(e);
+        }
+        destroyBoth();
+        return 0;
+    }
+    Sequence* dst = sequence(seq);
+    if (dst == nullptr) {
+        return 0;
+    }
     Stream& m = dst->createStream();
-    std::vector<Event> later = sb->events();
-    for (Event& e : later) {
-        e.time += offset;
+    m.events_ = std::move(copies);
+    if (lookA) {
+        give(m, *lookA);
     }
-    std::ranges::merge(sa->events(), later, std::back_inserter(m.events_),
-                       [](const Event& x, const Event& y) { return x.time < y.time; });
-    takeFrom(m, *sa);
-    h = m.handle();
-    if (destroyA) {
-        destroy(a);
-    }
-    if (destroyB) {
-        destroy(b);
-    }
+    const StreamHandle h = m.handle();
+    destroyBoth();
     return h;
 }
 
@@ -1051,6 +1082,93 @@ void Engine::freeStringEvent(Event& event) {
     if (k != nullptr && k->proc && (k->value & kNoFree) == 0) {
         k->proc(ek::kFree, event, 0);
     }
+}
+
+bool Engine::copyStringEvent(Event& copy) {
+    const EventKind* k = kindOf(copy.status);
+    if (k == nullptr || !k->proc || (k->value & kNoFree) != 0) {
+        return true;
+    }
+    return k->proc(ek::kCopy, copy, 0) != 0;
+}
+
+bool Engine::copyEvents(const std::vector<Event>& from, std::vector<Event>& to) {
+    for (const Event& e : from) {
+        Event copy = e;
+        const bool ok = copy.status >= 0x80 || copyStringEvent(copy);
+        to.push_back(copy);
+        if (!ok) {
+            return false;
+        }
+    }
+    return true;
+}
+
+StreamHandle Engine::cloneStream(const SeqHandle seq, const StreamHandle stream, const bool copyParams) {
+    Sequence* dst = sequence(seq);
+    const Stream* src = this->stream(stream);
+    if (dst == nullptr || src == nullptr) {
+        return 0;
+    }
+    const std::vector<Event> from = src->events(); // (a procedure may change the stream)
+    std::vector<Event> copies;
+    if (!copyEvents(from, copies)) {
+        // the copies made before the one that failed are freed; no stream is made
+        copies.pop_back();
+        for (Event& e : copies) {
+            freeStringEvent(e);
+        }
+        return 0;
+    }
+    src = this->stream(stream);
+    dst = sequence(seq);
+    if (dst == nullptr || src == nullptr) {
+        return 0;
+    }
+    Stream& s = dst->clone(*src, copyParams);
+    s.events_ = std::move(copies);
+    return s.handle();
+}
+
+bool Engine::insertRange(const StreamHandle dst, const std::size_t index, const StreamHandle src) {
+    const Stream* s = stream(src);
+    if (stream(dst) == nullptr || s == nullptr) {
+        return false;
+    }
+    const std::vector<Event> from = s->events();
+    std::vector<Event> copies;
+    if (!copyEvents(from, copies)) {
+        // 1.01 frees the copies made before the one that failed, and frees them once more when
+        // the destination had events; then the destination is gone, and its own string events
+        // are not freed (suite eventcopy)
+        copies.pop_back();
+        const Stream* d = stream(dst);
+        const int passes = d != nullptr && !d->events().empty() ? 2 : 1;
+        for (int pass = 0; pass < passes; ++pass) {
+            for (Event& e : copies) {
+                freeStringEvent(e);
+            }
+        }
+        if (Sequence* q = sequence(seqOf(dst))) {
+            q->destroyStream(dst);
+        }
+        return false;
+    }
+    Stream* d = stream(dst);
+    if (d == nullptr) {
+        return false;
+    }
+    d->insertRange(index, copies);
+    return true;
+}
+
+bool Engine::eventCopy(const StreamHandle stream, Event& copy) {
+    const Stream* s = this->stream(stream);
+    if (s == nullptr || s->cursor >= s->events().size()) {
+        return false;
+    }
+    copy = s->events()[s->cursor];
+    return copy.status >= 0x80 || copyStringEvent(copy);
 }
 
 void Engine::freeStringEvents(Stream& stream) {

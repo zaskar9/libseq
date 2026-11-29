@@ -1,0 +1,824 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQCREATESEQ(0000,0000) -> 0001
+SEQREGISTEREVENTKIND("K0",cb4,d:00000000) -> 0001
+SEQREGISTEREVENTKIND("K1",cb4,d:00000001) -> 0002
+SEQREGISTEREVENTKIND("K2",cb4,d:00000002) -> 0003
+== SeqInsEvt of string events tells nobody
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0100
+SEQSEEK(%1,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%1,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%1,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%1,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%1,0000,d:00000002) ...
+SEQSEEK(...) -> 00000002
+SEQINSEVT(%1,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%1,0000,d:00000003) ...
+SEQSEEK(...) -> 00000003
+SEQINSEVT(%1,@2) ...
+SEQINSEVT(...) -> 0001
+== SeqGetEvtCopy: kinds 1 (value 0) and 2 (value 1) are told, kind 3 (value 2) and a note are not
+SEQSEEK(%1,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQGETEVTCOPY(%1,@0) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+SEQGETEVTCOPY(...) -> 0001
+dump 0+0:
+  01 00 00 01 11 11 11 11
+SEQSEEK(%1,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQGETEVTCOPY(%1,@0) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQGETEVTCOPY(...) -> 0001
+dump 0+0:
+  02 00 00 02 22 22 22 22
+SEQSEEK(%1,0000,d:00000002) ...
+SEQSEEK(...) -> 00000002
+SEQGETEVTCOPY(%1,@0) ...
+SEQGETEVTCOPY(...) -> 0001
+dump 0+0:
+  03 00 00 03 33 33 33 33
+SEQSEEK(%1,0000,d:00000003) ...
+SEQSEEK(...) -> 00000003
+SEQGETEVTCOPY(%1,@0) ...
+SEQGETEVTCOPY(...) -> 0001
+dump 0+0:
+  04 00 00 90 3c 40 78 00
+== SeqGetEvt tells nobody
+SEQSEEK(%1,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQGETEVT(%1,@0) ...
+SEQGETEVT(...) -> 0001
+== the procedure gets the copy: what it changes there is in the copy and not in the stream
+SEQGETEVTCOPY(%1,@0) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+SEQGETEVTCOPY(...) -> 0001
+dump 0+0:
+  01 00 00 01 aa bb cc dd
+SEQGETEVT(%1,@1) ...
+SEQGETEVT(...) -> 0001
+dump 1+0:
+  01 00 00 01 11 11 11 11
+== the procedure answers 0: SeqGetEvtCopy returns 0, the buffer has the copy
+SEQGETEVTCOPY(%1,@0) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 0
+SEQGETEVTCOPY(...) -> 0000
+dump 0+0:
+  01 00 00 01 11 11 11 11
+== SeqCloneStream copies the events with either flag; SeqDestroyStream frees the copies
+SEQCLONESTREAM(0001,%1,0001) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQCLONESTREAM(...) -> 0101
+SEQSTREAMLEN(%2) ...
+SEQSTREAMLEN(...) -> 00000004
+SEQDESTROYSTREAM(%2) ...
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQDESTROYSTREAM(...) -> 0001
+SEQCLONESTREAM(0001,%1,0000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQCLONESTREAM(...) -> 0101
+SEQSTREAMLEN(%2) ...
+SEQSTREAMLEN(...) -> 00000004
+SEQDESTROYSTREAM(%2) ...
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQDESTROYSTREAM(...) -> 0001
+== SeqInsertRange copies the source's events
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0101
+SEQSEEK(%2,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%2,@2) ...
+SEQINSEVT(...) -> 0001
+SEQINSERTRANGE(%2,d:00000000,%1) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQINSERTRANGE(...) -> 0001
+SEQSTREAMLEN(%2) ...
+SEQSTREAMLEN(...) -> 00000005
+SEQSTREAMLEN(%1) ...
+SEQSTREAMLEN(...) -> 00000004
+== SeqPutEvt over a string event tells nobody; SeqDelEvt and SeqDeleteRange free
+SEQSEEK(%2,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQPUTEVT(%2,@2) ...
+SEQPUTEVT(...) -> 0001
+SEQDELEVT(%2) ...
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 55 55 55 55
+} -> 1
+SEQDELEVT(...) -> 0001
+SEQDELETERANGE(%2,d:00000000,d:00000002) ...
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+SEQDELETERANGE(...) -> 00000001
+SEQSTREAMLEN(%2) ...
+SEQSTREAMLEN(...) -> 00000002
+== SeqAdoptStream moves a stream: nothing is copied
+SEQCREATESEQ(0000,0000) ...
+SEQCREATESEQ(...) -> 0002
+SEQADOPTSTREAM(0002,%2) ...
+SEQADOPTSTREAM(...) -> 0200
+SEQSTREAMLEN(%2) ...
+SEQSTREAMLEN(...) -> 00000002
+SEQADOPTSTREAM(0001,%2) ...
+SEQADOPTSTREAM(...) -> 0101
+== SeqMergeStreams copies both streams' events in the order of the new stream; streams to be destroyed are freed after that
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0102
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%3,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0103
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%4,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,%3,0000,%4,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 41 41 41 41
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 42 42 42 42
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 43 43 43 43
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 44 44 44 44
+} -> 1
+SEQMERGESTREAMS(...) -> 0104
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000004
+SEQMERGESTREAMS(0001,%3,0001,%4,0001,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 41 41 41 41
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 42 42 42 42
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 43 43 43 43
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 44 44 44 44
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 41 41 41 41
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 43 43 43 43
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 42 42 42 42
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 44 44 44 44
+} -> 1
+SEQMERGESTREAMS(...) -> 0105
+SEQSTREAMLEN(%6) ...
+SEQSTREAMLEN(...) -> 00000004
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+== SeqMergeStreams, a alone, kept: copied
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0102
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,%3,0000,0000,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+SEQMERGESTREAMS(...) -> 0103
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, a alone, to be destroyed: it moves over
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0106
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,%3,0001,0000,0000,d:00000000) ...
+SEQMERGESTREAMS(...) -> 0107
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, b alone, kept: copied
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0106
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,0000,0000,%4,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+SEQMERGESTREAMS(...) -> 0108
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, b alone, to be destroyed: it moves over
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0109
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,0000,0000,%4,0001,d:00000000) ...
+SEQMERGESTREAMS(...) -> 010a
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, a with an empty b, both kept
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0109
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 010b
+SEQMERGESTREAMS(0001,%3,0000,%4,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+SEQMERGESTREAMS(...) -> 010c
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, a with an empty b, both to be destroyed
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 010d
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 010e
+SEQMERGESTREAMS(0001,%3,0001,%4,0001,d:00000000) ...
+SEQMERGESTREAMS(...) -> 010f
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, an empty a with b, both kept
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 010d
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 010e
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,%3,0000,%4,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+SEQMERGESTREAMS(...) -> 0110
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== SeqMergeStreams, an empty a with b, both to be destroyed
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0111
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0112
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQMERGESTREAMS(0001,%3,0001,%4,0001,d:00000000) ...
+SEQMERGESTREAMS(...) -> 0113
+SEQSTREAMLEN(%5) ...
+SEQSTREAMLEN(...) -> 00000001
+== the streams so far
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+== SeqCloneStream, the third copy refused: the two before it are freed, there is no new stream
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0111
+SEQSEEK(%3,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%3,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%3,0000,d:00000002) ...
+SEQSEEK(...) -> 00000002
+SEQINSEVT(%3,@2) ...
+SEQINSEVT(...) -> 0001
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0112
+SEQSEEK(%4,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%4,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%4,@2) ...
+SEQINSEVT(...) -> 0001
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+SEQCLONESTREAM(0001,%3,0000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+  } -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  05 00 00 01 75 75 75 75
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+SEQCLONESTREAM(...) -> 0000
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+== SeqMergeStreams, both kept, the third copy refused: all three copies are freed, the streams stay
+SEQMERGESTREAMS(0001,%3,0000,%4,0000,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+  } -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 72 72 72 72
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 72 72 72 72
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+SEQMERGESTREAMS(...) -> 0000
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+SEQSTREAMLEN(%3) ...
+SEQSTREAMLEN(...) -> 00000003
+SEQSTREAMLEN(%4) ...
+SEQSTREAMLEN(...) -> 00000002
+== SeqInsertRange into a stream with events, the third copy refused: the two copies are freed twice, and the destination is gone, its own string event not freed
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0114
+SEQSEEK(%5,0000,d:00000000) ...
+SEQSEEK(...) -> 00000000
+SEQINSEVT(%5,@2) ...
+SEQINSEVT(...) -> 0001
+SEQSEEK(%5,0000,d:00000001) ...
+SEQSEEK(...) -> 00000001
+SEQINSEVT(%5,@2) ...
+SEQINSEVT(...) -> 0001
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+SEQINSERTRANGE(%5,d:00000000,%3) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+  } -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  05 00 00 01 75 75 75 75
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+SEQINSERTRANGE(...) -> 0000
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+SEQSTREAMLEN(%3) ...
+SEQSTREAMLEN(...) -> 00000003
+== SeqInsertRange into an empty stream, the second copy refused: the copy is freed once, and the destination is gone
+SEQCREATESTREAM(0001,0000,0000) ...
+SEQCREATESTREAM(...) -> 0114
+SEQINSERTRANGE(%5,d:00000000,%3) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+SEQINSERTRANGE(...) -> 0000
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+== SeqMergeStreams, both to be destroyed, the second copy refused: the copies are freed, and then both streams go all the same
+SEQMERGESTREAMS(0001,%3,0001,%4,0001,d:00000000) ...
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 1
+callback cb4(0002,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 72 72 72 72
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 72 72 72 72
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 71 71 71 71
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 73 73 73 73
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  05 00 00 01 75 75 75 75
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 72 72 72 72
+} -> 0
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 74 74 74 74
+} -> 0
+SEQMERGESTREAMS(...) -> 0000
+SEQENUMSTREAMS(0001,cb4,d:00000000) ...
+SEQENUMSTREAMS(...) -> 0001
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0001,----,----,0000)
+callback cb4(0000,----,----,0000)
+SEQCLOSE() ...
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 11 11 11 11
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 02 22 22 22 22
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 41 41 41 41
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 42 42 42 42
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 43 43 43 43
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 44 44 44 44
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 41 41 41 41
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 42 42 42 42
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  03 00 00 01 43 43 43 43
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  04 00 00 01 44 44 44 44
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  01 00 00 01 61 61 61 61
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+callback cb4(0003,----,----,0000) {
+  dump w1+0:
+  02 00 00 01 62 62 62 62
+} -> 1
+SEQCLOSE(...) -> 0001

@@ -347,7 +347,17 @@ uint16_t SeqGetEvt(const HSTREAM stream, SEQEVENT* event) {
 }
 
 uint16_t SeqGetEvtCopy(const HSTREAM stream, SEQEVENT* event) {
-    return SeqGetEvt(stream, event);
+    if (event == nullptr) {
+        return 0;
+    }
+    Event copy;
+    if (findStream(stream) == nullptr || findStream(stream)->cursor >= findStream(stream)->events().size()) {
+        return 0;
+    }
+    // (the buffer gets the copy also when the program's procedure refuses it)
+    const bool ok = engine().eventCopy(stream, copy);
+    *event = toC(copy);
+    return ok ? 1 : 0;
 }
 
 uint16_t SeqPutEvt(const HSTREAM stream, const SEQEVENT* event) {
@@ -375,9 +385,7 @@ uint32_t SeqMoveEvt(const HSTREAM stream, const uint32_t tick) {
 }
 
 HSTREAM SeqCloneStream(const HSEQ seq, const HSTREAM stream, const uint16_t copyParams) {
-    Sequence* dst = sequence(seq);
-    const Stream* src = findStream(stream);
-    return dst == nullptr || src == nullptr ? 0 : dst->clone(*src, copyParams != 0).handle();
+    return engine().cloneStream(seq, stream, copyParams != 0);
 }
 
 HSTREAM SeqAdoptStream(const HSEQ seq, const HSTREAM stream) {
@@ -390,14 +398,7 @@ HSTREAM SeqMergeStreams(const HSEQ seq, const HSTREAM a, const uint16_t destroyA
 }
 
 uint16_t SeqInsertRange(const HSTREAM dst, const uint32_t index, const HSTREAM src) {
-    Stream* d = findStream(dst);
-    const Stream* s = findStream(src);
-    if (d == nullptr || s == nullptr) {
-        return 0;
-    }
-    const std::vector<Event> copy = s->events();
-    d->insertRange(index, copy);
-    return 1;
+    return engine().insertRange(dst, index, src) ? 1 : 0;
 }
 
 uint32_t SeqDeleteRange(const HSTREAM stream, const uint32_t first, const uint32_t end) {

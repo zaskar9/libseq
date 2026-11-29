@@ -310,7 +310,7 @@ follows all of it.
   the end. `SeqPutEvt` replaces the event at the cursor, `SeqInsEvt` inserts before it,
   `SeqDelEvt` removes it, and `SeqMoveEvt(stream, tick32)` gives it a new time, puts it after the
   last event at or before that time and returns its new index. `SeqGetEvtCopy` answers like
-  `SeqGetEvt`.
+  `SeqGetEvt` and tells the event procedure of the copy (String events).
 - **`SeqTemporalSort`** is Shell's sort with the gaps n/2, n/4, ..., 1, so it does not keep the
   order of events at the same time: 5, 1, 1, 1, 1 comes out as the events 2, 1, 4, 3, 0. All 36
   streams of the suite, up to 30 events with many equal times, match it event for event. It
@@ -1673,12 +1673,13 @@ The `eventkinds` suite (1.01, 2.10, 3.00) and the probes behind it [probe]:
   bytes 0 to 2, the kind in byte 3. The procedure gets (message, far pointer to the event in the
   stream, length) and may keep its own data in bytes 4 to 7, which stay with the event. The
   registration value is not passed.
-- Messages: 4 load (length 7), 5 save to a `.WRK` file (7), 7 save to a MIDI file, 3 free (0), 1
-  play (0, and the pointer is to a copy of the event). `SeqCallEventProc(message, event, length)`
+- Messages: 4 load (length 7), 5 save to a `.WRK` file (7), 7 save to a MIDI file, 3 free (0), 2
+  copied (0, and the pointer is to the copy), 1 play (0, and the pointer is to a copy of the
+  event). `SeqCallEventProc(message, event, length)`
   calls the procedure of the event's kind with exactly these words and returns its result, 0 for
   a kind that is not registered.
 - The registration value holds flags: with bit 0 (1) the procedure gets no message when the
-  kind's events play, with bit 1 (2) none when they are freed. No other bit changed anything
+  kind's events play, with bit 1 (2) none when they are freed or copied. No other bit changed anything
   tried (4 to 0x80, 0x100, 0x8000, 0x10000), nor did any bit change the load and save messages.
 - A file names its kinds in chunk 22 (count, then a Pascal string and an id each). Each entry goes
   to the first registered kind of that name that has none yet; an event takes the first kind with
@@ -1698,6 +1699,26 @@ The `eventkinds` suite (1.01, 2.10, 3.00) and the probes behind it [probe]:
   the bits. `SeqDelEvt` and `SeqDeleteRange` free the string events they delete in the same way
   (1.01, suite `deferred`; the `eventkinds` suite deletes only events of kinds with bit 1 and so
   did not show it). `SeqPutEvt` over a string event frees nothing.
+- Copying: a program keeps its own data behind a string event (Cakewalk a text), and a copy of
+  the event needs a copy of that. So the engine tells the procedure of every string event it
+  copies: message 2, with a pointer to the copy, which the procedure may change, for kinds
+  registered without bit 1 [probe, suite `eventcopy`; found by the state matrix, state
+  `rings`, on 2026-11-29].
+  - `SeqGetEvtCopy` is `SeqGetEvt` plus this message: the copy is the caller's buffer.
+    `SeqGetEvt` tells nobody.
+  - `SeqCloneStream` (with either flag), `SeqInsertRange` and `SeqMergeStreams` copy events and
+    tell of each string event, in the order of the new stream. A stream that a merge moves
+    over itself (one stream empty, the other to be destroyed) is not copied. A merge that
+    destroys its streams copies first and frees the originals after.
+  - `SeqInsEvt`, `SeqPutEvt` and `SeqAdoptStream` tell nobody.
+  - A procedure that answers 0 refuses the copy, and what follows differs by function.
+    `SeqGetEvtCopy` returns 0; the buffer has the copy. `SeqCloneStream` frees the copies made
+    before (message 3), makes no stream and returns 0. `SeqMergeStreams` frees every copy made,
+    the refused one too, then destroys the streams it was to destroy, and returns 0.
+    `SeqInsertRange` frees the copies made before, and frees them a second time when the
+    destination had events; then the destination is gone, and its own string events are not
+    freed; it returns 0. A program that frees its data at message 3 frees it twice there.
+    libseq does the same in all four.
 - Playing sends message 1 for every string event whose kind was registered without bit 0. In
   1.01 the message does not come when the event's time comes: it waits for `SeqIdle` (What waits
   for SeqIdle, below). The suites of 2.10 and 3.00 call `SeqIdle` every millisecond and do not
@@ -2335,9 +2356,6 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
 - Found by the state matrix on 2026-11-29 in its seven new states, and not in libseq yet
   [probe]. Each is one call in one state; none has a suite or a rule so far
   (`tests/runner/matrix101.txt` lists the sections as OPEN):
-  - The event procedure gets a message 2 for a string event that is copied: by
-    `SeqCloneStream`, `SeqMergeStreams` and `SeqGetEvtCopy`. Until now messages 1, 3, 4, 5 and
-    7 were known. libseq does not send it.
   - A Cakewalk load restarts the timer. Called 1 ms into a count-in, it leaves the DLL's timer
     runs where they were; libseq's move by 1 ms. Called in a playback in which a string event
     waits for `SeqIdle`, it leaves Now 5 ticks apart. Probably one cause.

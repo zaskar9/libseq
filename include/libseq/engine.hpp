@@ -301,6 +301,7 @@ private:
 /// use) and a length.
 namespace ek {
 inline constexpr std::uint16_t kPlay = 1; // the event plays (a copy of it, length 0)
+inline constexpr std::uint16_t kCopy = 2; // the event was copied: this is the copy (length 0)
 inline constexpr std::uint16_t kFree = 3; // the event goes away (length 0)
 inline constexpr std::uint16_t kLoad = 4; // read the event's data from the file (length 7)
 inline constexpr std::uint16_t kSave = 5; // write it to the .WRK file (length 7)
@@ -371,6 +372,19 @@ public:
     /// second stream copied that way brings no name and no parameters). Returns the new handle,
     /// 0 when it fails.
     StreamHandle mergeStreams(SeqHandle seq, StreamHandle a, bool destroyA, StreamHandle b, bool destroyB, Tick offset);
+    /// SeqCloneStream: a new stream in the sequence with copies of the stream's events and its
+    /// name, with its parameters when asked. The program's procedure hears of every string event
+    /// copied (message 2). When one answers 0 the copies made so far are freed and there is no
+    /// new stream (0).
+    StreamHandle cloneStream(SeqHandle seq, StreamHandle stream, bool copyParams);
+    /// SeqInsertRange: copies of all of src's events go into dst at the index. When a procedure
+    /// answers 0 to a copy (message 2), 1.01 frees the copies made so far (twice when dst had
+    /// events) and destroys dst without freeing its string events; so does libseq, and returns
+    /// false.
+    bool insertRange(StreamHandle dst, std::size_t index, StreamHandle src);
+    /// SeqGetEvtCopy: the event at the stream's cursor, as a copy of the program's own (message 2
+    /// for a string event). False when there is none, or when the procedure answers 0.
+    bool eventCopy(StreamHandle stream, Event& copy);
 
     /// SeqSetTempo and SeqClearTempoMap on the playing sequence also set the engine's running
     /// tempo, at once and whatever the tick: the tempo of the clock while stopped (and of the MIDI
@@ -548,7 +562,7 @@ public:
     /// The registration value's bits [probe, suite eventkinds]: the procedure of a kind registered
     /// with kNoPlay gets no message when its events play, with kNoFree none when they go.
     static constexpr std::uint32_t kNoPlay = 1;
-    static constexpr std::uint32_t kNoFree = 2;
+    static constexpr std::uint32_t kNoFree = 2; // (and no message when one is copied)
     /// A string event plays: its kind's procedure gets message 1 with a copy of it and length 0.
     void playStringEvent(const Event& event);
     /// Whether the event's kind is registered with a procedure and plays (no kNoPlay).
@@ -619,6 +633,14 @@ private:
     /// but not for kinds registered with kNoFree.
     void freeStringEvents(Stream& stream);
     void freeStringEvent(Event& event);
+    /// A string event has been copied: message 2 to its kind's procedure with the copy, which the
+    /// procedure may change (a program keeps its own data behind the event and has to copy that
+    /// too). Not for kinds registered with kNoFree. False when the procedure answers 0.
+    [[nodiscard]] bool copyStringEvent(Event& copy);
+    /// Appends a copy of every event of `from` to `to`, asking for each string event. False when
+    /// a procedure answered 0: the copying stops there, and the last event of `to` is the copy
+    /// that failed.
+    [[nodiscard]] bool copyEvents(const std::vector<Event>& from, std::vector<Event>& to);
     /// Writes a stream as chunk 18 to the open file, with the string events' procedures; false
     /// when one fails. `w` holds what is not written yet.
     bool stringStream(const Stream& stream, std::uint32_t number, bytes::Writer& w);
