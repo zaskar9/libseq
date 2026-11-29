@@ -893,7 +893,7 @@ bool Engine::setPpq(const SeqHandle seq, const std::uint16_t ppq) {
     if (!s->setPpq(ppq)) {
         return false;
     }
-    if (player_->playing() && player_->sequence() == s) {
+    if (player_->running() && player_->sequence() == s) {
         // during its playback Now is rescaled like the events, and the playback goes on from
         // there: its clock, its next step and the notes sounding keep their ticks
         const Tick now = s->now;
@@ -908,7 +908,7 @@ Tick Engine::setNow(const SeqHandle seq, const Tick tick) {
     if (s == nullptr) {
         return 0;
     }
-    if (player_->playing() && player_->sequence() == s) {
+    if (player_->running() && player_->sequence() == s) {
         player_->jump(tick);
     } else {
         s->now = tick;
@@ -1203,7 +1203,7 @@ void Engine::clockRatio(const std::uint16_t ratio) {
 }
 
 bool Engine::plays(const Sequence& s) const noexcept {
-    return (player_->playing() || player_->waiting()) && player_->sequence() == &s;
+    return (player_->running() || player_->waiting()) && player_->sequence() == &s;
 }
 
 void Engine::tempoSet(const SeqHandle seq, const std::uint16_t tempo) {

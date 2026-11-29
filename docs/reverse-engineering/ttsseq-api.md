@@ -907,7 +907,10 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
   - A second `SeqOpen`, and the `SeqClose` that takes it back, leave all three [watch].
 - When the timer starts (the opening of the ports, `SeqSetPlayingSeq` with any handle, every
   Cakewalk load that succeeds while the transport does not run) the next run counts a tick at
-  once, whatever the tempo is by then, and counts on from that moment: "from one tick before". A playback start after it
+  once, whatever the tempo is by then, and counts on from that moment: "from one tick before".
+  After a start that no run has followed, that tick is the start's tick in place, and the timer
+  start adds no second one [watch: a start, a stop and `SeqSetPlayingSeq` within one
+  millisecond, then a count-in; suite `countcalls`]. libseq had counted two. A playback start after it
   counts from there (a start right after a load with closed ports, suite `openclose`). A MIDI
   file load does not start the timer [watch: the byte that counts the timer's starts; suite
   `clockreg`]. Seen in the MIDI Clocks of the sync output and in every count-in.
@@ -1151,9 +1154,9 @@ clocks, showed that the clicks follow the sync counter (state matrix, state `cou
   it begins at 0 when the DLL is loaded, so the very first tick is a MIDI Clock and the next
   comes four ticks later, and a playback start sets it to 1, so it is in step with the start
   and not with the clock's multiples.
-- The callback's beats left count down from the first MIDI Clock after the call, one per
-  beat, whatever Now does to the clicks: with Now one clock off a beat the last click comes at
-  the end, and (1, 0) is still called before it.
+- The callback's beats left are the whole beats of the ticks the count-in has left (the
+  countdown, below), whatever Now does to the clicks: with Now one clock off a beat the last
+  click comes at the end, and (1, 0) is still called before it.
 - A second counter, P, decides the end. The first `SeqCreateSeq` sets it to -1. A count-in's
   end sets it to the clock's -1. A playback start sets it to the start's tick less what that
   tick is past a MIDI clock, so the end of a later count-in does not depend on where in a
@@ -1174,6 +1177,60 @@ clocks, showed that the clicks follow the sync counter (state matrix, state `cou
   and the count-in's last click lasts until the stop (suite `metrorun`).
 - A click that the metronome left sounding when the take was started ends in the count-in at
   its place in the beat, as any click does.
+
+**The countdown** [watch: the word at 01E2 of the data segment, read at every millisecond of
+count-ins begun in three states (the first after the DLL was loaded, one after a take that
+ended at its stop time, one after a start that no run had followed), with and without a
+`SeqPlayStop` in the callback; `state/clock-101.md`]. The DLL keeps the count-in as a
+countdown of ticks. The call sets it to the count-in's length (480 for a measure of 4/4 at
+120 ppq). Every step of the position takes its length off. The step that was pending at the
+call takes its whole length when it comes, however much of it had gone by: a MIDI clock, or
+nothing when the pending step is the tick in place of a start or of a count-in's end that no
+tick has followed. From there every tick is a step of one. The count-in ends at the run
+where the countdown has come to 0, and the callback's second word is the countdown divided by
+a beat's ticks. The counter P and the target above say the same in libseq's terms; the rule
+for the beats left was changed to this one, which gives the same values as the old (a beat
+less at every 24th MIDI Clock) in every suite.
+
+**Calls during the count-in** [probe, suite `countcalls`]. The count-in's callback may call the
+engine. Three calls behaved in ways libseq had not known (state matrix, state `countin`):
+
+- `SeqSetNow` and `SeqRewind` set Now as while stopped. The count-in goes on to its end, and
+  the take begins at the new Now, with the tempo there; the sync output sends Continue, not
+  Start. The streams keep the places the start call gave them. So an event before the new Now
+  plays at the take's first step, and a note among them lasts its duration from there (Now
+  set from 0 to 240: the note at tick 0 plays when the take begins, at position 240).
+- The auto-stop and the auto-shuttle (parameters 23 to 27) are read when the count-in is over,
+  not at the call. What the callback sets counts: auto-stop turned on, turned off, a new stop
+  time, a shuttle set up.
+- `SeqPlayStop` returns 1 and the stop output goes out; a click that sounds ends. From then on
+  the engine's functions see a stopped playback of a take, as after `SeqPlayStop` in a take:
+  a second `SeqPlayStop` returns 0, `SeqRecordStop`, `SeqIdle` and `SeqRecordStart` do
+  nothing, `SeqExpired` is 0, and a Cakewalk load starts the timer again. But the count-in is
+  not over. The callback is called on and the beats count down. The stop takes off the
+  countdown what has gone by of the pending step (0 to 3 ticks; it adds 1 after a start that
+  no tick has followed), and the step still takes its whole length when it comes. So a stop
+  before the first step ends the count-in up to 3 ticks sooner, or 1 tick later, and the
+  beats left can drop by one at the stop [watch: the countdown before and after the stop
+  in seven states; then the suite: a count-in after a take that ended at its stop time ends
+  one timer run sooner with the stop than without]. The clicks follow the
+  metronome's stop rule (The metronome): with parameter 13 set the stop turns the metronome
+  off and the rest of the count-in is silent, without it the clicks go on. When the count-in
+  ends, the position starts to run as a take's does: the sync output sends Start, Now moves,
+  the tempo map is followed, the metronome clicks by parameter 14. And nothing plays, however
+  long it runs. The auto-stop time does not end it. The auto-shuttle takes the position back
+  at its stop, by the loop's length and one tick as always, and nothing goes out. `SeqSetNow`
+  moves the position. Only `SeqPlayStart` leaves this state: it starts from Now as from any
+  stop, and the take goes on.
+- When the callback gives up (answers 1) after `SeqPlayStop`, the start call returns 0 and the
+  count-in is over, and nothing else happens: the engine's own stop finds a stopped playback.
+  The take stays (`SeqExpired` 0), Now stays, and the metronome clicks on. In the DLL this
+  is a dead end: a `SeqPlayStart` after it returns 1, and the `SeqRecordStop` that follows
+  never returns. libseq's returns (not in the suite).
+- `SeqPlayStop` and then `SeqPlayStart` in the callback start the playback at once, and the
+  start call never returns: its callback is called for ever. After `SeqRecordStop` from the
+  callback the DLL also counts in for ever. libseq ends the count-in in both cases and returns
+  (not in the suite; the second is a listed exception of the state matrix).
 
 ### Recording
 
@@ -2397,11 +2454,6 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
   - `SeqSetPPQ` during a playback in the auto-shuttle: Now differs afterwards.
   - The stop time (parameter 27) set to 1 during a playback in the auto-shuttle: the DLL plays
     on, libseq ends the playback.
-  - `SeqSetNow` during a count-in: the DLL counts in to the end, libseq ends the count-in early.
-  - `SeqPlayStop` during a count-in returns 1, and the DLL goes on counting in and clicking;
-    when the count-in is over nothing plays. libseq stops at once.
-  - Auto-stop (parameter 23) turned on during a count-in, with the stop time at 0: the DLL's
-    take plays nothing at its start, libseq's plays what is there.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)

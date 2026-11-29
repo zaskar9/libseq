@@ -81,6 +81,3 @@ savecb 159 SEQLOADMIDIFILE # the engine has one open file; the DLL crashes when 
 # Open: a behaviour of the DLL that libseq does not have yet is listed here until its suite and commit.
 shuttle 017 SEQSETPPQ # OPEN: SeqSetPPQ during a playback in the auto-shuttle: Now differs afterwards
 shuttle 188 SEQSETSEQPARAM 27 # OPEN: the stop time set during a playback in the auto-shuttle: the DLL plays on, libseq ends
-countin 019 SEQSETNOW # OPEN: SeqSetNow during a count-in: the DLL counts in to the end, libseq ends the count-in early
-countin 118 SEQPLAYSTOP # OPEN: SeqPlayStop during a count-in: the DLL counts in to the end and then does not play; libseq stops at once
-countin 184 SEQSETSEQPARAM 23 # OPEN: auto-stop set during a count-in (the stop time is 0): the DLL's take then plays nothing at its start, libseq's does

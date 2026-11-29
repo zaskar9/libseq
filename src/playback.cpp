@@ -327,6 +327,13 @@ bool Player::syncOut() const {
 }
 
 void Player::tickBefore(const std::uint32_t at) {
+    if (arm_) {
+        // A start that no run has followed has its tick in place still to come, and that is the
+        // tick the next run counts at once: a timer start does not add a second one (watched: a
+        // start, a stop and SeqSetPlayingSeq within one millisecond; suite countcalls).
+        clock_.from(at);
+        return;
+    }
     clock_.tickBefore(at);
 }
 
@@ -637,18 +644,41 @@ void Player::clickOff() {
 /// of the sync counter on (clockTick). The beats left count from that clock. The count-in ends
 /// at the first run where the position counter reaches the target the start set; the take
 /// begins there, with the clock one tick before the start position.
+std::uint16_t Player::countInLeft() const {
+    // The DLL keeps a countdown of the count-in's ticks and reports its whole beats (watched,
+    // millisecond by millisecond). The countdown starts at the count-in's length. The step that
+    // was pending at the call takes its whole length off when it comes; from there the countdown
+    // is the ticks left to the end.
+    if (countInBeatTicks_ == 0) {
+        return 0;
+    }
+    const std::int64_t p = clock_.value() + pOffset_;
+    std::int64_t down = countInTarget_ - p;
+    if (p < countInFirst_ || down > countInLength_) {
+        down = countInLength_;
+    }
+    const std::int64_t left =
+        std::clamp<std::int64_t>(down / static_cast<std::int64_t>(countInBeatTicks_), 0, countInBeats_);
+    return static_cast<std::uint16_t>(left);
+}
+
 void Player::countInRun() {
     if (countInWaits_) {
         return;
     }
-    const std::int64_t clk = clockTicks();
-    const auto beat = std::max<std::int64_t>(static_cast<std::int64_t>(countInBeatTicks_) / clk, 1);
-    // the beats left count down from the begin, a beat at a time, whatever Now does to the clicks
-    countInDone_ = static_cast<std::uint16_t>(1 + (syncClocks_ - countInBegin_) / beat);
     if (clock_.value() + pOffset_ < countInTarget_) {
         return;
     }
     countIn_ = false;
+    // the auto-stop and the auto-shuttle are read now, not at the call: what the program set
+    // during the count-in counts (suite countcalls)
+    setEnds(recordTick_);
+    if (silent_) {
+        // stopped during the count-in: the position runs on, nothing plays, and the auto-stop
+        // time does not end it (the auto-shuttle still takes the position back)
+        voices_.clear();
+        stopAt_ = false;
+    }
     // the clock starts again at -1, whatever the start: the take's position is the clock plus
     // the start (Now 0 to 1000, with and without Song Position)
     base_ = static_cast<std::int64_t>(recordTick_);
@@ -673,40 +703,7 @@ void Player::countInRun() {
 
 // ---- the transport
 
-void Player::songPositionOnly(Sequence& sequence) {
-    // a start that goes no further (SeqRecordStart without a stream left for the take): its
-    // Song Position still goes out
-    const std::uint16_t ppq = sequence.ppq;
-    if (sequence.param(qp::kSendSpp) != 0 && ppq >= 4) {
-        Tick tick = sequence.now;
-        tick -= tick % (ppq / 4U);
-        sequence.now = tick;
-        const Tick beats = tick / (ppq / 4U);
-        send(engine_->syncPort(),
-             {0xf2, byte(static_cast<int>(beats & 0x7fU)), byte(static_cast<int>((beats >> 7) & 0x7fU))});
-    }
-}
-
-bool Player::start(Sequence& sequence, const bool recording, const Drive drive, const bool resume) {
-    if (playing_ || waiting_) {
-        return false;
-    }
-    seq_ = &sequence;
-    recording_ = recording;
-    drive_ = drive;
-    const std::uint16_t ppq = seq_->ppq;
-    Tick tick = seq_->now;
-    const bool spp = drive == Drive::Timer && seq_->param(qp::kSendSpp) != 0;
-    if (spp && ppq >= 4) {
-        tick -= tick % (ppq / 4U); // a start with Song Position begins on a MIDI beat
-    }
-    if (spp && ppq >= 4) {
-        // (the rounding is a SeqSetNow, also when Now is on a MIDI beat already; a start without
-        // it leaves the flag alone)
-        seq_->setParam(qp::kNowJumped, 1);
-    }
-    seq_->now = tick;
-    prepare();
+void Player::setEnds(const Tick tick) {
     // the auto-shuttle, when the start lies before its stop
     loop_ = false;
     stopAt_ = false;
@@ -725,10 +722,51 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
         stopAt_ = true;
         stopTick_ = stopTime;
     }
+}
+
+void Player::songPositionOnly(Sequence& sequence) {
+    // a start that goes no further (SeqRecordStart without a stream left for the take): its
+    // Song Position still goes out
+    const std::uint16_t ppq = sequence.ppq;
+    if (sequence.param(qp::kSendSpp) != 0 && ppq >= 4) {
+        Tick tick = sequence.now;
+        tick -= tick % (ppq / 4U);
+        sequence.now = tick;
+        const Tick beats = tick / (ppq / 4U);
+        send(engine_->syncPort(),
+             {0xf2, byte(static_cast<int>(beats & 0x7fU)), byte(static_cast<int>((beats >> 7) & 0x7fU))});
+    }
+}
+
+bool Player::start(Sequence& sequence, const bool recording, const Drive drive, const bool resume) {
+    if ((playing_ && !silent_) || waiting_) {
+        return false;
+    }
+    // (a playback that SeqPlayStop stopped during its count-in starts like one that is stopped)
+    playing_ = false;
+    silent_ = false;
+    seq_ = &sequence;
+    recording_ = recording;
+    drive_ = drive;
+    firstStart_ = !everStarted_;
+    everStarted_ = true;
+    const std::uint16_t ppq = seq_->ppq;
+    Tick tick = seq_->now;
+    const bool spp = drive == Drive::Timer && seq_->param(qp::kSendSpp) != 0;
+    if (spp && ppq >= 4) {
+        tick -= tick % (ppq / 4U); // a start with Song Position begins on a MIDI beat
+    }
+    if (spp && ppq >= 4) {
+        // (the rounding is a SeqSetNow, also when Now is on a MIDI beat already; a start without
+        // it leaves the flag alone)
+        seq_->setParam(qp::kNowJumped, 1);
+    }
+    seq_->now = tick;
+    prepare();
+    setEnds(tick);
     // a recording's count-in: measures of the meter at the start; it ends one MIDI clock short of
     // them, counted on the position counter from the MIDI clock after it (rounded toward zero)
     countInBeats_ = 0;
-    countInDone_ = 0;
     const MeterEntry& meter = seq_->meterMap.entries()[seq_->meterMap.indexAtTick(tick)];
     countInNumerator_ = std::max<std::uint8_t>(meter.numerator, 1);
     countInBeatTicks_ = MeterMap::beatTicks(meter, ppq);
@@ -739,6 +777,10 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
                                     static_cast<std::int64_t>(countInBeatTicks_);
         const std::int64_t position = clock_.value() + pOffset_;
         countInTarget_ = (position / clk + 1) * clk + length - clk;
+        countInLength_ = length;
+        // (after a start or a count-in's end that no tick has followed, the pending step is the
+        // tick in place, which takes nothing off)
+        countInFirst_ = position < 0 || arm_ ? std::numeric_limits<std::int64_t>::min() : countInTarget_ - length + clk;
         countInBeats_ = static_cast<std::uint16_t>(seq_->param(qp::kCountIn) * countInNumerator_);
         countInWaits_ = true;
         countIn_ = true;
@@ -1000,6 +1042,15 @@ void Player::schedule() {
                 }
                 break;
             }
+            if (silent_) {
+                // stopped during the count-in: the position goes back as at any wrap, and
+                // nothing goes out
+                clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
+                seq_->now = loopFrom_;
+                tempoSeek(loopFrom_);
+                stepNext_ = loopFrom_;
+                continue;
+            }
             // the wrap: the clock goes back by the loop's length and one tick more, keeping what it
             // ran past the stop (so passes come 0 or one run late, by turns, at 120 bpm)
             silence();
@@ -1163,10 +1214,9 @@ void Player::clockTick() {
         if (syncOut()) {
             send(engine_->syncPort(), {0xf8});
         }
-        // a count-in's beats left count from the first MIDI Clock after the start call
+        // (a count-in does not end before the first MIDI Clock after the start call)
         if (countIn_ && countInWaits_) {
             countInWaits_ = false;
-            countInBegin_ = syncClocks_;
         }
         // the metronome counts the same MIDI clocks, playing or stopped; a count-in's clicks are
         // its clicks
@@ -1238,7 +1288,7 @@ Tick Player::takeStamp() {
 }
 
 std::uint16_t Player::idle(const bool take) {
-    if (!playing_) {
+    if (!playing_ || silent_) {
         return 0;
     }
     deliver(); // before the stop output of a playback that has ended
@@ -1263,6 +1313,16 @@ void Player::jump(const Tick tick) {
     // Now is set during the playback: only the position moves. The streams keep their indexes and
     // the next step comes when it was due, so what is behind the new position plays late at that
     // step, and what was played is not played again (suite playedit).
+    if (countIn_) {
+        // During a count-in nothing plays yet and the position counter counts toward the
+        // count-in's end: Now is set as while stopped, and the take begins there when the
+        // count-in is over. The streams keep the places the start gave them, so what lies before
+        // the new Now plays at the take's first step (suite countcalls).
+        recordTick_ = tick;
+        stepNext_ = tick;
+        seq_->now = tick;
+        return;
+    }
     const std::int64_t into = position() - static_cast<std::int64_t>(seq_->now);
     clock_.setValue(static_cast<std::int64_t>(tick) + into - base_);
     stepNext_ = tick + (stepNext_ - seq_->now);
@@ -1272,8 +1332,35 @@ void Player::jump(const Tick tick) {
 }
 
 bool Player::stop(const bool take) {
-    if (seq_ == nullptr || (!waiting_ && !playing_)) {
+    if (seq_ == nullptr || (!waiting_ && !playing_) || silent_) {
         return false;
+    }
+    if (playing_ && countIn_) {
+        // SeqPlayStop during a count-in: the stop output goes out and to the engine's functions
+        // the playback is stopped (a second stop and SeqRecordStop do nothing, SeqPlayStart
+        // starts). But the count-in counts on to its end, and the position then runs as a
+        // take's does, with the tempo map and the metronome, and nothing plays (suite
+        // countcalls).
+        silent_ = true;
+        stopOutput(seq_->param(qp::kZeroControllers) != 0);
+        metroStop(take);
+        // The stop brings the position counter up to the tick: it adds what has gone by of the
+        // step that was pending. A count-in begun before that step came counts the whole step
+        // when it comes, so those ticks count twice and the count-in ends that much sooner
+        // (watched: the count-in's countdown changes at the stop by 0, +1, -1, -2 or -3 with
+        // the ticks left to the step). After a start or a count-in's end that no tick has
+        // followed, the pending step is the tick in place: one tick less has gone by than none.
+        if (!ranSince_) {
+            const std::int64_t clk = clockTicks();
+            const std::int64_t p = clock_.value() + pOffset_;
+            std::int64_t gone = p % clk;
+            if (arm_ || p < 0) {
+                gone = firstStart_ ? 0 : -1;
+            }
+            countInTarget_ -= gone;
+            countInLength_ -= gone;
+        }
+        return true;
     }
     if (waiting_) {
         // SeqPlayStop from the callback of a start that waits for its sync: the stop output goes
@@ -1296,10 +1383,17 @@ bool Player::stop(const bool take) {
     return true;
 }
 
+void Player::cancelCountIn() noexcept {
+    countIn_ = false;
+    playing_ = false;
+    silent_ = false;
+}
+
 void Player::forget(const Sequence& sequence) noexcept {
     if (seq_ == &sequence) {
         seq_ = nullptr;
         playing_ = false;
+        silent_ = false;
         ended_ = false;
         metronome_ = false; // (the DLL goes on reading the sequence that is gone)
         offs_.clear();

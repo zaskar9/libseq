@@ -88,6 +88,12 @@ bool Engine::recordStart(const StreamHandle target, const Tick in, const Tick ou
     take_.recording = true;
     while (platform_ != nullptr && player_->countingIn()) {
         if (callback && callback(startproc::kCountIn, player_->countInLeft(), 0) != 0) {
+            if (player_->stoppedInCountIn()) {
+                // SeqPlayStop came before: the engine's own SeqRecordStop does nothing then. The
+                // count-in is over, the take stays, and the metronome clicks on (suite countcalls)
+                player_->cancelCountIn();
+                return false;
+            }
             recordStop();
             StreamHandle back = target; // the cut events go back
             recordCleanup(take_.seq, false, back);

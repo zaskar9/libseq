@@ -77,9 +77,7 @@ public:
     /// The Song Position a start sends, alone (a take refused for want of a stream).
     void songPositionOnly(Sequence& sequence);
     /// The count-in's beats that have not clicked yet, while it lasts (0 at its last beat).
-    [[nodiscard]] std::uint16_t countInLeft() const noexcept {
-        return countInDone_ < countInBeats_ ? static_cast<std::uint16_t>(countInBeats_ - countInDone_) : 0;
-    }
+    [[nodiscard]] std::uint16_t countInLeft() const;
     /// True from the start of a recording until the count-in is over.
     [[nodiscard]] bool countingIn() const;
     /// A take records: its playback runs; on MIDI clock the first clock has come; and no Stop
@@ -123,7 +121,16 @@ public:
     /// SeqIdle: 1 once after the playback ended by itself (the stop output goes out then). `take`:
     /// it was a take's playback, and the take ends with it.
     std::uint16_t idle(bool take = false);
-    [[nodiscard]] bool playing() const noexcept { return playing_; }
+    /// A playback or a take's playback runs, as the engine's functions see it. A playback that
+    /// SeqPlayStop stopped during a count-in does not, though its position still counts.
+    [[nodiscard]] bool playing() const noexcept { return playing_ && !silent_; }
+    /// The transport's position counts, or a count-in counts down.
+    [[nodiscard]] bool running() const noexcept { return playing_; }
+    /// True after SeqPlayStop during a count-in, until the next start.
+    [[nodiscard]] bool stoppedInCountIn() const noexcept { return playing_ && silent_; }
+    /// The count-in's callback gave up after SeqPlayStop had stopped the playback: the count-in
+    /// is over and nothing else changes (the take stays, the metronome clicks on).
+    void cancelCountIn() noexcept;
     /// The sequence playing, null when none.
     [[nodiscard]] const Sequence* sequence() const noexcept { return seq_; }
     /// Forgets the sequence (it is destroyed); its notes are not ended.
@@ -216,6 +223,8 @@ private:
     void metroClock();
     void metroStop(bool take);
     void countInRun();
+    /// Reads the auto-stop and the auto-shuttle for a playback that begins at `tick`.
+    void setEnds(Tick tick);
     void scheduleClock();
     void send(int port, std::initializer_list<std::uint8_t> bytes);
 
@@ -225,7 +234,8 @@ private:
     TickClock clock_;
     std::int64_t syncClocks_ = 0;    // the MIDI Clocks the sync counter has counted
     std::int64_t countInTarget_ = 0; // the count-in ends when the position counter reaches it
-    std::int64_t countInBegin_ = 0;  // the MIDI clock the count-in began at
+    std::int64_t countInLength_ = 0; // the count-in's ticks, as its countdown starts
+    std::int64_t countInFirst_ = 0;  // where the position counter is when the step pending at the call comes
     std::int64_t pOffset_ = 0;       // the position counter: the clock plus this
     std::vector<Voice> voices_;
     std::array<Event, 64> ring_{}; // string events that wait for SeqIdle
@@ -254,11 +264,11 @@ private:
     Tick stopTick_ = 0;
     std::uint32_t lastRunMs_ = 0;
     std::uint16_t countInBeats_ = 0;
-    std::uint16_t countInDone_ = 0;
     std::uint8_t countInNumerator_ = 4;
     bool pStarted_ = false;
     bool playing_ = false;
-    bool ended_ = false; // reached the end; SeqIdle reports it
+    bool silent_ = false; // SeqPlayStop came during the count-in: the position runs, nothing plays
+    bool ended_ = false;  // reached the end; SeqIdle reports it
     bool clickOn_ = false;
     bool metronome_ = false; // the metronome is on (a start with parameter 13 or 14 turned it on)
     Drive drive_ = Drive::Timer;
@@ -277,7 +287,9 @@ private:
     /// as the last step saw it (tempoStep).
     std::size_t tempoIx_ = 0;
     Tick tempoKnown_ = std::numeric_limits<Tick>::max();
-    bool arm_ = false; // a playback has started: its first run begins with a tick in place
+    bool arm_ = false;         // a playback has started: its first run begins with a tick in place
+    bool everStarted_ = false; // a playback or a take was started since the engine was loaded
+    bool firstStart_ = false;  // the start that runs is the first one since then
     /// The running tempo, bpm times 100: the clock's, stopped or playing.
     std::uint16_t runningTempo_ = kDefaultTempo;
     std::uint16_t ratio_ = kDefaultRatio;

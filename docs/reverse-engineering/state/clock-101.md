@@ -30,6 +30,9 @@ Offsets are hexadecimal, values little-endian.
 | 02E8 | dword | the time of the start position | 270,000,000 after a start at tick 450 at 100 bpm: the tick times the tick length |
 | 656A | word | the ticks to the next MIDI Clock of the sync output | each tick takes 1 off; at 0 it starts again at ppq / 24 of the clock (5 at 120 ppq, 10 at 240) and, with parameter 6 set, an `F8` goes out |
 | 656C | word | the ticks to the playback's next step | see below |
+| 01E2 | word | a count-in's countdown: the ticks it has left | the count-in's length after `SeqRecordStart` (480 for a measure of 4/4); each step takes its length off, the first one the whole pending step, then one per tick; 0 at the count-in's end. `SeqPlayStop` during the count-in changes it by what has gone by of the pending step (seen: 0, +1, -1, -2, -3) |
+| 6566 | word | the metronome's click sounds | 1 from a click to its end; 0 after the stop that ends a click; another value was seen left there before the first click of a later count-in |
+| 26B6, 2CC2 | byte each | a stream plays (one byte in each of the two streams of the song watched) | 1 after a start; 0 after `SeqPlayStop`, also after one during a count-in, where nothing plays afterwards |
 
 The counters at 656A and 656C are 1 after `SeqPlayStart`, the one at 6568 is 241. The first run after a start counts one tick more
 than the position moves: that tick brings them to 0, so the playback's first step and a MIDI
@@ -52,6 +55,12 @@ A start sets T and U both to the time of the start position (02E8; seen at one t
 tick times the tick length), the counters at 656A and 656C to 1 and the take's to 241. T and U are then equal, so the next
 run counts a tick at once. The end of a count-in does the same for the take, and so does the
 moment time code locks.
+
+That tick is the one "in place": it brings 656C from 1 to 0, and the step it makes has no
+length. A timer start before it (T and U both 0) changes nothing about that: the next run
+still counts one tick at once, the same one. Watched on 2026-11-29 in a count-in begun right
+after a start, a stop and `SeqSetPlayingSeq` within one millisecond: the first run counted
+three ticks, of which two moved the count-in's countdown.
 
 ## The metronome
 
