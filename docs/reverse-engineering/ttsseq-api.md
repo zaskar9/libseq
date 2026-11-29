@@ -718,6 +718,9 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   goes on recording. `SeqRecordStop` ends it as usual. `SeqIdle` ends it once the end is
   noted (after the flywheel, or 24 quarter frames after a jump), and what came in until then
   is the take (suite `takelost`).
+- A take on time code sends at the lock what a playback sends there: the streams' patch,
+  volume and pan, the search-back when parameter 1 is on and Now has jumped, and the Song
+  Position (suite `takesearch`).
 
 ### Following MIDI Time Code
 

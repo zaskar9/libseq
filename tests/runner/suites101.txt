@@ -138,3 +138,4 @@ takelost
 standbycode
 standbysync
 syncstart
+takesearch
