@@ -22,7 +22,13 @@ one engine version, and each later release starts from the one before:
 | 3.0.0 | `TTSSEQ30.DLL` 3.00 | Cakewalk Professional for Windows 2.00 |
 
 To use a version, check out its tag. The history between the tags shows, commit by commit, how
-the engine changed from one version to the next. Fixes after a release raise the patch level.
+the engine changed from one version to the next.
+
+A release `X.Y.0` does what its DLL did, also where that looks like a mistake of the DLL. Fixes
+raise the patch level. A patch release may also correct such a mistake, for programs that want
+the engine without it. Those corrections are made on a branch of their own (`release/1.1` for
+1.1.1), not on `main`, so that `main` keeps the engine's own history; `CHANGELOG.md` lists each
+one with what the DLL does instead.
 
 ## How the engine is known
 
@@ -38,6 +44,7 @@ statement about the engine can be traced to what is behind it.
 
 | Folder | Content |
 |---|---|
+| `CHANGELOG.md`, `DESIGN.md` | What each release implements; the interfaces and the export map |
 | `include/libseq/`, `src/` | The library: `ttsseq.h`, the DLL's interface in C, over `engine.hpp`, the C++ interface (`DESIGN.md`) |
 | `tests/runner/` | `ttsrun`, which runs the probe's scripts against the library's C interface, and the oracle tests built on it |
 | `tests/c/` | A C program on the C interface |
@@ -57,7 +64,8 @@ statement about the engine can be traced to what is behind it.
 The tests are the oracle suites of `tests/data/ttsseq/101`: `ttsrun` runs each suite's script against
 the library's C interface and compares what it prints, line by line, with what `TTSSEQ.DLL` 1.01 printed for the
 same script, and the MIDI it sends, message by message at the same millisecond. `tests/runner/suites101.txt`
-lists the suites the library passes so far.
+lists the suites; release 1.1.0 passes all 148 of them. The state matrix
+(`tests/data/ttsseq/101/matrix`) is tested the same way, with its exceptions in `tests/runner/matrix101.txt`.
 `build/tests/runner/ttsrun --songs tests/data/songs SCRIPT [EXPECTED]` runs one script by hand.
 
 The Swift package builds with `swift build` (Swift 5.9 or later) and tests with `swift test` (Swift 6
@@ -68,21 +76,16 @@ interoperability.
 
 ## Status
 
-Release 1.1.0 (TTSSEQ 1.01) is being built one layer at a time, each with the oracle suites it
-makes pass. Done: sequences and streams with the engine's handles and parameters, reading `.WRK`
-files into them, the time base (tempo and meter maps with their copy and paste, positions and
-timecode), the event cursor with the edit primitives, markers and sysex banks, saving `.WRK`
-files and reading and writing MIDI files byte for byte as 1.01 does, string events with their
-kinds and the program's file callbacks, playback through a platform interface for the MIDI
-ports and the clock, and the input side: MIDI thru, real-time recording with count-in and punch,
-step recording, sysex receive and send, `SeqTxMidiMsg`, and following MIDI clock and MIDI Time
-Code, and the devices and options that `TTSSEQ.INI` holds, through the platform interface. Their
-timing reproduces 1.01 to the millisecond, measured with Wine in virtual time
-(`docs/reverse-engineering/ttsseq-api.md`, Timing). All of it is reachable through 1.01's own
-interface in C, one function per export (`include/libseq/ttsseq.h`, `DESIGN.md`).
+Release 1.1.0 implements `TTSSEQ.DLL` 1.01 (`CHANGELOG.md`). It reproduces the DLL in all tested
+cases: all 148 oracle suites pass, the MIDI timing included, to the millisecond, and in the state
+matrix (every function in each of 21 states of the engine) libseq answers as the DLL does
+wherever the DLL does not crash. All 163 of the DLL's exports are mapped (`DESIGN.md`). Of the 158
+that make up its interface, 157 are functions of `ttsseq.h`; the last, the device dialog
+`SeqConfigMidi`, belongs to the application. The other five are Windows plumbing.
 
-A first release 1.1.0 of 2026-11-10 was withdrawn on 2026-11-27: it passed every suite, but the
-suites had asked each function in one state only, and 1.01 behaves in ways they did not show
-(`docs/reverse-engineering/README.md`, step 20). The work on 1.01 continues until its states are
-covered; then 1.1.0 is released again. An earlier exploration
-(versions 0.1.0 to 0.8.1) is kept on the branch `archive/0.x`.
+A first release 1.1.0 of 2026-11-10 was withdrawn on 2026-11-27: it passed every suite it had,
+but the suites had asked each function in one state only, and 1.01 behaves in ways they did not
+show (`docs/reverse-engineering/README.md`, step 20). It was released again on 2026-11-29.
+
+Next is release 2.10.0, built on top of it, one commit per change from 1.01 to 2.10. An earlier
+exploration (versions 0.1.0 to 0.8.1) is kept on the branch `archive/0.x`.

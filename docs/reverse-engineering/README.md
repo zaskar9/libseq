@@ -1741,6 +1741,30 @@ registered; and a stream without a channel sends its patch on the channel in the
 its first event's status, whatever that event is. Suites `midiother`, `midisizes`,
 `midikinds`, `markername`, `nokind`, `firstchan`.
 
+### 76. Released again (2026-11-29)
+
+Release 1.1.0 was withdrawn on 2026-11-27 with four known gaps and no way to say how many more
+there were. The exit agreed for releasing it again had four parts, and each is done.
+
+The open state of the engine was read and found complete (chapter 71). The state matrix grew
+from seven states to 21, and libseq answers as the DLL does in every one of its 4,389 calls in
+which the DLL does not crash (chapters 65 to 70). Every word of state that the DLL's code names
+has a suite or a state that varies it, or a reason why nothing can (chapter 72). And the cases
+written down as "not asked" were asked (chapter 74).
+
+What the work between the two releases found, counted roughly: the clock that everything
+hangs on; the player that reads its streams as it goes; the metronome as a machine of its own;
+the take's own clock; time code followed as the engine follows it; a dozen arguments that the
+programs pass as zero and that do something; the result widths; what `SeqIdle` does; the
+handles; and a MIDI reader that was right only for the engine's own files. 63 suites became
+148. Almost none of it would have been found by running the programs, and about half of it
+was found by a probe made for something else.
+
+That last point is the honest limit of this release. libseq reproduces 1.01 in all tested
+cases, and the tests are now wide. It does not say that nothing is left. What it does say is
+where to look when something turns up: a suite to write, a place in `ttsseq-api.md` for the
+rule, and a patch release.
+
 ## In this folder
 
 | File | Content |

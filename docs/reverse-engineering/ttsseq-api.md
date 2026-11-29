@@ -43,8 +43,12 @@ names the linker, not the compiler, so the compiler is an inference:
   came with LINK 5.31. So 1.01 was most likely built with Microsoft C 6.0. A newer compiler
   with the older linker cannot be ruled out. The program of Cakewalk Apprentice 1.04 has the
   same linker version.
-- LINK 5.50 lies between C/C++ 7.0 and Visual C++ 1.5 (LINK 5.60), which fits Visual C++ 1.0
-  (1993). The engine moved to newer tools between 1.01 and 2.10.
+- LINK 5.50 came with Visual C++ 1.0 (1993); it lies between C/C++ 7.0 and Visual C++ 1.5
+  (LINK 5.60). The engine moved to newer tools between 1.01 and 2.10.
+- Both pairings were checked on the products themselves: on 2026-11-29 the developer installed
+  Microsoft C 6.0 and Visual C++ 1.0 in an emulator (86Box), and their `LINK.EXE` are versions
+  5.10 and 5.50. That settles which linker came with which compiler. That the DLLs were
+  compiled with those compilers remains the inference above.
 - One thing from the code agrees [code]: the engine's internal routines get their arguments in
   registers. That is the `_fastcall` convention, which was new in C 6.0.
 
