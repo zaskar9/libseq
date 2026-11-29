@@ -373,6 +373,10 @@ bool Sequence::setPpq(const std::uint16_t newPpq) {
     }
     tempoMap.rescale(ppq, newPpq);
     now = rescaleTime(now, ppq, newPpq);
+    // the rewind time and the stop time are times too (suite shuttlelive)
+    for (const int p : {qp::kRewindTime, qp::kStopTime}) {
+        setParam(p, static_cast<std::int32_t>(rescaleTime(static_cast<Tick>(param(p)), ppq, newPpq)));
+    }
     ppq = newPpq;
     return true;
 }

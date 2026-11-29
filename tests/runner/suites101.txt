@@ -129,3 +129,6 @@ banksave
 loadtimer
 countcalls
 stoptempo
+shuttlelive
+autoclock
+autocode

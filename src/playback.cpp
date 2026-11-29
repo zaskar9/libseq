@@ -670,14 +670,12 @@ void Player::countInRun() {
         return;
     }
     countIn_ = false;
-    // the auto-stop and the auto-shuttle are read now, not at the call: what the program set
-    // during the count-in counts (suite countcalls)
-    setEnds(recordTick_);
+    // (the auto-stop and the auto-shuttle are read as the take plays, so what the program set
+    // during the count-in counts; suite countcalls)
     if (silent_) {
         // stopped during the count-in: the position runs on, nothing plays, and the auto-stop
         // time does not end it (the auto-shuttle still takes the position back)
         voices_.clear();
-        stopAt_ = false;
     }
     // the clock starts again at -1, whatever the start: the take's position is the clock plus
     // the start (Now 0 to 1000, with and without Song Position)
@@ -703,24 +701,28 @@ void Player::countInRun() {
 
 // ---- the transport
 
-void Player::setEnds(const Tick tick) {
-    // the auto-shuttle, when the start lies before its stop
-    loop_ = false;
-    stopAt_ = false;
-    const Tick rewind = static_cast<Tick>(seq_->param(qp::kRewindTime));
+void Player::readEnds() {
+    // The DLL reads parameters 23 to 27 at every step of a playback, not at the start: a stop
+    // time, a rewind time or a flag that changes while it plays counts from the next step
+    // (suite shuttlelive). With auto-stop the playback goes no further than the stop time. With
+    // auto-rewind and auto-restart as well it wraps there; without auto-stop it never does, not
+    // at the end of the song either.
+    const bool autoStop = seq_->param(qp::kAutoStop) != 0 && drive_ == Drive::Timer;
+    const bool shuttle = seq_->param(qp::kAutoRewind) != 0 && seq_->param(qp::kAutoRestart) != 0;
     const Tick stopTime = static_cast<Tick>(seq_->param(qp::kStopTime));
-    const bool autoStop = seq_->param(qp::kAutoStop) != 0;
-    if (seq_->param(qp::kAutoRewind) != 0 && seq_->param(qp::kAutoRestart) != 0) {
-        const Tick thru = autoStop ? stopTime : lastTick();
-        if (thru > rewind && tick < thru) {
-            loop_ = true;
-            loopFrom_ = rewind;
-            loopThru_ = thru;
-        }
-    } else if (autoStop) {
-        // (also for a start at or past the stop time: nothing plays then)
-        stopAt_ = true;
-        stopTick_ = stopTime;
+    loop_ = autoStop && shuttle;
+    loopThru_ = stopTime;
+    // (stopped during a count-in: the position runs on, and the stop time does not end it)
+    stopAt_ = autoStop && !shuttle && !silent_;
+    stopTick_ = stopTime;
+    // A playback that had come to its stop time plays again when the stop time is no longer
+    // behind it: moved on, or auto-stop turned off.
+    if (ended_ && atEnd_ && atStop_ && !(stopAt_ && position() >= static_cast<std::int64_t>(stopTick_))) {
+        ended_ = false;
+        atEnd_ = false;
+        atStop_ = false;
+        // (past the stop time Now went on in MIDI clocks: the next step is the next of those)
+        stepNext_ = seq_->now + std::max<Tick>(seq_->ppq / 24U, 1);
     }
 }
 
@@ -763,7 +765,8 @@ bool Player::start(Sequence& sequence, const bool recording, const Drive drive, 
     }
     seq_->now = tick;
     prepare();
-    setEnds(tick);
+    atStop_ = false;
+    readEnds();
     // a recording's count-in: measures of the meter at the start; it ends one MIDI clock short of
     // them, counted on the position counter from the MIDI clock after it (rounded toward zero)
     countInBeats_ = 0;
@@ -1024,6 +1027,7 @@ void Player::step(const Tick now) {
 /// further (the auto-shuttle's wrap, the auto-stop time, the end).
 void Player::schedule() {
     const auto at = [this]() { return static_cast<Tick>(std::max<std::int64_t>(position(), 0)); };
+    readEnds();
     for (;;) {
         if (ended_ && (!atEnd_ || stopAt_)) {
             break;
@@ -1035,24 +1039,39 @@ void Player::schedule() {
         const Tick content = nextDue();
         if (loop_ && content >= loopThru_) {
             // the auto-shuttle: at its stop, on at its rewind time without a stop
-            if (e < loopThru_) {
-                if (stepNext_ <= e) {
-                    step(stepNext_);
-                    continue;
-                }
+            if (content == kNever && !silent_) {
+                // (nothing is left to play before the stop time: SeqIdle ends the playback, as
+                // without the shuttle; until then it steps on, and wraps at the stop time)
+                ended_ = true;
+                atEnd_ = true;
+            }
+            if (stepNext_ > e) {
                 break;
             }
+            if (stepNext_ < loopThru_) {
+                step(stepNext_);
+                continue;
+            }
+            // The wrap comes at the first step at or past the stop time (a stop time between two
+            // steps wraps at the later one; a start past the stop time wraps at its first step).
+            // The engine rewinds with its own SeqRewind: to the rewind time, or to 0 when Now,
+            // which is the step's tick by then, is the rewind time already. So a rewind time
+            // past the stop time wraps twice, to 0. The clock goes back to one tick before the
+            // new position, keeping what it ran past the step (so passes come 0 or one run
+            // late, by turns, at 120 bpm).
+            const Tick from = stepNext_;
+            const Tick home = static_cast<Tick>(seq_->param(qp::kRewindTime));
+            const Tick to = from != home ? home : 0;
+            const std::int64_t back = static_cast<std::int64_t>(from) - static_cast<std::int64_t>(to) + 1;
             if (silent_) {
                 // stopped during the count-in: the position goes back as at any wrap, and
                 // nothing goes out
-                clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
-                seq_->now = loopFrom_;
-                tempoSeek(loopFrom_);
-                stepNext_ = loopFrom_;
+                clock_.setValue(clock_.value() - back);
+                seq_->now = to;
+                tempoSeek(to);
+                stepNext_ = to;
                 continue;
             }
-            // the wrap: the clock goes back by the loop's length and one tick more, keeping what it
-            // ran past the stop (so passes come 0 or one run late, by turns, at 120 bpm)
             silence();
             if (seq_->param(qp::kZeroControllers) != 0 && seq_->param(qp::kSearchBack) == 0) {
                 // (with the search-back on the controllers are not zeroed: it sets them)
@@ -1063,15 +1082,17 @@ void Player::schedule() {
                 }
                 zeroOutput(ports);
             }
-            clock_.setValue(clock_.value() - static_cast<std::int64_t>(loopThru_ - loopFrom_) - 1);
-            // the engine rewinds with its own SeqRewind, which sets the flag, and the rewind time
-            // becomes the playback's position: the streams' parameters and the search-back go out
+            clock_.setValue(clock_.value() - back);
+            ended_ = false;
+            atEnd_ = false;
+            // SeqRewind sets the flag, and the new position becomes the playback's: the streams'
+            // parameters and the search-back go out
             seq_->setParam(qp::kNowJumped, 1);
-            seq_->now = loopFrom_;
-            tempoSeek(loopFrom_);
-            seek(loopFrom_);
-            stepNext_ = loopFrom_;
-            arrive(loopFrom_);
+            seq_->now = to;
+            tempoSeek(to);
+            seek(to);
+            stepNext_ = to;
+            arrive(to);
             continue;
         }
         const Tick stop = stopAt_ ? stopTick_ : kNever;
@@ -1100,6 +1121,7 @@ void Player::schedule() {
                 if (stopTick_ <= e) {
                     ended_ = true;
                     atEnd_ = true;
+                    atStop_ = true;
                     return;
                 }
             }
@@ -1182,6 +1204,7 @@ void Player::tick() {
     if (!playing_ || countIn_ || drive_ == Drive::Clock || seq_ == nullptr || engine_->platform() == nullptr) {
         return;
     }
+    readEnds();
     if (!ended_ || (atEnd_ && !stopAt_)) {
         schedule();
     } else if (atEnd_) {
@@ -1244,6 +1267,9 @@ void Player::pastEnd() {
 }
 
 void Player::timer() {
+    if (playing_ && seq_ != nullptr) {
+        readEnds();
+    }
     if (playing_ && ended_ && atEnd_ && seq_ != nullptr) {
         if (!stopAt_ && drive_ == Drive::Timer && engine_->platform() != nullptr) {
             schedule();
@@ -1290,6 +1316,9 @@ Tick Player::takeStamp() {
 std::uint16_t Player::idle(const bool take) {
     if (!playing_ || silent_) {
         return 0;
+    }
+    if (seq_ != nullptr) {
+        readEnds();
     }
     deliver(); // before the stop output of a playback that has ended
     if (!playing_ || (!ended_ && !stopKept_)) {

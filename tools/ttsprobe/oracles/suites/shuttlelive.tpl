@@ -1,0 +1,1766 @@
+#! secs 120
+# Parameters 23 to 27 (auto-stop, auto-rewind, auto-restart, the rewind time, the stop time) are read at every step of a
+# playback. The song has a note at tick 0 (120 long) and one at 480. Now is read every 30 ms, or every 10 ms where the
+# steps matter. Each section ends with SeqExpired, SeqIdle, SeqExpired and Now.
+@open
+cbmask 6
+cbret 1
+echo == a shuttle from 40 to 80; after 250 ms the stop time becomes 60
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000003c
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the stop time becomes 120
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:00000078
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the rewind time becomes 20
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001a d:00000014
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the rewind time becomes 60
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001a d:0000003c
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-stop is turned off: no more wraps
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000000
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-rewind is turned off: the playback ends at the stop time
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 0018 d:00000000
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-restart is turned off: the same
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 0019 d:00000000
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the stop time becomes 1: a wrap at every step, to the rewind time and to 0 by turns
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:00000001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the stop time becomes 45, where Now is
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000002d
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == SeqSetPPQ(240): the two times are rescaled, and the shuttle goes on from 80 to 160
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 250
+call.d SEQGETNOW 0001
+call.w SEQSETPPQ 0001 00f0
+call.d SEQGETSEQPARAM 0001 001a
+call.d SEQGETSEQPARAM 0001 001b
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == a plain playback; after 150 ms the shuttle is set up (40 to 80)
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+@play
+sleep 150
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == a plain playback; after 150 ms auto-stop is turned on with the stop time at 60
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+@play
+sleep 150
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000003c
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-stop at 100; after 150 ms the stop time becomes 200
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 001b d:00000064
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+@play
+sleep 150
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:000000c8
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-stop at 60, come to after 400 ms; then the stop time becomes 200 (a tempo of 100 at tick 240 is not taken past it)
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQINSTEMPO 0001 d:000000f0 2710
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000003c
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+@play
+sleep 400
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001b d:000000c8
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-stop at 60, come to; then auto-stop is turned off: the playback plays on, and takes the tempo at 240
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQINSTEMPO 0001 d:000000f0 2710
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000003c
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+@play
+sleep 400
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000000
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-stop at 60, come to; then the shuttle is turned on: a wrap at the next step
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 001b d:0000003c
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+@play
+sleep 400
+call.d SEQGETNOW 0001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == a shuttle from 40 to 80 started at 100: a wrap at once
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:00000064
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the rewind time (80) past the stop time (40): from 40 to 80, from 80 to 0
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000050
+call.w SEQSETSEQPARAM 0001 001b d:00000028
+call.d SEQSETNOW 0001 d:00000000
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the same started at 60
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000050
+call.w SEQSETSEQPARAM 0001 001b d:00000028
+call.d SEQSETNOW 0001 d:0000003c
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the rewind time is the stop time (40): to 0
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000028
+call.d SEQSETNOW 0001 d:00000000
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the stop time 1, from 0
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000001
+call.d SEQSETNOW 0001 d:00000000
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == auto-rewind and auto-restart without auto-stop: no wrap at the end of the song (600)
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000000
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:000001e0
+call.w SEQSETSEQPARAM 0001 001b d:00000000
+call.d SEQSETNOW 0001 d:0000021c
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == the stop time (700) past the end of the song: the wrap is there
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:000001e0
+call.w SEQSETSEQPARAM 0001 001b d:000002bc
+call.d SEQSETNOW 0001 d:0000021c
+@play
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+sleep 30
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == a stop time between two steps (78), no Song Position: the wrap at the step after it (80)
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:0000004e
+call.d SEQSETNOW 0001 d:00000028
+@play
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == a start between two MIDI clocks (43): steps at 48 to 78, the wrap at 83
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0017 d:00000001
+call.w SEQSETSEQPARAM 0001 0018 d:00000001
+call.w SEQSETSEQPARAM 0001 0019 d:00000001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000050
+call.d SEQSETNOW 0001 d:0000002b
+@play
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+sleep 10
+call.d SEQGETNOW 0001
+call.w SEQEXPIRED
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+@stop
+call.w SEQDESTROYSEQ 0001
+echo == stopped: SeqSetPPQ rescales the rewind time and the stop time, rounding down
+call.w SEQLOADCAKEWALKFILE "C:\PROBE\ORC\ENG_SYSX.WRK" 0000 null 0000 0000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSEQPARAM 0001 001a d:00000028
+call.w SEQSETSEQPARAM 0001 001b d:00000051
+call.d SEQGETSEQPARAM 0001 001a
+call.d SEQGETSEQPARAM 0001 001b
+call.w SEQSETPPQ 0001 00f0
+call.d SEQGETSEQPARAM 0001 001a
+call.d SEQGETSEQPARAM 0001 001b
+call.w SEQSETPPQ 0001 0060
+call.d SEQGETSEQPARAM 0001 001a
+call.d SEQGETSEQPARAM 0001 001b
+call.w SEQSETPPQ 0001 0078
+call.d SEQGETSEQPARAM 0001 001a
+call.d SEQGETSEQPARAM 0001 001b
+call.w SEQDESTROYSEQ 0001
+@close

@@ -796,8 +796,9 @@ order at the same milliseconds (Timing, below). The rules:
 - Key+ beyond 0 to 127 folds by octaves (unlike the MIDI file writer); Vel+ keeps 1 to 127; an
   event that Time+ moves before tick 0 does not play. A looped stream repeats rounded up to whole
   measures; 9999 repeats it as long as the other streams play.
-- The auto-shuttle (parameters 23 to 27): with auto-rewind and auto-restart the playback wraps
-  from the stop time (or the end) to the rewind time without a stop. At the wrap the sounding
+- The auto-shuttle (parameters 23 to 27): with auto-stop, auto-rewind and auto-restart the
+  playback wraps from the stop time to the rewind time without a stop (the rules in full: The
+  auto-stop and the auto-shuttle, read while it plays, below). At the wrap the sounding
   notes end; with "zero controllers" on (parameter 2) and the search-back off, every channel of
   every port gets pitch wheel centre, modulation 0, sustain 0 and controller 121 (with the
   search-back on they do not: it sets them again); the engine rewinds with its own `SeqRewind`;
@@ -813,6 +814,35 @@ order at the same milliseconds (Timing, below). The rules:
   playback no longer follows the tempo map: Now steps on at the tempo it had there, through
   any tempo change, until `SeqIdle` ends it. Past the song's own end it does follow the map
   (suite `stoptempo`). libseq had followed the map in both.
+- **The auto-stop and the auto-shuttle, read while it plays** (1.01) [probe, suites
+  `shuttlelive`, `autoclock`, `autocode`; state matrix, state `shuttle`]. The engine does not
+  note these parameters at the start. It reads them at every step of the playback, so a
+  program can change them while it plays:
+  - At a step at or past the stop time, with auto-stop set: with auto-rewind and auto-restart
+    both set the playback wraps, otherwise it has come to its stop (above). A stop time, a
+    rewind time or a flag that changes counts from the next step. A stop time moved behind
+    the position wraps or stops at the next step; one moved on lets the playback go on.
+  - A playback that has come to its stop time plays again when the stop time is moved past
+    it or auto-stop is turned off, from its next MIDI clock. When the shuttle is turned on
+    there, it wraps at that step.
+  - The wrap comes at a step, so a stop time between two steps wraps at the later one (stop
+    time 78 with steps at every fifth tick: at 80), and a start past the stop time wraps at
+    its first step.
+  - The wrap is the engine's own `SeqRewind`, with Now at the step's tick: to the rewind
+    time, or to 0 when Now is the rewind time already. With the rewind time past the stop
+    time the playback therefore wraps twice, to the rewind time and at once to 0, and plays
+    from 0 to the stop time. With the stop time at 1 it wraps at every step, to the rewind
+    time and to 0 by turns, and the note at tick 0 sounds again each time.
+  - Without auto-stop nothing wraps: auto-rewind and auto-restart alone play to the end of
+    the song, and `SeqIdle` ends the playback there. With auto-stop and a stop time past the
+    end of the song the wrap is at the stop time; a `SeqIdle` between the end and the stop
+    time ends the playback first. libseq had wrapped at the end of the song, and had not
+    looped when the start lay past the stop time or the rewind time past the stop time.
+  - `SeqSetPPQ` rescales the rewind time and the stop time with the events, rounding down
+    (40 and 81 at 120 ppq are 80 and 162 at 240, then 32 and 64 at 96).
+  - All of this is on the internal clock only. A playback on MIDI clock or on time code runs
+    past the stop time, plays what lies after it, does not wrap, and `SeqIdle` does not end
+    it there.
 - The metronome (parameter 13): the note of parameters 17 to 21 on every beat (Timing, The
   metronome).
 - Stop and the end: for each channel of each port in use the sounding notes' ends in key order and
@@ -1200,9 +1230,9 @@ engine. Three calls behaved in ways libseq had not known (state matrix, state `c
   Start. The streams keep the places the start call gave them. So an event before the new Now
   plays at the take's first step, and a note among them lasts its duration from there (Now
   set from 0 to 240: the note at tick 0 plays when the take begins, at position 240).
-- The auto-stop and the auto-shuttle (parameters 23 to 27) are read when the count-in is over,
-  not at the call. What the callback sets counts: auto-stop turned on, turned off, a new stop
-  time, a shuttle set up.
+- The auto-stop and the auto-shuttle (parameters 23 to 27) are read as the take plays, not at
+  the call (Playback, The auto-stop and the auto-shuttle). What the callback sets counts:
+  auto-stop turned on, turned off, a new stop time, a shuttle set up.
 - `SeqPlayStop` returns 1 and the stop output goes out; a click that sounds ends. From then on
   the engine's functions see a stopped playback of a take, as after `SeqPlayStop` in a take:
   a second `SeqPlayStop` returns 0, `SeqRecordStop`, `SeqIdle` and `SeqRecordStart` do
@@ -2448,12 +2478,6 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
 
 ## Open
 
-- Found by the state matrix on 2026-11-29 in its seven new states, and not in libseq yet
-  [probe]. Each is one call in one state; none has a suite or a rule so far
-  (`tests/runner/matrix101.txt` lists the sections as OPEN):
-  - `SeqSetPPQ` during a playback in the auto-shuttle: Now differs afterwards.
-  - The stop time (parameter 27) set to 1 during a playback in the auto-shuttle: the DLL plays
-    on, libseq ends the playback.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)

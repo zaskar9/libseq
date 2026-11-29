@@ -79,5 +79,4 @@ savecb 158 SEQSAVEMIDIFILE # the engine has one open file; the DLL crashes when 
 savecb 159 SEQLOADMIDIFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
 #
 # Open: a behaviour of the DLL that libseq does not have yet is listed here until its suite and commit.
-shuttle 017 SEQSETPPQ # OPEN: SeqSetPPQ during a playback in the auto-shuttle: Now differs afterwards
-shuttle 188 SEQSETSEQPARAM 27 # OPEN: the stop time set during a playback in the auto-shuttle: the DLL plays on, libseq ends
+# (None on 2026-11-29: the eleven sections that the seven new states had opened are closed.)

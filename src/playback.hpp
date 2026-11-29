@@ -223,8 +223,8 @@ private:
     void metroClock();
     void metroStop(bool take);
     void countInRun();
-    /// Reads the auto-stop and the auto-shuttle for a playback that begins at `tick`.
-    void setEnds(Tick tick);
+    /// Reads the auto-stop and the auto-shuttle (parameters 23 to 27) as they are now.
+    void readEnds();
     void scheduleClock();
     void send(int port, std::initializer_list<std::uint8_t> bytes);
 
@@ -259,7 +259,6 @@ private:
     Tick recordTick_ = 0;           // recording: where the take starts
     Tick countInBeatTicks_ = 0;
     // the auto-shuttle
-    Tick loopFrom_ = 0;
     Tick loopThru_ = 0;
     Tick stopTick_ = 0;
     std::uint32_t lastRunMs_ = 0;
@@ -300,6 +299,7 @@ private:
     std::int64_t takeDown_ = 240;
     Tick takeLast_ = 0;
     bool atEnd_ = false;    // ended at the sequence's end (SeqIdle has not seen it yet)
+    bool atStop_ = false;   // ended at the auto-stop time
     bool stopSent_ = false; // ended in the start call, its stop output sent already
 };
 

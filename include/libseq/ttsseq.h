@@ -214,8 +214,9 @@ uint16_t SeqSetStreamName(HSTREAM stream, const char* name); /* an empty name ta
 uint16_t SeqGetStreamName(HSTREAM stream, char* buffer, uint16_t size);
 /** 45: 480. */
 uint16_t SeqGetMaxPPQ(void);
-/** 46: scales the sequence's times, and Now: 24 to 480 in steps of 24, 0 for anything else (the
- *  DLL also takes 0). The engine's clock keeps the ppq it took at SeqSetPlayingSeq. */
+/** 46: scales the sequence's times, Now, and the rewind and stop times (parameters 26 and 27):
+ *  24 to 480 in steps of 24, 0 for anything else (the DLL also takes 0). The engine's clock keeps
+ *  the ppq it took at SeqSetPlayingSeq. */
 uint16_t SeqSetPPQ(HSEQ seq, uint16_t ppq);
 /** 47: the time in the other resolution. */
 uint32_t SeqRescaleTime(uint32_t time, uint16_t fromPpq, uint16_t toPpq);
