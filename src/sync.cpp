@@ -98,6 +98,7 @@ bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool rec
     }
     clockSync_.waiting = true;
     clockSync_.go = 0;
+    clockSync_.deaf = false;
     clockSync_.held = 0;
     clockSync_.sought.reset();
     clockSync_.stopKept = false;
@@ -166,14 +167,21 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
             if (clockSync_.go != 0) {
                 ++clockSync_.held; // taken with the Start: they play with the next clock
             }
-        } else {
+        } else if (!clockSync_.deaf) {
             player_->clocks(1, false);
         }
         break;
     case 0xfa:
     case 0xfb:
-        if (clockSync_.waiting && clockSync_.go == 0) {
-            clockSync_.go = message[0] == 0xfa ? 1 : 2;
+        if (clockSync_.waiting) {
+            if (clockSync_.go == 0) {
+                clockSync_.go = message[0] == 0xfa ? 1 : 2;
+            }
+        } else {
+            // a Start or Continue that no start call waits for: the clocks after it are not
+            // counted any more. A playback holds where it is, with its notes on, until it is
+            // stopped; the next start call waits for a Start of its own.
+            clockSync_.deaf = true;
         }
         break;
     case 0xfc:

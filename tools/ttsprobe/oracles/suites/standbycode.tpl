@@ -1,0 +1,659 @@
+#! input STANDBYC.TXT
+#! secs 120
+#! irq
+# The standby sequence with MIDI Time Code as the clock source (25 fps). Sequence 1 has four notes and ends at tick 70;
+# sequence 2 is the standby sequence. SeqIdle is called every 50 ms, then SeqExpired and both Nows are read.
+@open
+buf 0 16
+buf 1 16
+buf 2 64
+cbyield 1
+cbret 0
+cbmask 2 merge
+echo == the code runs for 3 s, stops, and comes back 2 s later at 00:00:10:00. While it runs the playback does not end by itself. When it is lost, SeqIdle ends sequence 1 and starts the standby sequence; that start waits, inside SeqIdle, for the code, and SeqIdle returns 2 when it has locked. Sequence 2 plays from the position for the code; when the code ends, SeqIdle answers 1
+call.w SEQCREATESEQ 0000 0000
+call.w SEQCREATESTREAM 0001 0000 0000
+call.w SEQCREATESEQ 0000 0000
+call.w SEQCREATESTREAM 0002 0000 0000
+fill 2 0 00 00 00 90 30 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000000
+call.w SEQINSEVT 0100 @2
+fill 2 0 14 00 00 90 31 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000001
+call.w SEQINSEVT 0100 @2
+fill 2 0 28 00 00 90 32 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000002
+call.w SEQINSEVT 0100 @2
+fill 2 0 3c 00 00 90 33 40 0a 00
+call.d SEQSEEK 0100 0000 d:00000003
+call.w SEQINSEVT 0100 @2
+fill 2 0 00 00 00 90 50 40 0a 00
+call.d SEQSEEK 0200 0000 d:00000000
+call.w SEQINSEVT 0200 @2
+fill 2 0 14 00 00 90 51 40 0a 00
+call.d SEQSEEK 0200 0000 d:00000001
+call.w SEQINSEVT 0200 @2
+fill 2 0 28 00 00 90 52 40 0a 00
+call.d SEQSEEK 0200 0000 d:00000002
+call.w SEQINSEVT 0200 @2
+fill 2 0 3c 00 00 90 53 40 0a 00
+call.d SEQSEEK 0200 0000 d:00000003
+call.w SEQINSEVT 0200 @2
+call.w SEQSETSTREAMPARAM 0100 0007 d:00000000
+call.w SEQSETSTREAMPARAM 0200 0007 d:00000000
+call.w SEQSETSEQPARAM 0001 0004 d:00000000
+call.w SEQSETSEQPARAM 0002 0004 d:00000000
+call.w SEQSETSEQPARAM 0001 0010 d:00000000
+call.w SEQSETPLAYINGSEQ 0001
+call.w SEQSETSTANDBYSEQ 0002
+call.w SEQSETFPS 0001 0019
+call.w SEQSETFPS 0002 0019
+call.w SEQSETSRCCLOCK 0003
+call.w SEQPLAYSTART cb3
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+sleep 50
+call.w SEQIDLE
+call.w SEQEXPIRED
+call.d SEQGETNOW 0001
+call.d SEQGETNOW 0002
+call.w SEQPLAYSTOP
+call.w SEQSETSRCCLOCK 0000
+call.w SEQDESTROYSEQ 0001
+call.w SEQDESTROYSEQ 0002
+@close

@@ -719,6 +719,7 @@ private:
         int go = 0;        // 1 Start, 2 Continue
         unsigned held = 0; // clocks taken with the Start or Continue
         bool stopKept = false;
+        bool deaf = false; // a Start or Continue came while no start call waited: clocks do not count
         std::optional<Tick> position;
         std::optional<Tick> sought; // the Song Position this start has taken
     };

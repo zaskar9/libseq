@@ -699,6 +699,25 @@ Continue (`FB`), Stop (`FC`), Song Position Pointer (`F2`) and MIDI Time Code qu
   the values after clocks 0, 1, 2, ... are 1, 7, 12, 17, 22, 27, 30, 37, 42, 47, 53; with
   ENG_ORDR 0, 5, 10, 15. Continue at 177 and four clocks give 192.
 - Stop ends the playback: All Notes Off on every channel, and `SeqIdle` returns 1.
+- A Start or a Continue that comes while a playback or a take follows MIDI clock makes the
+  engine deaf to the clocks: none after it is counted. Now stands still, the notes that sound
+  stay on, `SeqExpired` stays 0 and `SeqIdle` answers 0. A take's clock stands still with it:
+  notes that come in are all stamped with the same tick. Only a stop ends this: `SeqPlayStop`,
+  or a MIDI Stop and the `SeqIdle` after it. The next start call waits for a Start of its
+  own; the one that came during the playback is not kept (1.01, suite `syncstart`). A Song
+  Position during a playback changes nothing by itself, as said above.
+- A playback on MIDI clock does not end by itself: past the end of the sequence the clocks go
+  on counting, and `SeqIdle` answers 0. So a standby sequence is started only after a MIDI
+  Stop. The `SeqIdle` after the Stop ends the playback and starts the standby sequence
+  without a callback, and that start waits for a Start or Continue as any start on MIDI clock
+  does: inside `SeqIdle`, which returns 2 when it has come (suite `standbysync`). On time
+  code it is the same: the playback does not end while the code runs; when the code is lost,
+  `SeqIdle` ends it and starts the standby sequence, waits in the call until the code is back
+  and has locked, and returns 2 (suite `standbycode`).
+- A take on time code whose code stops or jumps goes on by the timer, as a playback does, and
+  goes on recording. `SeqRecordStop` ends it as usual. `SeqIdle` ends it once the end is
+  noted (after the flywheel, or 24 quarter frames after a jump), and what came in until then
+  is the take (suite `takelost`).
 
 ### Following MIDI Time Code
 

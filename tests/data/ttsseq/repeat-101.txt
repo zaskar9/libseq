@@ -105,6 +105,8 @@ ok   seqparams: midi: 23 messages in the same order
 ok   shuttlelive: midi: 619 messages, times within 0.0 ms
 ok   sorting: midi: 49 messages in the same order
 ok   standby: midi: 136 messages, times within 0.0 ms
+ok   standbycode: midi: 748 messages in the same order
+ok   standbysync: midi: 526 messages in the same order
 ok   steprec: midi: 50 messages in the same order
 ok   stoptempo: midi: 130 messages, times within 0.0 ms
 ok   streamparams: midi: 51 messages in the same order
@@ -115,6 +117,7 @@ ok   syncplay: midi: 2129 messages, times within 0.0 ms
 ok   syncpos: midi: 578 messages in the same order
 ok   syncrec: midi: 376 messages in the same order
 ok   syncsrc: midi: 190 messages in the same order
+ok   syncstart: midi: 1413 messages in the same order
 ok   sysex: midi: 21 messages in the same order; files: 1 identical
 ok   sysexin: midi: 26 messages in the same order
 ok   sysextext: midi: 16 messages in the same order
@@ -135,4 +138,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-137 of 137 suites agree
+140 of 140 suites agree
