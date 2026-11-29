@@ -133,3 +133,4 @@ shuttlelive
 autoclock
 autocode
 openfail
+codebeat

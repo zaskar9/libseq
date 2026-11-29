@@ -90,11 +90,6 @@ bool Engine::setFrameOffset(const SeqHandle seq, const std::uint32_t frames) {
     return true;
 }
 
-double Engine::offsetSeconds(const Sequence& s) {
-    const HMSF t = framesToHMSF(s.frameOffset, s.fps);
-    return ((t.hours * 60.0 + t.minutes) * 60.0 + t.seconds) + t.frames / nominal(rateOf(s.fps));
-}
-
 // ---- MIDI sync
 
 bool Engine::startOnClock(Sequence& s, const StartProc& callback, const bool recording, const bool resume) {
@@ -211,21 +206,6 @@ void Engine::syncInput(const std::span<const std::uint8_t> message) {
 // Labels are checked against the count. (Written from the description in ttsseq-api.md, Timing,
 // "How the engine follows time code"; the suites mtc, mtcbreaks, codemove, codeend and codegap
 // are recorded on the DLL.)
-
-double Engine::codeTicks(const Sequence& s, const double seconds) {
-    return ticksAfter(s, seconds - offsetSeconds(s));
-}
-
-double Engine::ticksAfter(const Sequence& s, const double seconds) {
-    // the tick, with its fraction, that lies so many seconds after the beginning, by the tempo map
-    if (seconds <= 0) {
-        return 0;
-    }
-    const double units = seconds * 1e6 * s.ppq;
-    const Tick base = s.tempoMap.tickAt(static_cast<std::uint64_t>(units), 0, 1, false);
-    const double tick = 6e9 / std::max<double>(s.tempoMap.tempoAt(base), 1.0);
-    return static_cast<double>(base) + (units - static_cast<double>(s.tempoMap.elapsedAt(base))) / tick;
-}
 
 void Engine::codeMove(const std::int64_t quarters) {
     // the count and the code's time move together; for drop frame a quarter frame's time has a
@@ -373,16 +353,22 @@ void Engine::codeLock(const Sequence& s, const std::int64_t frame) {
     const auto offset = static_cast<std::int64_t>(codeOffset_);
     const std::int64_t chase = (static_cast<std::int64_t>(std::clamp(chaseDelay_, 5U, 50U)) * c.frames + 5) / 10;
     const std::int64_t target = std::max(frame + chase, offset);
-    // the start position for the target: one MIDI beat past it, rounded down to a MIDI beat (a
-    // target at the offset starts at the beginning); its Song Position must fit 14 bits
+    // the start position for the target: the first MIDI beat at or after it (a target at the
+    // offset starts at the beginning); its Song Position must fit 14 bits. The target's time is
+    // taken exactly: a target that falls on a MIDI beat starts there.
     const auto beat = static_cast<Tick>(std::max<std::uint16_t>(s.ppq / 4, 1));
     Tick start = 0;
     const std::int64_t past = target - static_cast<std::int64_t>(s.frameOffset);
     if (past > 0) {
-        // (the sequence's frames: 29 is 30 drop frame, 29.97 frames a second)
-        const double rate = s.fps == 29 ? 30000.0 / 1001.0 : static_cast<double>(s.fps);
-        const auto tick = static_cast<Tick>(std::floor(ticksAfter(s, static_cast<double>(past) / rate)));
-        start = (tick / beat + 1) * beat;
+        // (the sequence's frames: 29 is 30 drop frame, 29.97 frames a second; the time in the
+        // tempo map's units, microseconds times ppq, as a fraction)
+        const std::int64_t num = past * 1000000 * s.ppq * (s.fps == 29 ? 1001 : 1);
+        const std::int64_t den = s.fps == 29 ? 30000 : std::max<std::int64_t>(s.fps, 1);
+        const auto whole = static_cast<std::uint64_t>(num / den);
+        const Tick base = s.tempoMap.tickAt(whole, 0, 1, false);
+        const bool onTick = num % den == 0 && static_cast<std::int64_t>(whole) == s.tempoMap.elapsedAt(base);
+        const Tick tick = onTick ? base : base + 1;
+        start = (tick + beat - 1) / beat * beat;
     }
     if (start / beat > 0x3fff) {
         refuse();
