@@ -322,6 +322,19 @@ public:
             s_->sysxBanks.emplace(static_cast<std::uint8_t>(s_->sysxBanks.size()), std::move(b));
             break;
         }
+        case wrk::SYSEX2: {
+            // the newer bank chunk, which 1.01 writes for a number from 64 or a port other than 0
+            SysxBank b;
+            b.number = static_cast<std::int16_t>(c.u16());
+            const std::size_t n = c.u32();
+            const unsigned flags = c.u8();
+            b.port = static_cast<std::int16_t>(flags >> 4U);
+            b.autoSend = (flags & 1U) != 0;
+            b.name = c.pstr();
+            b.data = c.bytes(n);
+            s_->sysxBanks.emplace(static_cast<std::uint8_t>(s_->sysxBanks.size()), std::move(b));
+            break;
+        }
         default:
             break; // the program's chunks and those 1.01 does not read
         }

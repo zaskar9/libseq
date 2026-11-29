@@ -424,7 +424,8 @@ uint16_t SeqDestroySysxBank(HSYSXBANK bank);
 uint16_t SeqEmptySysxBank(HSYSXBANK bank);
 /** 128: like SeqEnumStreams. */
 uint16_t SeqEnumSysxBanks(HSEQ seq, SEQENUMPROC proc, uint32_t value);
-/** 129, 130: parameter 1 is auto-send, 2 the bank's number, 3 the port its events go to. */
+/** 129, 130: parameter 1 is auto-send, 2 the bank's number, 3 the port its events go to. A new
+ *  bank has number -1; SeqSaveCakewalkFile writes only banks numbered 0 to 255. */
 uint16_t SeqSetSysxBankParam(HSYSXBANK bank, uint16_t param, int32_t value);
 int32_t SeqGetSysxBankParam(HSYSXBANK bank, uint16_t param);
 uint16_t SeqSetSysxBankName(HSYSXBANK bank, const char* name);

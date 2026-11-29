@@ -367,7 +367,9 @@ bool Engine::writeCakewalk(const Sequence& sequence,
 
         const bool strings =
             std::any_of(st->events().begin(), st->events().end(), [](const Event& e) { return e.status < 0x80; });
-        if (!strings) {
+        if (st->events().empty()) {
+            // a stream without events gets no events chunk (suite banksave)
+        } else if (!strings) {
             b = Writer{};
             b.u16(number);
             b.u16(static_cast<std::uint32_t>(st->events().size()));
@@ -421,13 +423,30 @@ bool Engine::writeCakewalk(const Sequence& sequence,
             continue; // (a callback destroyed it)
         }
         const SysxBank& bank = it->second;
+        if (bank.number < 0 || bank.number > 255) {
+            // a bank without a number (one made with SeqCreateSysxBank has -1 until the program
+            // sets parameter 2) is not written and not reported, though the percentages count it
+            continue;
+        }
+        // the old chunk (6) holds a number below 64 on port 0; anything else goes into the new
+        // one (20), with a wider number and length and the port's low four bits (suite
+        // banksave). (A bank of more than 65535 bytes was not tried; it cannot go into the old.)
         b = Writer{};
-        b.u8(byte(bank.number));
-        b.u16(static_cast<std::uint32_t>(bank.data.size()));
-        b.u8(bank.autoSend ? 1U : 0U);
-        b.pstr(bank.name.substr(0, 255));
-        b.bytes(bank.data);
-        chunk(w, wrk::SYSEX, b);
+        if (bank.number < 64 && bank.port == 0 && bank.data.size() <= 0xffff) {
+            b.u8(byte(bank.number));
+            b.u16(static_cast<std::uint32_t>(bank.data.size()));
+            b.u8(bank.autoSend ? 1U : 0U);
+            b.pstr(bank.name.substr(0, 255));
+            b.bytes(bank.data);
+            chunk(w, wrk::SYSEX, b);
+        } else {
+            b.u16(static_cast<std::uint32_t>(bank.number));
+            b.u32(static_cast<std::uint32_t>(bank.data.size()));
+            b.u8(((static_cast<unsigned>(bank.port) & 0xfU) << 4U) | (bank.autoSend ? 1U : 0U));
+            b.pstr(bank.name.substr(0, 255));
+            b.bytes(bank.data);
+            chunk(w, wrk::SYSEX2, b);
+        }
         emit(io_, w);
         progress();
     }

@@ -1419,7 +1419,7 @@ without the patch is a little less exact than 86Box's.
   `SeqSortMarkers` (which returns the number of markers) use the converted ticks. `SeqInsMarker`
   puts a marker after those at the same time.
 - **Bank details** [probe, suite `sysex`]: parameter 1 is the auto-send flag, 2 the bank number
-  (signed 16 bits, -1 for a bank made with `SeqCreateSysxBank`), 3 the port the bank's events go to during a playback (signed
+  (signed 16 bits, -1 for a bank made with `SeqCreateSysxBank`; a save writes only banks numbered 0 to 255, suite `banksave`), 3 the port the bank's events go to during a playback (signed
   16 bits, 0 as loaded; a port that is not there gets nothing; suite `sysxport`); 0, 4 and 5 read 0 and cannot be set (the set
   returns 0). `SeqGetSysxBankName` copies as much of the name as fits and returns 1 only when a
   name was there and all of it fitted. `SeqSysxBin2Asc` writes "XX " per byte with CR LF after
@@ -1519,7 +1519,7 @@ libseq writes the same bytes (`src/wrk_write.cpp`) [probe].
   when there are markers, then for each stream in id order TRACK (1), TRKNAME (24), STREAM (2),
   TRKPATCH (14) when there is a patch, TRKREPS (12) when the loop count is neither 1 nor 9999,
   TRKOFFS (9) when time+ is not 0, TRKVOL (19) when there is a volume or a pan; then one SYSEX
-  (6) per bank and END.
+  (6 or 20) per bank that has a number, and END (Which banks a save writes, below).
 - VARS (89 bytes): Now at 0; 4 to 11, 14, 40 to 56 and 64 to 72 are the program's, which the
   save callback fills and which are 0 without one (The file callbacks, below); 12 is the tonic
   of the first key signature (7 semitones per sharp); then the transport, metronome and filter
@@ -1532,6 +1532,28 @@ libseq writes the same bytes (`src/wrk_write.cpp`) [probe].
 The file says which clock source the engine had when it was saved (the byte at 13 of the
 VARS chunk), and a load selects that source again [probe, suite `ratiosrc`: a file saved
 while time code was selected]. libseq had written 0 there.
+
+**Which banks a save writes** [probe, suite `banksave`]. A save writes a sysex bank only when
+its number (bank parameter 2) is from 0 to 255. A bank made with `SeqCreateSysxBank` has -1
+until the program sets a number, so a save leaves it out: no chunk, and no progress callback
+for it. Numbers -2, 256 and 0xFFFF (which reads back as -1) are left out too. The program
+numbers its banks; the engine does not.
+
+There are two bank chunks. The old one (6) holds the number in one byte, the length in two, the
+auto-send flag and the name. The engine writes it when the number is below 64 and the port
+(parameter 3) is 0. Otherwise it writes chunk 20: the number in two bytes, the length in four,
+one byte with the auto-send flag in bit 0 and the port's low four bits in the high half, and
+the name. 1.01 reads chunk 20 back: a bank saved with number 5, port 0x1F and auto-send loads
+as number 5, port 0x0F, auto-send. (A bank of more than 65535 bytes was not tried. libseq
+writes chunk 20 for it, since the old chunk cannot hold the length.)
+
+A stream without events gets no events chunk (2); its other chunks are written as usual.
+
+The percentages of the progress callback are done × 100 / parts. The parts are the streams
+and all banks, also the ones a save leaves out, and they are counted before the code 3
+callback. So a sequence with one stream and one bank without a number reports 50 once and
+never 100; a bank made and numbered inside the code 3 callback is written and reported, and
+the last percentage is over 100 (50, 100, 150).
 
 A stream has a name only once it was given one: `SeqCreateStream` gives none, and
 `SeqSetStreamName` with an empty name takes the name away and returns 0. A stream without a
@@ -1648,7 +1670,8 @@ being the one passed to the load or save call [trace of Cakewalk Apprentice 1.04
 - Save in full: 0xFE with 0 (0 cancels before anything is written), code 3 before VARS, then 0xFE
   with the percentage done after each stream and each sysex bank (done × 100 / count: 16, 33, 50,
   66, 83, 100 for six streams), and 0xFF with the file before the end marker. A cancelled or
-  failed save leaves no file.
+  failed save leaves no file. (The count is taken before code 3 and includes banks that are not
+  written: Writing `.WRK` files, above.)
 - `SeqIOWrite` writes to the engine's open file whatever handle it gets; `SeqIOSeek` does use the
   handle (with 0 it reports another file's position).
 - `SeqIOSeek(file, offset32, origin)` (origin 0 start, 1 current, 2 end) returns the new position;
@@ -2367,7 +2390,6 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
     when the count-in is over nothing plays. libseq stops at once.
   - Auto-stop (parameter 23) turned on during a count-in, with the stop time at 0: the DLL's
     take plays nothing at its start, libseq's plays what is there.
-  - A sysex bank created inside the save callback: the DLL does not report it as progress.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)

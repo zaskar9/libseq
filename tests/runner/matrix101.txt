@@ -86,4 +86,3 @@ countin 019 SEQSETNOW # OPEN: SeqSetNow during a count-in: the DLL counts in to 
 countin 118 SEQPLAYSTOP # OPEN: SeqPlayStop during a count-in: the DLL counts in to the end and then does not play; libseq stops at once
 countin 156 SEQLOADCAKEWALKFILE # OPEN: a load 1 ms into a count-in: the DLL's timer runs stay where they were, libseq's move by 1 ms
 countin 184 SEQSETSEQPARAM 23 # OPEN: auto-stop set during a count-in (the stop time is 0): the DLL's take then plays nothing at its start, libseq's does
-savecb 131 SEQCREATESYSXBANK # OPEN: a sysex bank created inside the save callback: the DLL does not report it as progress
