@@ -142,3 +142,4 @@ takesearch
 midireg
 markername
 nokind
+firstchan

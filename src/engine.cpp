@@ -754,12 +754,9 @@ int Engine::outputChannel(const Stream& stream) noexcept {
     if (const int forced = stream.param(sp::kChannel); forced >= 0) {
         return forced & 0x0f;
     }
-    for (const Event& e : stream.events()) {
-        if (e.status >= 0x80 && e.status < 0xf0) {
-            return e.status & 0x0f;
-        }
-    }
-    return -1;
+    // with no channel of its own, the low four bits of the first event's status, whatever kind
+    // of event it is (a string event of kind 5 gives channel 6); no event, no channel
+    return stream.events().empty() ? -1 : stream.events().front().status & 0x0f;
 }
 
 void Engine::sendStreamParam(const Stream& stream, const int param, const bool anySequence) {
