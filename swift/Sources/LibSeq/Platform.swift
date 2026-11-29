@@ -66,8 +66,10 @@ public protocol SeqPlatform: AnyObject {
     func send(port: Int, message: UnsafeBufferPointer<UInt8>)
     /// A clock in milliseconds that only goes forward.
     var milliseconds: UInt32 { get }
-    /// The engine opens and closes: start and stop the input.
-    func opened()
+    /// The engine opens and closes: start and stop the input. Return false from `opened` when
+    /// the devices could not be opened: `SeqEngine.open()` then returns false and does not count,
+    /// and `closed` is not called.
+    func opened() -> Bool
     func closed()
     /// From now on call `SeqEngine.timer()` every `periodMs` milliseconds.
     func startTimer(periodMs: UInt32)
@@ -78,7 +80,7 @@ public protocol SeqPlatform: AnyObject {
 
 extension SeqPlatform {
     public func options(_ options: inout SeqOptions) {}
-    public func opened() {}
+    public func opened() -> Bool { true }
     public func closed() {}
     public func wait() {}
 }
@@ -126,7 +128,7 @@ final class PlatformBox {
                                               message: UnsafeBufferPointer(start: message, count: Int(length)))
         }
         p.milliseconds = { c in PlatformBox.from(c).platform.milliseconds }
-        p.opened = { c in PlatformBox.from(c).platform.opened() }
+        p.opened = { c in PlatformBox.from(c).platform.opened() ? 1 : 0 }
         p.closed = { c in PlatformBox.from(c).platform.closed() }
         p.startTimer = { c, ms in PlatformBox.from(c).platform.startTimer(periodMs: UInt32(ms)) }
         p.stopTimer = { c in PlatformBox.from(c).platform.stopTimer() }

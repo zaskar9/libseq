@@ -13,7 +13,8 @@
 # virtual time it also turns on the watchdog, for the waits that call nothing ("#! watchdog" turns
 # on only that, in virtual time); "#! box TITLE" presses Return in every message box whose title
 # has TITLE in it while the suite runs (xdotool), and lists the boxes in the raw folder (SUITE.box):
-# for calls that make the DLL show a box, which would wait for ever otherwise.
+# for calls that make the DLL show a box, which would wait for ever otherwise. "#! esc TITLE"
+# presses Escape in the same way, for a dialog that is to be given up.
 # The suites run in virtual time (Wine's 16-bit MMSYSTEM built with wine/mmsystem16-vtime.patch):
 # the DLL's timer, its clock and the MIDI devices run on a millisecond clock that moves only where
 # the probe waits, so every run gives the same output to the millisecond. VTIME=0 runs them on the
@@ -43,19 +44,24 @@ for s in "${suites[@]}"; do
   irq=$(grep -q '^#! irq' "$tpl" && echo 1)
   watch=$(grep -q '^#! \(irq\|watchdog\)' "$tpl" && echo 1)
   box=$(sed -n 's/^#! box //p' "$tpl"); boxpid=
+  esc=$(sed -n 's/^#! esc //p' "$tpl")
   [ -n "$ini" ] && { cp "$V/TTSSEQ.INI" "$raw/TTSSEQ.INI.saved"; cp "$INPUTS/$ini" "$V/TTSSEQ.INI"; }
   rm -rf "$ORC/OUT"; mkdir -p "$ORC/OUT"
   python3 "$here/render.py" $ver "$tpl" > "$out/$s.txt"
   [ "${WATCH:-0}" = 1 ] && sed -i '/^load /a watch on' "$out/$s.txt"
   cp "$out/$s.txt" "$V/orc.txt"; rm -f "$V/orc.out"
   : > "$raw/$s.fake"
-  if [ -n "$box" ]; then
+  if [ -n "$box$esc" ]; then
     rm -f "$raw/$s.box"
     ( while :; do
         sleep 2
-        for w in $(xdotool search --name "$box" 2> /dev/null); do
+        [ -n "$box" ] && for w in $(xdotool search --name "$box" 2> /dev/null); do
           echo "box: $(xdotool getwindowname "$w" 2> /dev/null)" >> "$raw/$s.box"
           xdotool key --window "$w" Return 2> /dev/null; xdotool windowfocus "$w" key Return 2> /dev/null
+        done
+        [ -n "$esc" ] && for w in $(xdotool search --name "$esc" 2> /dev/null); do
+          echo "esc: $(xdotool getwindowname "$w" 2> /dev/null)" >> "$raw/$s.box"
+          xdotool key --window "$w" Escape 2> /dev/null; xdotool windowfocus "$w" key Escape 2> /dev/null
         done
       done ) &
     boxpid=$!

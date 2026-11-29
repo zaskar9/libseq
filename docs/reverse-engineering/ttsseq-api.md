@@ -179,16 +179,18 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
     `SeqRecordStop`, `SeqIdle`, `SeqSetPlayingSeq`, `SeqSetSrcClock` and the Cakewalk load.
     In virtual time a call takes no time, so no script can see a run fall into such a
     moment.
-- **An opening can fail** [code; then tried on the DLL by hand]. The opening reads the port
+- **An opening can fail** [code; then suite `openfail`]. The opening reads the port
   assignment from `TTSSEQ.INI` and opens each device. When one cannot be opened, the engine
   shows a message box ("Twelve Tone Systems Sequencer Engine"), closes what it had opened and
   shows its device dialog ("Select MIDI Devices"); with no output port assigned at all it
   shows the dialog at once. When the dialog is given up, `SeqOpen` returns 0 and the count
-  stays 0, so the next `SeqOpen` tries again. Tried with an INI that names a device that
-  does not exist: box, dialog, Escape, and `SeqOpen` returned 0 twice; after two `SeqClose`
-  calls the next `SeqOpen` returned 1 without opening anything, as the count says. There is
-  no suite for it yet: libseq's platform has no way to refuse an opening, and its `SeqOpen`
-  always returns 1.
+  stays 0, so the next `SeqOpen` tries again. The suite's INI names a device that does not
+  exist, and the recording answers the box and gives the dialog up: `SeqOpen` returns 0, the
+  engine works on with closed ports, a second `SeqOpen` returns 0 again, and after a
+  `SeqClose` the next `SeqOpen` returns 1 without opening anything, as the count says. In
+  libseq the platform says whether its devices opened (`Platform::opened`, the `opened`
+  member of `LIBSEQPLATFORM`, `SeqPlatform.opened` in Swift), and `SeqOpen` returns 0 and
+  does not count when it says no. libseq shows no box and no dialog: those are the host's.
 - Before the first `SeqOpen` the engine answers calls, but it is not set up. The first
   `SeqOpen` call ever clears the table of sequences, whatever the count: sequences created before
   it are gone (their handles are given out again), with nothing freed. The thru settings, the

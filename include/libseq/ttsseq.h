@@ -100,7 +100,8 @@ uint16_t SeqGetVersion(void);
 /** 3: counts the call. The first call ever clears the table of sequences: create sequences after
  *  it. When the count becomes 1 the ports open: the engine reads the options
  *  (TTSSEQ.INI), starts its timer and sends Local Control Off on every channel of every port
- *  (SendLocalOff). The programs pass 0, 0. Returns 1. */
+ *  (SendLocalOff). The programs pass 0, 0. Returns 1; 0 when the ports could not be opened (the
+ *  platform's opened returned 0), and then the call is not counted. */
 uint16_t SeqOpen(uint16_t reserved1, uint16_t reserved2);
 /** 4: destroys every sequence, unregisters every event kind and counts down, also below 0. When
  *  the count becomes 0 the timer stops and the ports close; until the next opening nothing goes
@@ -536,8 +537,9 @@ typedef struct LIBSEQPLATFORM {
     /** A clock in milliseconds that only goes forward. */
     uint32_t (*milliseconds)(void* context);
     /** The ports open (the first SeqOpen) and close (the SeqClose that matches it): the host
-     *  starts and stops its input. */
-    void (*opened)(void* context);
+     *  starts and stops its input. opened returns 0 when the host could not open its devices:
+     *  SeqOpen then returns 0 and does not count, and closed is not called. */
+    int (*opened)(void* context);
     void (*closed)(void* context);
     /** From now on call LibSeqTimer every periodMs milliseconds, the first time periodMs from now
      *  (the ports' opening, SeqSetPlayingSeq and every Cakewalk load); stopTimer: no more (their closing). */

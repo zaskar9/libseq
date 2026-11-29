@@ -416,8 +416,9 @@ public:
     /// created before it is gone). When the count becomes 1 the ports open: the engine reads the
     /// platform's options (TTSSEQ.INI), starts its timer unless it runs already, and sends Local
     /// Control Off on all 16 channels of every output port (`SendLocalOff`). Any other call only
-    /// counts; the sequences, the notes on and the thru settings stay as they are.
-    void open();
+    /// counts; the sequences, the notes on and the thru settings stay as they are. False when
+    /// the platform could not open its devices (Platform::opened): the call is not counted.
+    bool open();
     /// Whether the ports are open: SeqOpen's count is 1 or more.
     [[nodiscard]] bool portsOpen() const noexcept { return portsOpen_; }
     /// SeqGetPortName: "n: device" for port n - 1.

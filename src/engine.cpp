@@ -980,7 +980,7 @@ bool Engine::expired() const noexcept {
     return !player_->playing() && !player_->waiting() && !take_.recording;
 }
 
-void Engine::open() {
+bool Engine::open() {
     if (!initialized_) {
         // The first SeqOpen call clears the table of sequences, whatever the count: what was
         // created before is gone, unfreed (no event procedure hears of it). The number of the
@@ -991,18 +991,25 @@ void Engine::open() {
         }
         sequences_.clear();
     }
-    // the count also comes back from below 0, one call at a time (suite openclose)
-    if (++openCount_ != 1) {
-        return;
+    // 1.01 opens when the count is exactly 0, and counts after that: the count also comes back
+    // from below 0, one call at a time (suite openclose)
+    if (openCount_ != 0) {
+        ++openCount_;
+        return true;
     }
-    portsOpen_ = true;
     options_ = platform_ != nullptr ? platform_->options() : Options{};
     timerPeriod_ = std::max(options_.timerPeriod, 1U);
     chaseDelay_ = options_.chaseDelay;
     flywheel_ = options_.flywheelAmount;
+    // An opening can fail: 1.01 returns 0 when a device could not be opened and its dialog was
+    // given up. The call is not counted then, so the next SeqOpen tries again (suite openfail).
+    if (platform_ != nullptr && !platform_->opened(*this)) {
+        return false;
+    }
+    ++openCount_;
+    portsOpen_ = true;
     if (platform_ != nullptr) {
         player_->opened(platform_->milliseconds());
-        platform_->opened(*this);
         // a timer that a load or SeqSetPlayingSeq started while the ports were closed runs on
         if (!timerRunning_) {
             platform_->startTimer(timerPeriod_);
@@ -1010,7 +1017,7 @@ void Engine::open() {
         }
     }
     if (options_.sendLocalOff == 0) {
-        return;
+        return true;
     }
     // channel by channel, each on every port in turn (suite ports)
     const int ports = platform_ != nullptr ? platform_->outputPorts() : 0;
@@ -1020,6 +1027,7 @@ void Engine::open() {
             send(port, localOff);
         }
     }
+    return true;
 }
 
 void Engine::close() {

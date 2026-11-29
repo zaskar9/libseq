@@ -115,10 +115,19 @@ public:
         sent.push_back({static_cast<double>(probe_->clock), fake, {message.begin(), message.end()}, probe_->calls});
     }
     [[nodiscard]] std::uint32_t milliseconds() const { return probe_->clock; }
-    void opened() {
+    /// The fake port has the devices "Fake - MIDI Out", "Fake - MIDI Out 2", ...: an INI that
+    /// assigns any other device cannot be opened (1.01 then shows a box and its device dialog,
+    /// which the recording gives up; suite openfail).
+    bool opened() {
+        for (const std::string& d : devices) {
+            if (!d.starts_with("Fake - MIDI Out")) {
+                return false;
+            }
+        }
         open_ = true;
         base_ = probe_->clock;
         next_ = 0;
+        return true;
     }
     void closed() { open_ = false; }
     void startTimer(const unsigned periodMs) {
@@ -163,7 +172,7 @@ public:
             self(c).send(port, {m, n});
         };
         p.milliseconds = [](void* c) { return self(c).milliseconds(); };
-        p.opened = [](void* c) { self(c).opened(); };
+        p.opened = [](void* c) { return self(c).opened() ? 1 : 0; };
         p.closed = [](void* c) { self(c).closed(); };
         p.startTimer = [](void* c, const unsigned ms) { self(c).startTimer(ms); };
         p.stopTimer = [](void* c) { self(c).stopTimer(); };

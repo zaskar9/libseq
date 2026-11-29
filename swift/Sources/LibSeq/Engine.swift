@@ -51,8 +51,10 @@ public final class SeqEngine {
 
     /// Counts the call. The first one clears the engine's sequences (create them after it) and
     /// opens the ports: the engine reads the options, starts its
-    /// timer and sends Local Control Off on every channel of every port.
-    public func open() { cxx.open() }
+    /// timer and sends Local Control Off on every channel of every port. False when the platform
+    /// could not open its devices (`SeqPlatform.opened`): the call is then not counted.
+    @discardableResult
+    public func open() -> Bool { cxx.open() }
     /// Destroys every sequence and counts down. The call that matches the first `open()` stops the
     /// timer and closes the ports; until the next opening nothing goes out.
     public func close() { cxx.close() }

@@ -32,7 +32,8 @@ public:
 
     // ---- lifecycle, timer, input
     /// SeqOpen and SeqClose: they count, and the ports are open while the count is 1 or more.
-    void open() const;
+    /// open is false, and does not count, when the platform could not open its devices.
+    bool open() const;
     void close() const;
     /// True once when the playback has ended by itself (SeqIdle).
     bool idle() const;

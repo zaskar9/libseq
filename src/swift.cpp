@@ -45,8 +45,8 @@ void SharedEngine::setPlatform(const LIBSEQPLATFORM& platform) const {
     engine_->setPlatform(platform_.get());
 }
 
-void SharedEngine::open() const {
-    engine_->open();
+bool SharedEngine::open() const {
+    return engine_->open();
 }
 
 void SharedEngine::close() const {

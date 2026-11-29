@@ -172,8 +172,7 @@ uint16_t SeqGetVersion(void) {
 }
 
 uint16_t SeqOpen(uint16_t /*reserved1*/, uint16_t /*reserved2*/) {
-    engine().open();
-    return 1;
+    return engine().open() ? 1 : 0;
 }
 
 uint16_t SeqClose(void) {

@@ -65,8 +65,13 @@ public:
     /// A clock in milliseconds that only goes forward.
     [[nodiscard]] virtual std::uint32_t milliseconds() const = 0;
     /// The ports open (the first SeqOpen) and close (the SeqClose that matches it): the host
-    /// starts and stops its input.
-    virtual void opened(Engine& engine) { static_cast<void>(engine); }
+    /// starts and stops its input. A host that cannot open its devices returns false: SeqOpen
+    /// then returns 0 and does not count, as 1.01's does when its device dialog is given up, and
+    /// closed() is not called.
+    virtual bool opened(Engine& engine) {
+        static_cast<void>(engine);
+        return true;
+    }
     virtual void closed() {}
     /// The engine (re)starts its timer: from now on the host calls Engine::timer every
     /// `periodMs` milliseconds, the first time `periodMs` from now (1.01 restarts it at SeqOpen,

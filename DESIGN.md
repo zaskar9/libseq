@@ -61,7 +61,7 @@ types whose names begin with `LibSeq` stand in for that:
 | `midiOutShortMsg`, `midiOutLongMsg` | `LIBSEQPLATFORM.send` |
 | `timeGetTime`, `GetCurrentTime` | `LIBSEQPLATFORM.milliseconds` |
 | `timeSetEvent`, `timeKillEvent`; the timer calling `TIMERTRAP` | `LIBSEQPLATFORM.startTimer`, `stopTimer`; the host calls `LibSeqTimer` |
-| `midiInOpen`, `midiInClose`; the driver calling `RXTRAP` | `LIBSEQPLATFORM.opened`, `closed`; the host calls `LibSeqReceive` |
+| `midiInOpen`, `midiInClose`; the driver calling `RXTRAP` | `LIBSEQPLATFORM.opened` (0: the devices could not be opened, and `SeqOpen` returns 0), `closed`; the host calls `LibSeqReceive` |
 | the program's message loop during a wait | `LIBSEQPLATFORM.wait` |
 | `PostMessage` (step recording) | `LIBSEQPLATFORM.postMessage` |
 | loading and unloading the DLL (`WEP`) | the first call; `LibSeqUnload` |

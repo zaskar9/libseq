@@ -13,8 +13,8 @@ ok   codelimit: midi: 349 messages in the same order
 ok   codemove: midi: 3680 messages in the same order
 ok   codereg: midi: 1619 messages in the same order; files: 1 identical
 ok   codeslow: midi: 1024 messages in the same order
-ok   codespeed0: midi: 1745 messages in the same order
 ok   codespeed: midi: 1745 messages in the same order
+ok   codespeed0: midi: 1745 messages in the same order
 ok   copycut: midi: 16 messages in the same order
 ok   copypaste: midi: 30 messages in the same order
 ok   countcalls: midi: 1497 messages, times within 0.0 ms
@@ -52,6 +52,7 @@ ok   nameless: midi: 16 messages in the same order; files: 1 identical
 ok   ninthseq: midi: 16 messages in the same order; files: 1 identical
 ok   nohandle: midi: 16 messages in the same order; files: 1 identical
 ok   openclose: midi: 192 messages in the same order
+ok   openfail: 
 ok   options1: midi: 1585 messages in the same order
 ok   options2: midi: 23 messages in the same order
 ok   param3: midi: 228 messages, times within 0.0 ms; files: 1 identical
@@ -84,8 +85,8 @@ ok   playedit: midi: 1132 messages, times within 0.0 ms
 ok   playingseq: midi: 87 messages, times within 0.0 ms
 ok   playports: midi: 120 messages, times within 0.0 ms
 ok   playtempo: midi: 314 messages, times within 0.0 ms
-ok   ports2: midi: 133 messages, times within 0.0 ms
 ok   ports: midi: 75 messages, times within 0.0 ms
+ok   ports2: midi: 133 messages, times within 0.0 ms
 ok   preopen: midi: 22 messages in the same order
 ok   punch: midi: 353 messages in the same order
 ok   ranges: midi: 49 messages in the same order
@@ -132,4 +133,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-134 of 134 suites agree
+135 of 135 suites agree

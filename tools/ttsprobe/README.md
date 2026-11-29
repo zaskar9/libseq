@@ -184,6 +184,7 @@ port of every message (`short@2 ...`). A suite asks for it with `#! outputs 2`, 
 `#! box TITLE` answers message boxes: while the suite runs, `mkoracles.sh` presses Return in every
 window whose title has TITLE in it (`xdotool`) and lists them in the raw folder. Without it a
 box waits for ever and the run ends at its time limit, which looks like a crash (suite `ninthseq`).
+`#! esc TITLE` presses Escape in the same way, for a dialog that is to be given up (suite `openfail`).
 `sweep/options.py VER TEMPLATE KEY=VALUE...` runs a template once with the usual `TTSSEQ.INI` and
 once per setting, and prints what changed: the probe's output, the MIDI, and with `--relay` the
 engine's timer, MIDI buffer and memory calls.

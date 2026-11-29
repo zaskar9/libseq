@@ -65,11 +65,7 @@ public:
     [[nodiscard]] std::uint32_t milliseconds() const override {
         return p_.milliseconds != nullptr ? p_.milliseconds(p_.context) : 0;
     }
-    void opened(Engine& /*engine*/) override {
-        if (p_.opened != nullptr) {
-            p_.opened(p_.context);
-        }
-    }
+    bool opened(Engine& /*engine*/) override { return p_.opened == nullptr || p_.opened(p_.context) != 0; }
     void closed() override {
         if (p_.closed != nullptr) {
             p_.closed(p_.context);
