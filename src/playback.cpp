@@ -717,7 +717,7 @@ void Player::readEnds() {
     stopTick_ = stopTime;
     // A playback that had come to its stop time plays again when the stop time is no longer
     // behind it: moved on, or auto-stop turned off.
-    if (ended_ && atEnd_ && atStop_ && !(stopAt_ && position() >= static_cast<std::int64_t>(stopTick_))) {
+    if (ended_ && atEnd_ && atStop_ && (!stopAt_ || position() < static_cast<std::int64_t>(stopTick_))) {
         ended_ = false;
         atEnd_ = false;
         atStop_ = false;
@@ -1314,12 +1314,10 @@ Tick Player::takeStamp() {
 }
 
 std::uint16_t Player::idle(const bool take) {
-    if (!playing_ || silent_) {
-        return 0;
+    if (!playing_ || silent_ || seq_ == nullptr) {
+        return 0; // (a playback always has its sequence: forget() ends it)
     }
-    if (seq_ != nullptr) {
-        readEnds();
-    }
+    readEnds();
     deliver(); // before the stop output of a playback that has ended
     if (!playing_ || (!ended_ && !stopKept_)) {
         return 0;
