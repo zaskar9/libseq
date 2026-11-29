@@ -85,6 +85,20 @@ STATES = collections.OrderedDict([
                  'a take on time code, 150 ms after the start call returned')),
     ('waitclock', ('@open\n', 'call.w SEQSETSRCCLOCK 0001\n',
                    'inside the callback of a start that waits for MIDI Start')),
+    ('shuttle', ('@open\n', 'call.w SEQSETSEQPARAM 0001 0017 d:00000001\ncall.w SEQSETSEQPARAM 0001 0018 d:00000001\n'
+                            'call.w SEQSETSEQPARAM 0001 0019 d:00000001\ncall.w SEQSETSEQPARAM 0001 001a d:00000028\n'
+                            'call.w SEQSETSEQPARAM 0001 001b d:00000050\ncall.d SEQSETNOW 0001 d:00000028\n@play\nsleep 250\n',
+                 'a playback in the auto-shuttle (ticks 40 to 80), after its first wrap')),
+    ('rings', ('@open\n', 'call.d SEQSEEK 0100 0000 d:00000002\nfill 2 0 01 00 00 01 00 00 00 00\ncall.w SEQINSEVT 0100 @2\n'
+                          'fill 2 0 f0 00 00 90 40 40 78 00\n@play\nsleep 150\n',
+               'a playback with a sysex bank and a string event waiting for SeqIdle')),
+    ('waitcode', ('@open\n', 'call.w SEQSETSRCCLOCK 0003\n',
+                  'inside the callback of a start that waits for time code')),
+    ('countin', ('@open\n', 'call.w SEQSETSEQPARAM 0001 0010 d:00000001\n',
+                 'inside the callback of a take that counts in; the count-in then goes on')),
+    ('loadcb', ('@open\n', '', 'inside the callback of a load, at the VARS chunk; the load then goes on')),
+    ('savecb', ('@open\n', '', 'inside the callback of a save of the playing sequence, before VARS; the save then goes on')),
+    ('sysxrecv', ('@open\n', '', 'inside the callback of a sysex receive, which then ends')),
 ])
 
 # States that need MIDI sync from outside: the suite header lines of their scripts (the input
@@ -102,6 +116,23 @@ SYNCED = {
 # gives the wait up; so the call is made once, while the start waits.
 WAITING = {
     'waitclock': 'call.w SEQPLAYSTART cb3',
+}
+
+# The same for other calls that call back, with the run-once form (cbdo1): the callback makes the
+# call the first time it is called with the first word given. STATE: (callback, first word, lines
+# before the waiting call, the waiting call, what the callback answers, lines after it). While
+# the matrix call runs, the callbacks answer 1, do not yield and mask words 1 and 2, as in every
+# other state; the waiting call gets the same mask unless it sets its own.
+INSIDE = {
+    'waitcode': ('cb3', '0003', '', 'call.w SEQPLAYSTART cb3', '0001', ''),
+    'countin': ('cb3', '0001', 'cbyield 1\ncbret 0\n', 'call.w SEQRECORDSTART 0000 0000 0000 0000 0000 cb3', '0000',
+                'cbyield 0\ncbret 1\n'),
+    'loadcb': ('cb4', '0003', 'cbret 0\n', 'call.w SEQLOADCAKEWALKFILE "C:\\PROBE\\ORC\\ENG_LOOP.WRK" 0000 cb4 d:00001234',
+               '0000', 'cbret 1\n'),
+    'savecb': ('cb4', '0003', '', 'call.w SEQSAVECAKEWALKFILE 0001 "C:\\PROBE\\ORC\\OUT\\MX.WRK" d:00000000 cb4 d:00001234',
+               '0001', ''),
+    'sysxrecv': ('cb4', '0000', 'cbmask c\ncbyield 1\ncbret 0\n', 'call.w SEQRECEIVESYSXBANK 0101 cb4 0000 0000 0000', '0001',
+                 'cbyield 0\ncbret 1\ncbmask 6\n'),
 }
 
 
@@ -137,6 +168,18 @@ def gen(d, states):
                     for line in call.splitlines():
                         f.write('cbdo cb3 0002 ' + line + '\n')
                     f.write('cbdo cb3 0002 ret 0001\n' + WAITING[st] + '\ncbdo -\n')
+                elif st in INSIDE:
+                    cb, word, pre, wait, answer, post = INSIDE[st]
+                    do = f'cbdo1 {cb} {word} '
+                    f.write('echo == call\n' + do + 'cbyield 0\n' + do + 'cbret 1\n' + do + 'cbmask 6\n')
+                    for s in setup:
+                        if s.strip().startswith('cb'):
+                            f.write(do + s.strip() + '\n')
+                    for line in call.splitlines():
+                        f.write(do + line + '\n')
+                    for line in pre.splitlines():   # the wait's own settings again
+                        f.write(do + line + '\n')
+                    f.write(do + 'ret ' + answer + '\ncbmask 6\n' + pre + wait + '\ncbdo -\n' + post)
                 elif st in SYNCED:
                     f.write('echo == call\n' + call + '\n')
                 else:

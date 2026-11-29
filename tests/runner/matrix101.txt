@@ -40,4 +40,53 @@ clockplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set u
 codeplay 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 waitclock 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
 #
-# Open: none. A behaviour of the DLL that libseq does not have yet is listed here until its suite and commit.
+# The seven states added on 2026-11-29 (shuttle, rings, waitcode, countin, sysxrecv, loadcb, savecb).
+shuttle 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+shuttle 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+shuttle 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+shuttle 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+rings 002 SEQCLOSE # the DLL goes on playing sequences that are gone, and crashes later; libseq ends the playback
+rings 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on playing the destroyed sequence; libseq ends the playback
+rings 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream that plays is destroyed
+rings 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+waitcode 002 SEQCLOSE # the DLL goes on waiting for a sequence that is gone; libseq gives the start up
+waitcode 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on waiting for the destroyed sequence; libseq gives the start up
+waitcode 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+countin 002 SEQCLOSE # the DLL counts in for ever for a sequence that is gone; libseq gives the start up
+countin 008 SEQDESTROYSEQ playing # as SeqClose: the DLL goes on with the destroyed sequence and crashes; libseq gives the start up
+countin 031 SEQDESTROYSTREAM playing # the DLL crashes when a stream of the take's playback is destroyed
+countin 123 SEQRECORDSTOP # the DLL counts in for ever after SeqRecordStop from the callback; libseq ends the count-in
+sysxrecv 002 SEQCLOSE # the DLL crashes when the bank it receives into is gone; libseq ends the receive
+sysxrecv 008 SEQDESTROYSEQ playing # as SeqClose: the DLL crashes when the bank it receives into is gone; libseq ends the receive
+sysxrecv 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+sysxrecv 132 SEQDESTROYSYSXBANK # the DLL crashes when the bank it receives into is destroyed; libseq ends the receive
+loadcb 002 SEQCLOSE # the DLL crashes when the sequence it loads is gone; libseq gives the load up
+loadcb 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+loadcb 145 SEQSAVESYSXBANK # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+loadcb 146 SEQLOADSYSXBANK # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+loadcb 156 SEQLOADCAKEWALKFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+loadcb 157 SEQSAVECAKEWALKFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+loadcb 158 SEQSAVEMIDIFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+loadcb 159 SEQLOADMIDIFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 002 SEQCLOSE # the DLL crashes when the sequence it saves is gone; libseq gives the save up
+savecb 008 SEQDESTROYSEQ playing # as SeqClose: the DLL crashes when the sequence it saves is gone; libseq gives the save up
+savecb 130 SEQSTEPRECTERM # the DLL crashes when step recording was not set up; libseq returns 0
+savecb 145 SEQSAVESYSXBANK # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 146 SEQLOADSYSXBANK # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 156 SEQLOADCAKEWALKFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 157 SEQSAVECAKEWALKFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 158 SEQSAVEMIDIFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+savecb 159 SEQLOADMIDIFILE # the engine has one open file; the DLL crashes when a file function is called from a file callback and the outer call goes on; libseq's outer call ends early
+#
+# Open: a behaviour of the DLL that libseq does not have yet is listed here until its suite and commit.
+shuttle 017 SEQSETPPQ # OPEN: SeqSetPPQ during a playback in the auto-shuttle: Now differs afterwards
+shuttle 188 SEQSETSEQPARAM 27 # OPEN: the stop time set during a playback in the auto-shuttle: the DLL plays on, libseq ends
+rings 030 SEQCLONESTREAM # OPEN: the DLL calls the event procedure with message 2 for a string event that is copied; libseq does not
+rings 043 SEQMERGESTREAMS # OPEN: message 2 of the event procedure, as SeqCloneStream
+rings 049 SEQGETEVTCOPY # OPEN: message 2 of the event procedure, as SeqCloneStream
+rings 156 SEQLOADCAKEWALKFILE # OPEN: a load during a playback with a string event waiting: Now differs afterwards
+countin 019 SEQSETNOW # OPEN: SeqSetNow during a count-in: the DLL counts in to the end, libseq ends the count-in early
+countin 118 SEQPLAYSTOP # OPEN: SeqPlayStop during a count-in: the DLL counts in to the end and then does not play; libseq stops at once
+countin 156 SEQLOADCAKEWALKFILE # OPEN: a load 1 ms into a count-in: the DLL's timer runs stay where they were, libseq's move by 1 ms
+countin 184 SEQSETSEQPARAM 23 # OPEN: auto-stop set during a count-in (the stop time is 0): the DLL's take then plays nothing at its start, libseq's does
+savecb 131 SEQCREATESYSXBANK # OPEN: a sysex bank created inside the save callback: the DLL does not report it as progress

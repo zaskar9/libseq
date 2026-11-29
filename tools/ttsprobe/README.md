@@ -136,6 +136,11 @@ frees it. `win` makes a hidden window
 for functions that report to one (`SeqStepRecSetup`): the argument `hwnd` passes it, its messages
 print like callbacks, and `cbdo msg 0464 ...` answers them; `set` and `add` change a variable.
 
+`cbdo1` is `cbdo` for the first matching call only. Its lines are taken out before they run, so a
+callback that a line itself causes does not run them again. The state matrix makes each call
+once from inside a callback this way. The template renderer expands a macro after `cbdo` or
+`cbdo1` (`@load`).
+
 ### Watching the data segment
 
 The probe can also look inside the DLL while it runs (level 2 of

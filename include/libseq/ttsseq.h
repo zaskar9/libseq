@@ -84,7 +84,10 @@ typedef uint16_t (*SEQSYSXSENDPROC)(uint32_t sent);
  *  for a chunk the program read itself), 3 when the VARS chunk is done, 0xFF with the file at the
  *  end. Save: 0xFE with 0 first and with a percentage after each stream and bank, 3 before VARS is
  *  written (0 at either of the first two cancels the save), 0xFF with the file before the end
- *  marker. With 3 the word is a handle to the program's part of VARS (LibSeqProgramVars). */
+ *  marker. With 3 the word is a handle to the program's part of VARS (LibSeqProgramVars). The
+ *  callback may call the engine, but the engine has one open file: a load or save called from
+ *  here takes it, and the outer call ends early. When the callback destroys the sequence, the
+ *  outer call returns 0. TTSSEQ.DLL crashes in both cases. */
 typedef uint16_t (*SEQFILEPROC)(uint16_t code, uint16_t word, uint32_t value);
 
 /* ---- the exports of TTSSEQ.DLL 1.01, by ordinal */

@@ -80,6 +80,10 @@ Writer vars(const Sequence& s, const Tick end, const std::uint16_t source,
     return w;
 }
 
+/// Thrown when a callback has destroyed what a save was working on (the sequence, or a stream).
+/// 1.01 goes on with what is left in memory and crashes.
+struct Gone {};
+
 /// Appends what the writer holds to the file and empties it.
 template <class File>
 void emit(File& f, Writer& w) {
@@ -99,13 +103,22 @@ bool Engine::stringStream(const Stream& st, const std::uint32_t number, bytes::W
     w.u32(0);
     w.u16(number);
     w.u32(static_cast<std::uint32_t>(st.events().size()));
-    for (const Event& e : st.events()) {
+    // (by index and on copies: an event procedure may change the stream, or destroy it)
+    const StreamHandle handle = st.handle();
+    const auto seq = static_cast<SeqHandle>(handle >> 8U);
+    for (std::size_t i = 0; i < st.events().size(); ++i) {
+        const Event e = st.events()[i];
         w.u24(e.time);
         w.u8(e.status);
         if (e.status < 0x80) {
             emit(io_, w);
             Event copy = e;
-            if (callEventProc(ek::kSave, copy, 7) == 0) {
+            const std::uint32_t r = callEventProc(ek::kSave, copy, 7);
+            const Sequence* s = sequence(seq);
+            if (s == nullptr || s->stream(handle) != &st) {
+                throw Gone{};
+            }
+            if (r == 0) {
                 return false;
             }
             io_.pos = io_.data.size();
@@ -174,15 +187,17 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
     if (s == nullptr) {
         return false;
     }
-    const auto ask = [&callback, this](const std::uint16_t code, const std::uint16_t word) -> std::uint32_t {
+    // After every callback: is the sequence still there? A callback may call anything, also
+    // SeqClose or SeqDestroySeq (the state matrix, "savecb"). 1.01 crashes then; libseq gives the
+    // save up.
+    const auto ask = [&callback, this, seq, s](const std::uint16_t code, const std::uint16_t word) -> std::uint32_t {
         io_.pos = io_.data.size();
-        return callback ? callback(code, word) : 1U;
+        const std::uint32_t r = callback ? callback(code, word) : 1U;
+        if (sequence(seq) != s) {
+            throw Gone{};
+        }
+        return r;
     };
-    // the program may cancel before anything is written
-    if (ask(fileproc::kStart, 0) == 0) {
-        return false;
-    }
-    io_ = OpenFile{{}, 0, true};
     const auto fail = [this, &failed] {
         io_ = OpenFile{};
         if (failed) {
@@ -190,6 +205,24 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
         }
         return false;
     };
+    bool begun = false;
+    try {
+        // the program may cancel before anything is written
+        if (ask(fileproc::kStart, 0) == 0) {
+            return false;
+        }
+        begun = true;
+        return writeCakewalk(*s, ask, out) || fail();
+    } catch (const Gone&) {
+        return begun && fail();
+    }
+}
+
+bool Engine::writeCakewalk(const Sequence& sequence,
+                           const std::function<std::uint32_t(std::uint16_t, std::uint16_t)>& ask,
+                           std::vector<std::uint8_t>& out) {
+    const Sequence* s = &sequence;
+    io_ = OpenFile{{}, 0, true};
     Writer w;
     w.str("CAKEWALK");
     w.u8(0x1a);
@@ -216,7 +249,7 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
     // the program fills its part of VARS before the chunk is written
     programVars_.fill(0);
     if (ask(fileproc::kVars, fileproc::kProgramVars) == 0) {
-        return fail();
+        return false;
     }
     chunk(w, wrk::VARS, vars(*s, end, clockSource_, programVars_));
     emit(io_, w);
@@ -301,7 +334,13 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
         chunk(w, wrk::MARKERS, b);
     }
 
-    for (const Stream* st : s->streams()) {
+    // (the streams as they were at the beginning; one that a callback has destroyed since is
+    // left out)
+    const std::vector<Stream*> streams = s->streams();
+    for (const Stream* st : streams) {
+        if (const std::vector<Stream*> now = s->streams(); std::find(now.begin(), now.end(), st) == now.end()) {
+            continue;
+        }
         const auto number = static_cast<std::uint32_t>(st->param(sp::kPosition));
         const std::string& name = st->name();
         b = Writer{};
@@ -338,7 +377,7 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
             }
             chunk(w, wrk::STREAM, b);
         } else if (!stringStream(*st, number, w)) {
-            return fail();
+            return false;
         }
 
         if (st->param(sp::kPatch) >= 0) {
@@ -371,7 +410,17 @@ bool Engine::buildCakewalk(const SeqHandle seq, const FileProc& callback, std::v
         progress();
     }
 
+    std::vector<std::uint8_t> banks;
+    banks.reserve(s->sysxBanks.size());
     for (const auto& [id, bank] : s->sysxBanks) {
+        banks.push_back(id);
+    }
+    for (const std::uint8_t id : banks) {
+        const auto it = s->sysxBanks.find(id);
+        if (it == s->sysxBanks.end()) {
+            continue; // (a callback destroyed it)
+        }
+        const SysxBank& bank = it->second;
         b = Writer{};
         b.u8(byte(bank.number));
         b.u16(static_cast<std::uint32_t>(bank.data.size()));

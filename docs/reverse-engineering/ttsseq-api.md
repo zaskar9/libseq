@@ -1623,6 +1623,13 @@ being the one passed to the load or save call [trace of Cakewalk Apprentice 1.04
 - Save: `0xFE` with a percentage (0, 14, 28, ... 100) for the progress bar, and `0xFF` with the
   open file at the end, before the engine's end marker: the program appends its own chunks there
   (Apprentice: the comments, as type byte, length, text length, text).
+- A callback may call the engine, with three limits [probe: state matrix, states `loadcb` and
+  `savecb`, every function called from the callback at code 3]. The engine has one open file:
+  a load or a save called from inside a callback, of a Cakewalk file, a MIDI file or a sysex
+  bank, takes it over, and the DLL crashes when the outer call goes on. `SeqClose` and the
+  `SeqDestroySeq` of the sequence that is being saved crash it too. Everything else answers as
+  it does outside a callback. In libseq the outer call ends early after a file function, and
+  gives up (0) when its sequence is gone.
 - Code 3 comes once in both, for the VARS chunk. Its word is a global memory handle to a block
   of 38 bytes: the program's part of VARS, which the engine carries between the file and the
   program and does not use [code, question C7; suite `varsblock`]. The program locks the handle
@@ -2325,6 +2332,24 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
 
 ## Open
 
+- Found by the state matrix on 2026-11-29 in its seven new states, and not in libseq yet
+  [probe]. Each is one call in one state; none has a suite or a rule so far
+  (`tests/runner/matrix101.txt` lists the sections as OPEN):
+  - The event procedure gets a message 2 for a string event that is copied: by
+    `SeqCloneStream`, `SeqMergeStreams` and `SeqGetEvtCopy`. Until now messages 1, 3, 4, 5 and
+    7 were known. libseq does not send it.
+  - A Cakewalk load restarts the timer. Called 1 ms into a count-in, it leaves the DLL's timer
+    runs where they were; libseq's move by 1 ms. Called in a playback in which a string event
+    waits for `SeqIdle`, it leaves Now 5 ticks apart. Probably one cause.
+  - `SeqSetPPQ` during a playback in the auto-shuttle: Now differs afterwards.
+  - The stop time (parameter 27) set to 1 during a playback in the auto-shuttle: the DLL plays
+    on, libseq ends the playback.
+  - `SeqSetNow` during a count-in: the DLL counts in to the end, libseq ends the count-in early.
+  - `SeqPlayStop` during a count-in returns 1, and the DLL goes on counting in and clicking;
+    when the count-in is over nothing plays. libseq stops at once.
+  - Auto-stop (parameter 23) turned on during a count-in, with the stop time at 0: the DLL's
+    take plays nothing at its start, libseq's plays what is there.
+  - A sysex bank created inside the save callback: the DLL does not report it as progress.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)

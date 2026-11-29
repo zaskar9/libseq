@@ -629,6 +629,8 @@ private:
     SeqHandle loadCakewalk(std::vector<std::uint8_t> data, const FileProc& callback);
     bool buildCakewalk(SeqHandle seq, const FileProc& callback, std::vector<std::uint8_t>& out,
                        const std::function<void()>& failed);
+    bool writeCakewalk(const Sequence& sequence, const std::function<std::uint32_t(std::uint16_t, std::uint16_t)>& ask,
+                       std::vector<std::uint8_t>& out);
     SeqHandle loadMidi(const std::vector<std::uint8_t>& data);
     bool buildMidi(SeqHandle seq, std::vector<std::uint8_t>& out);
     OpenFile io_;

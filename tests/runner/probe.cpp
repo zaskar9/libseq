@@ -163,6 +163,11 @@ std::uint32_t Probe::callbackBody(const FarPtr fn, const std::vector<std::uint16
         out_ << " {\n";
         ++depth_;
         const std::vector<CbDo> dos = cbdo_; // a command may change them
+        for (CbDo& d : cbdo_) {
+            if (d.once && matches(d)) {
+                d.id = -1; // "cbdo1": taken out before any line runs
+            }
+        }
         for (const CbDo& d : dos) {
             if (!matches(d)) {
                 continue;
@@ -340,7 +345,7 @@ void Probe::run(const std::string& line) {
         cbmerge_ = arg(2) == "merge";
     } else if (cmd == "cbret") {
         cbret_ = static_cast<std::uint32_t>(num(arg(1), 16));
-    } else if (cmd == "cbdo") {
+    } else if (cmd == "cbdo" || cmd == "cbdo1") {
         if (arg(1) == "-") {
             cbdo_.clear();
         } else if (cbdo_.size() < 32) {
@@ -367,6 +372,7 @@ void Probe::run(const std::string& line) {
                 ++k;
             }
             d.line = line.substr(k);
+            d.once = cmd == "cbdo1";
             cbdo_.push_back(d);
         }
     } else if (cmd == "letw") {

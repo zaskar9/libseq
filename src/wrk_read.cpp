@@ -80,6 +80,10 @@ Event readVarMidiEvent(Reader& r, const Tick time, const std::uint8_t status) {
     return e;
 }
 
+/// Thrown when a callback has destroyed what a load was working on (the sequence, or the stream
+/// a string event goes into). 1.01 goes on with what is left in memory and crashes.
+struct Gone {};
+
 class Loader {
 public:
     explicit Loader(Sequence& s) : s_(&s) {}
@@ -90,13 +94,22 @@ public:
     /// The stream of a track number: streams get their ids in the order the file mentions them.
     Stream& track(const std::uint16_t number) {
         if (const auto it = byTrack_.find(number); it != byTrack_.end()) {
-            return *it->second;
+            if (present(it->second)) {
+                return *it->second;
+            }
+            byTrack_.erase(it); // (a callback destroyed it: the track begins again)
         }
         Stream& st = s_->createStream();
         st.setParam(sp::kMuted, 0);
         st.setParam(sp::kPosition, number);
         byTrack_.emplace(number, &st);
         return st;
+    }
+
+    /// Whether the stream is still one of the sequence's (a callback may have destroyed it).
+    [[nodiscard]] bool present(const Stream* st) const {
+        const std::vector<Stream*> all = s_->streams();
+        return std::find(all.begin(), all.end(), st) != all.end();
     }
 
     void chunk(const std::uint8_t type, Reader& c) {
@@ -239,9 +252,17 @@ public:
                 Event e;
                 e.time = time;
                 e.status = kind;
+                const std::size_t at = t.events().size();
                 t.events().push_back(e);
-                if (!stringEvent(t.events().back(), c)) {
+                // (the procedure works on a copy: it may change the stream, or destroy it)
+                if (!stringEvent(e, c)) {
                     throw Error("an event procedure did not read its event");
+                }
+                if (!present(&t)) {
+                    throw Gone{};
+                }
+                if (at < t.events().size()) {
+                    t.events()[at] = e;
                 }
             }
             break;
@@ -402,14 +423,25 @@ SeqHandle Engine::loadCakewalk(std::vector<std::uint8_t> data, const FileProc& c
     }
     loader.paramSet = [this](const Stream& st, const int param) { sendStreamParam(st, param); };
     std::size_t base = 0; // where the chunk being read starts in the file
-    loader.stringEvent = [this, &base](Event& e, Reader& c) {
+    // After every callback: is the sequence still there? A callback may call anything, also
+    // SeqClose or SeqDestroySeq (the state matrix, "loadcb"). 1.01 crashes then; libseq gives the
+    // load up.
+    const auto there = [this, h, &s] {
+        if (sequence(h) != &s) {
+            throw Gone{};
+        }
+    };
+    loader.stringEvent = [this, &base, &there](Event& e, Reader& c) {
         io_.pos = base + c.pos();
         const std::uint32_t r = callEventProc(ek::kLoad, e, 7);
+        there();
         c.seek(io_.pos >= base ? io_.pos - base : c.size());
         return r != 0;
     };
-    const auto ask = [&callback](const std::uint16_t code, const std::uint16_t word) {
-        return callback ? callback(code, word) : 0U;
+    const auto ask = [&callback, &there](const std::uint16_t code, const std::uint16_t word) {
+        const std::uint32_t r = callback ? callback(code, word) : 0U;
+        there();
+        return r;
     };
     try {
         ask(fileproc::kStart, fileproc::kFile);
@@ -478,6 +510,13 @@ SeqHandle Engine::loadCakewalk(std::vector<std::uint8_t> data, const FileProc& c
     } catch (const Error&) {
         io_ = OpenFile{};
         destroySequence(h);
+        fileError_ = 3;
+        return 0;
+    } catch (const Gone&) {
+        io_ = OpenFile{};
+        if (sequence(h) == &s) {
+            destroySequence(h); // (only a stream went: the half-loaded sequence goes too)
+        }
         fileError_ = 3;
         return 0;
     }

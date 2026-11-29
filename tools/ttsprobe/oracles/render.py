@@ -25,6 +25,11 @@ def path(f, sub=''):
     return '"C:\\PROBE\\ORC\\' + sub + f + '"'
 
 
+def emit(text):
+    out.append(pre + text)
+
+
+pre = ''
 for raw in open(sys.argv[2]):
     line = raw.rstrip('\n')
     if line.startswith('?'):
@@ -36,30 +41,35 @@ for raw in open(sys.argv[2]):
     words = line.split()
     if not words:
         out.append(line); continue
+    # a macro inside a callback's commands ("cbdo cb3 0002 @load X") is expanded there
+    pre = ''
+    if words[0] in ('cbdo', 'cbdo1') and len(words) > 3 and words[3].startswith('@'):
+        pre = ' '.join(words[:3]) + ' '
+        words = words[3:]
     cmd = words[0]
     if cmd == '@open':
-        out.append(f'load {dll}')
+        emit(f'load {dll}')
         if ver != '101':
-            out.append('call.w SEQWIRE 0001')
-        out.append('call.w SEQOPEN 0000 0000')
+            emit('call.w SEQWIRE 0001')
+        emit('call.w SEQOPEN 0000 0000')
     elif cmd == '@load':
         if ver == '300':
-            out.append(f'call.w SEQLOADCAKEWALKFILE {path(words[1])} 0000')
+            emit(f'call.w SEQLOADCAKEWALKFILE {path(words[1])} 0000')
         else:
-            out.append(f'call.w SEQLOADCAKEWALKFILE {path(words[1])} 0000 null 0000 0000')
+            emit(f'call.w SEQLOADCAKEWALKFILE {path(words[1])} 0000 null 0000 0000')
     elif cmd == '@save':
         if ver == '300':
-            out.append(f'call.w SEQSAVECAKEWALKFILE {words[1]} {path(words[2], "OUT\\")} d:00000000')
+            emit(f'call.w SEQSAVECAKEWALKFILE {words[1]} {path(words[2], "OUT\\")} d:00000000')
         else:
-            out.append(f'call.w SEQSAVECAKEWALKFILE {words[1]} {path(words[2], "OUT\\")} d:00000000 null d:00000000')
+            emit(f'call.w SEQSAVECAKEWALKFILE {words[1]} {path(words[2], "OUT\\")} d:00000000 null d:00000000')
     elif cmd == '@savemid':
-        out.append(f'call.w SEQSAVEMIDIFILE {words[1]} {path(words[2], "OUT\\")} d:00000000')
+        emit(f'call.w SEQSAVEMIDIFILE {words[1]} {path(words[2], "OUT\\")} d:00000000')
     elif cmd == '@play':
-        out.append('call.w SEQSTART null 0000 0000' if ver == '300' else 'call.w SEQPLAYSTART null')
+        emit('call.w SEQSTART null 0000 0000' if ver == '300' else 'call.w SEQPLAYSTART null')
     elif cmd == '@stop':
-        out.append('call.w SEQSTOP' if ver == '300' else 'call.w SEQPLAYSTOP')
+        emit('call.w SEQSTOP' if ver == '300' else 'call.w SEQPLAYSTOP')
     elif cmd == '@close':
-        out.append('call.w SEQCLOSE')
+        emit('call.w SEQCLOSE')
     else:
-        out.append(line)
+        emit(line)
 print('\n'.join(out))

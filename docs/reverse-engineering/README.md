@@ -1473,6 +1473,46 @@ What the suites cannot show is in the log as such: that a function does not test
 call would crash; the task, because there is one program; the text of the box, because the
 recording sees only its title.
 
+### 65. Seven more states, and a rule that was too clever (2026-11-29)
+
+The state matrix had fourteen states and a list of six it lacked: the auto-shuttle, events
+waiting for `SeqIdle`, a start waiting for time code, a count-in, a file callback, a sysex
+receive. In four of them the engine is inside one of its own waiting loops, so the call has to
+be made from the callback that the loop calls. The probe could do that, but a callback that
+is called a thousand times made the call a thousand times, and a call that causes a callback
+of the same kind called itself. It got a run-once form (`cbdo1`), and the file callback
+became two states, load and save. Seven states, 1,463 calls, eleven minutes on the DLL.
+
+libseq crashed in three of them: `SeqClose` from a load callback, and `SeqClose` or
+`SeqDestroySeq` from a save callback. The DLL crashes there too, but libseq must not. It now
+looks after every callback whether its sequence is still there.
+
+The count-in state was wrong as a whole: 208 of its 209 sections differed, by 10 ms. The fixture
+starts its count-in before the timer has run once, and there the DLL clicks at the first
+tick. Fifteen probes with waits of 0 to 30 ms before the start gave it away: clicks at the
+runs of 10, 20 and 50 ms. That is the sync counter's rhythm, first tick, then four ticks,
+then five each. The count-in's clicks had their own rules in libseq, built on the clock's
+position, with the remark that 3,568 count-ins reproduce at the millisecond. They did. In
+every one of them the position and the sync counter were in step. A playback from tick 7
+puts them out of step, and there libseq's clicks came 10 or 20 ms late.
+
+What the DLL does is simpler than the rules were. The start call sets the metronome to Now
+and turns it on. The metronome clicks at the sync counter's MIDI Clocks, as it always does.
+When the count-in is over the take begins, and the metronome is not touched. libseq's
+count-in lost half of its code, and 43 probes and every old suite agree. A rule that
+reproduces thousands of cases can still describe the wrong machine.
+
+One more thing was wrong before any of this. The matrix's load call is written with the
+template macro `@load`, and inside a callback's commands the macro was not expanded. The
+probe answered "? @load" and went on. So in the state `waitclock`, recorded two days ago,
+the load had never been made, and both the DLL's output and libseq's said so in the same
+words. The renderer expands it now, and the section was recorded again.
+
+Of the 1,463 new sections libseq differs in 47. In 36 the DLL crashes or waits for ever.
+Eleven are open and listed: a message 2 that the event procedure gets when a string event
+is copied, which nobody knew of; four calls during a count-in or the auto-shuttle; where the
+timer's runs lie after a load; a bank created during a save.
+
 ## In this folder
 
 | File | Content |

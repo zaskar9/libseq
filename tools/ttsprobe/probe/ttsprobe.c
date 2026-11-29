@@ -40,6 +40,9 @@
  *                             arguments, and "ret HEX" sets what this call of the callback returns.
  *                             The callback's call is printed when it happens, the lines it runs
  *                             follow, indented, and the call that caused it says "..." first
+ *   cbdo1 cbN|ccN W0|* LINE  the same, but only for the first call that matches: the lines are
+ *                             taken out before they run, so a callback that LINE itself causes
+ *                             does not run them again
  *   win                       create a hidden window; argument hwnd passes it. The messages it gets
  *                             (WM_USER and above) are printed like callbacks, "message(msg,wparam,
  *                             lparam high,lparam low)", and "cbdo msg MSG LINE" answers them
@@ -157,7 +160,7 @@ static unsigned g_cbmask = 0; /* "cbmask": callback words not printed */
 static int g_cbmerge = 0;     /* "cbmask HEX merge": repeats that differ only in masked words merge */
 /* "cbdo": commands run inside a callback */
 #define MAXDO 32
-typedef struct { int id; long match; char line[400]; } CbDo;
+typedef struct { int id; long match; int once; char line[400]; } CbDo;
 static CbDo g_do[MAXDO];
 static int g_ndo = 0;
 static WORD g_cw[8];           /* the words of the callback running its commands (%wN) */
@@ -204,16 +207,24 @@ static DWORD cbrecord(int id, int n, WORD w0, WORD w1, WORD w2, WORD w3, WORD w4
             WORD save[8];
             DWORD ret = g_cbret, saver = g_doret;
             char line[400];
-            int k;
+            int k, nidx = 0;
+            int idx[MAXDO];
             for (k = 0; k < 8; ++k) { save[k] = g_cw[k]; g_cw[k] = wv[k]; }
+            /* the lines of this call; those of "cbdo1" are taken out before any of them runs */
+            for (i = 0; i < g_ndo; ++i)
+                if (g_do[i].id == id && (g_do[i].match < 0 || (WORD)g_do[i].match == w0)) {
+                    idx[nidx++] = i;
+                    if (g_do[i].once) g_do[i].id = -1;
+                }
             g_doret = g_cbret;
             flushcb();   /* earlier callbacks first, so the output stays in order */
             printcbhead(id, n, (WORD far*)wv);
             fprintf(g_out, " {\n");
             fflush(g_out);
             ++g_dodepth;
-            for (i = 0; i < g_ndo; ++i)
-                if (g_do[i].id == id && (g_do[i].match < 0 || (WORD)g_do[i].match == w0)) {
+            for (k = 0; k < nidx && idx[k] < g_ndo; ++k) {
+                i = idx[k];
+                {
                     static const char* quiet[] = { "letw", "ret", "fill", "fillcb", "fillh", "put", "putw", "buf", "let", "add", "set", "cbret", "cbyield",
                                                    "cbmask", "cbptr", "dxs", "cbretafter", "sleep", NULL };
                     int q, loud = 1;
@@ -223,6 +234,7 @@ static DWORD cbrecord(int id, int n, WORD w0, WORD w1, WORD w2, WORD w3, WORD w4
                     if (loud) fprintf(g_out, "  ");
                     run(line);
                 }
+            }
             --g_dodepth;
             fprintf(g_out, "} -> %lx\n", g_doret);
             fflush(g_out);
@@ -457,14 +469,15 @@ static void run(char* line) {
     } else if (strcmp(cmd, "cbyield") == 0) {
         /* cbyield 0|1: whether the callbacks call PeekMessage (yield) before returning */
         g_cbyield = atoi(nexttok(&p));
-    } else if (strcmp(cmd, "cbdo") == 0) {
-        /* cbdo cbN|ccN W0|* LINE, or cbdo - */
+    } else if (strcmp(cmd, "cbdo") == 0 || strcmp(cmd, "cbdo1") == 0) {
+        /* cbdo cbN|ccN W0|* LINE, or cbdo -; cbdo1 for the first matching call only */
         char* t = nexttok(&p);
         if (strcmp(t, "-") == 0) g_ndo = 0;
         else if (g_ndo < MAXDO) {
             char* m = nexttok(&p);
             g_do[g_ndo].id = strcmp(t, "msg") == 0 ? 9 : t[2] - '0' + (t[1] == 'c' ? 10 : 0);
             g_do[g_ndo].match = strcmp(m, "*") == 0 ? -1L : (long)strtoul(m, NULL, 16);
+            g_do[g_ndo].once = cmd[4] == '1';
             while (*p == ' ' || *p == '\t') ++p;
             strncpy(g_do[g_ndo].line, p, sizeof g_do[g_ndo].line - 1);
             g_do[g_ndo].line[sizeof g_do[g_ndo].line - 1] = 0;

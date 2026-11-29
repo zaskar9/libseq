@@ -143,10 +143,12 @@ private:
         int dlen = -1; // with cbptr: the bytes shown, -2 for a null pointer
         std::vector<std::uint8_t> data;
     };
-    /// "cbdo": a line run inside a callback whose first word matches (-1: any).
+    /// "cbdo": a line run inside a callback whose first word matches (-1: any); "cbdo1": only in
+    /// the first such call.
     struct CbDo {
         int id = 0;
         long match = -1;
+        bool once = false;
         std::string line;
     };
     void flushCallbacks();
