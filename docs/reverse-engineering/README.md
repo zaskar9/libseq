@@ -1676,6 +1676,38 @@ universal message to the input routine one by one, and the F0 arrives as a byte 
 that does not exist. The routine never sees the message begin. The path is there, and
 nothing can reach it. libseq ignores the message, as it did.
 
+### 74. The list of things not asked (2026-11-29)
+
+Four cases had been written down over the weeks as "not asked". Each got its probes.
+
+A take on time code whose code stops or jumps goes on by the timer and goes on recording,
+until `SeqRecordStop` or the `SeqIdle` that notes the end. libseq did that. Suite `takelost`.
+
+The standby sequence under an external clock source. A playback on MIDI clock or on time code
+never ends by itself, so the standby sequence starts only after a MIDI Stop, or when the code
+is lost. Its start waits for a Start, or for the code, inside `SeqIdle`. libseq did that too.
+Suites `standbysync`, `standbycode`.
+
+One probe for the standby sequence had a second MIDI Start in it, by accident of how its
+input was written. The DLL stopped counting clocks at that Start. Now stood still and a note
+stayed on for as long as the playback lasted. A Start or a Continue during a playback on MIDI
+clock makes the engine deaf to the clocks until a stop. libseq had ignored the message and
+played on. Suite `syncstart`.
+
+A take on time code sends at the lock what a playback sends, the search-back too. libseq did
+that. Suite `takesearch`. A first probe had seemed to show otherwise. Its sections ended a
+take with `SeqPlayStop` and destroyed the sequence, and every section after that began with
+the DLL still holding the stopped take.
+
+A MIDI file load leaves the engine's frame rate, its offset and the clock source alone. libseq
+did that. Suite `midireg`.
+
+The last one opened a door. The probe needed a MIDI file with an SMPTE offset in it, which the
+engine never writes, so one was made by hand. The DLL passes over the offset. But 48 more
+hand-made files showed that libseq's reader, which was built from files the engine itself had
+written, reads other programs' files differently in many places. That is the next piece of
+work (`code-reading.md`, C11).
+
 ## In this folder
 
 | File | Content |

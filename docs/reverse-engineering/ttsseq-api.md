@@ -2588,6 +2588,27 @@ the suites change it [watch]. `state/access-101-functions.tsv` has the same by f
 
 ## Open
 
+- **MIDI files the engine did not write (1.01).** libseq's reader was built from the files the
+  engine writes. Hand-made files show that the DLL's reader differs from it on other files
+  [probe, 2026-11-29; no suite yet, libseq not changed yet]:
+  - Text events 01 to 07 in the first track become markers, the track name too. In later
+    tracks tempos, meters, key signatures and markers are passed over.
+  - Channel messages in the first track go into a stream of their own, made when the first
+    one comes; the engine then reads one track fewer. So a format 0 file, and a format 1 file
+    with one track, give one stream without a name, and the track's name is a marker.
+  - A patch, volume, pan or port in the first track waits for the first stream.
+  - A second track name replaces the first. A note that never ends gets the duration 65535.
+  - The division becomes the ppq only when `SeqSetPPQ` would take it (a multiple of 24 up to
+    480); otherwise the ppq stays 120 and the times are rescaled.
+  - The reader does not use the tracks' lengths: it reads a track until its End of Track and
+    expects a chunk there. A track without one fails (file error 2).
+  - Some meta events are read with a fixed size whatever their length says: the sequence
+    number (two bytes, and no length byte at all), the port (one byte), the tempo (three), the
+    meter (four), the key (two). A file that has them otherwise is read out of step.
+  - Format 2 and above fail with file error 6; a header chunk of another length with 5.
+  Not settled: the size rules for every meta event, when a port event counts, how a tempo is
+  rounded, real-time bytes in a track. Question C11 of `code-reading.md` proposes to read the
+  reader for these.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)
