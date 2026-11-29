@@ -1708,6 +1708,39 @@ hand-made files showed that libseq's reader, which was built from files the engi
 written, reads other programs' files differently in many places. That is the next piece of
 work (`code-reading.md`, C11).
 
+### 75. Other programs' MIDI files (2026-11-29)
+
+The engine's MIDI reader had been rebuilt from the files the engine writes. About 130 files
+made by hand, each loaded on the DLL and in libseq and saved again, showed how little that
+covered. Text in the first track came out as markers. A note in the first track cost the last
+track. A format 0 file gave a stream without a name. A sequence number, written as the MIDI
+file standard says, turned the rest of the file into nonsense.
+
+Probes found most of the rules. They could not show that none was left, because what the
+reader does with one odd event depends on every detail of how it reads. So the developer
+approved reading it (C11): two routines and four small helpers.
+
+The reader is simple, and that explains everything. It does not know how long a track is: it
+reads events until an End of Track and expects the next chunk there. It reads the length of a
+meta event as one byte. It takes the events it knows with the size they usually have, without
+looking at the length: a tempo is three bytes, a meter four, a sequence number two bytes with
+no length byte at all. Every track's events go into the stream with the track's number, and
+the first two tracks have the same number, unless the first one left events behind. And an
+event it does not know is offered to the program's event procedures, which nobody had seen
+because no suite had registered one before loading a MIDI file.
+
+Eighteen things the reading said were tried on the DLL with new files before any code was
+changed. All held. Then libseq's reader was written again, as the description says, byte for
+byte. It gives the DLL's result for every file, also for those that are read out of step:
+the nonsense is the same nonsense. The standard allows a sequence number and long texts, so
+some of those files are valid, and a program that used 1.01 saw exactly this.
+
+Three small things fell out on the way, each with its suite: a marker name of more than 127
+characters becomes empty; a save writes nothing for a string event whose kind is not
+registered; and a stream without a channel sends its patch on the channel in the low bits of
+its first event's status, whatever that event is. Suites `midiother`, `midisizes`,
+`midikinds`, `markername`, `nokind`, `firstchan`.
+
 ## In this folder
 
 | File | Content |

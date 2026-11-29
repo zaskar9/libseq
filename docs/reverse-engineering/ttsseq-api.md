@@ -502,7 +502,10 @@ What comes in is echoed to the output, with the scripted input of the fake port 
   when a new one becomes current, and a sequence that is not current has no effect.
 - The current sequence is the playing sequence: the sequence at the handle the engine keeps for
   it (Transport). Its streams' patch, volume and pan go out when set; those of other sequences
-  do not.
+  do not. They go out on the stream's channel, or, when it has none, on the channel in the low
+  four bits of the status of the stream's first event, whatever kind of event that is (a
+  string event of kind 5 gives C5). A stream with no channel and no event sends nothing
+  (suite `firstchan`).
 - Mode 0 echoes nothing; 1 (manual) and 2 (auto) echo every channel message, whether a sequence
   plays or not. Sysex and system messages are not echoed, and the record filter (parameter 28)
   does not apply.
@@ -1603,6 +1606,9 @@ without the patch is a little less exact than 86Box's.
   is taken when the file is read. `SeqMarkerForTime` and the time order of `SeqInsMarker` and
   `SeqSortMarkers` (which returns the number of markers) use the converted ticks. `SeqInsMarker`
   puts a marker after those at the same time.
+- A marker's name of more than 127 characters becomes an empty name, in `SeqInsMarker` and in
+  `SeqSetMarkerName`, and both answer 1. `SeqSetMarkerName` with an empty name sets it and
+  answers 0 (suite `markername`).
 - **Bank details** [probe, suite `sysex`]: parameter 1 is the auto-send flag, 2 the bank number
   (signed 16 bits, -1 for a bank made with `SeqCreateSysxBank`; a save writes only banks numbered 0 to 255, suite `banksave`), 3 the port the bank's events go to during a playback (signed
   16 bits, 0 as loaded; a port that is not there gets nothing; suite `sysxport`); 0, 4 and 5 read 0 and cannot be set (the set
@@ -1771,34 +1777,99 @@ The same songs saved with `SeqSaveMidiFile` (the `files` suite) and the probes o
 
 ### Reading MIDI files (1.01)
 
-Each MIDI file the `files` suite wrote was read back with `SeqLoadMidiFile` and saved as a `.WRK`
-file (the `*_M.WRK` files); libseq reads them into the same sequences (`src/smf_read.cpp`)
-[probe].
+The reader was first built from the files the engine itself writes (each MIDI file of the
+`files` suite read back and saved as a `.WRK` file). Files of other programs showed that this
+was far from all, and the reader was then read [code, question C11]. Every statement here was
+put to the DLL with hand-made files (`tools/ttsprobe/oracles/mkmidi.py`; suites `midiother`,
+`midisizes`, `midikinds`), and libseq's reader follows it step by step (`src/smf_read.cpp`).
 
-- The new sequence is as `SeqCreateSeq` makes it, with the division as its ppq.
-- Tempos become whole beats per minute (603015 microseconds gives 99.00), inserted as
-  `SeqInsTempo` does, slip included: the cached times stay wrong after the second entry. A cue
-  point read then gets a frame from those times, and its tick moves when it is saved. SYN_MAPS's
-  cue at 960 comes back at 2240, after the marker at 2000.
-- Meters and key signatures become meter entries at the measure of their tick; markers and cue
-  points are inserted as `SeqInsMarker` does.
-- Every track but the first of a format 1 file becomes a stream, numbered from 0, not muted, with
-  the track's name and port. When all its messages are on one channel that is its forced channel,
-  otherwise it has none.
-- The track's first program change, first volume (controller 7) and first pan (10) become the
-  stream's patch, volume and pan wherever they are, and leave the stream.
-- A note off (or note on with velocity 0) ends the last note started of its key and channel.
-- The writer and the reader work in one event that nothing clears. A message with two data bytes
-  sets the second one, and a duration of 1 for notes, 0 for the others. A program change or channel
-  pressure sets neither, so it keeps what the message before it left, from an earlier file too:
-  E2_CHAS's program change after a note off gets 0 and a duration of 1; SYN_KIND's first program
-  change gets 5A, the second data byte of the last event the writer took when it saved the file
-  just before.
+**The file.**
 
-- A MIDI file load changes neither the engine's own frame rate and SMPTE offset nor the
-  clock source (a Cakewalk load sets all three). The new sequence has 30 fps and no offset,
-  whatever the file says: the writer puts no SMPTE offset into a file, and the reader passes
-  over one (meta event 54) [probe, watch; suite `midireg`].
+- A sequence is made first, as `SeqCreateSeq` makes it. If anything fails it is destroyed and
+  the load returns 0.
+- The first chunk must be `MThd` with a length of 6: otherwise file error 5. The format must
+  be 0 or 1: otherwise 6. Whatever cannot be read (the file gives out) is error 2. A file
+  that is not there is 7.
+- The division goes to `SeqSetPPQ`. That takes a multiple of 24 up to 480, as a signed number,
+  so also E728 (25 frames, 40 ticks). When it is not taken the ppq stays 120, and every time
+  is multiplied by 120 and divided by the division, rounded down (a division of 100: tick 60
+  becomes 72; 960: 7). A division of 0 crashes the DLL; libseq answers error 2.
+- The reader counts streams, beginning at -1. While the count is below the header's number of
+  tracks less one, it reads the next chunk. A chunk that is not `MTrk` is passed over by its
+  length and does not count. So a header that says more tracks than there are fails (2), one
+  that says fewer leaves the rest unread, and one that says 0 gives an empty sequence. Bytes
+  after the last track are not looked at.
+- A track is read event by event until its End of Track. Its chunk length is not used, and the
+  next chunk is expected right after the End of Track. A track without one runs on into what
+  follows; a last track without one fails (2).
+- The first track goes into stream 0 (parameter 11 is the stream's number; the stream is made
+  when the track begins). The second track goes into stream 0 too. But when the first track
+  left events in stream 0, the count goes on by two: the second track is stream 1, and one
+  track fewer is read. So in a format 1 file with a note in its first track the last track is
+  lost, and a format 0 file gives one stream.
+
+**Meta events.** The length of a meta event is read as one byte, not as a variable-length
+number. Some events are read with a fixed size whatever the length byte says:
+
+| Event | What is read after the type | What it does |
+|---|---|---|
+| 00 sequence number | two bytes, and no length byte | nothing |
+| 01 to 07 texts | length, text | first track: a marker at the event's tick (07: a locked one). Later tracks: 03 is the stream's name; 01 at tick 0 is the name while the stream has none; otherwise offered to the event kinds |
+| 21 port | length, one byte | the stream's port, at tick 0 only |
+| 2F end of track | length, nothing | the track ends; the stream is unmuted; when all the track's channel messages were on one channel, that is the stream's channel |
+| 51 tempo | length, three bytes | first track: a tempo of whole beats per minute (60,000,000 divided by the value, rounded down), inserted as `SeqInsTempo` does. Later tracks: passed over by its length |
+| 54 SMPTE offset | length, that many bytes | nothing |
+| 58 meter | length, four bytes | first track: a meter entry at the measure of its tick, with the key that is there. Later tracks: passed over by its length |
+| 59 key | length, two bytes | first track: a meter entry with the meter that is there. Later tracks: offered to the event kinds |
+| 7F | length, that many bytes | nothing |
+| any other | length, that many bytes | offered to the event kinds |
+
+- So a file that has these events in another size is read out of step from there on, and what
+  comes out is whatever the bytes then say. The MIDI file standard writes a sequence number
+  as FF 00 02 and two bytes, and lets a text be longer than 127 bytes (a two-byte length):
+  1.01 reads both out of step. Suite `midisizes` has such files, and libseq gives what the DLL
+  gives for each.
+- The markers' times are the file's ticks as they are, also when the division is not the ppq;
+  tempo, meter, key and the events are rescaled.
+- A name or text ends at its first zero byte. An empty name takes the stream's name away. A
+  second name replaces the first.
+
+**Event kinds.** A meta event the reader does not know, and every sysex message (F0 or F7), is
+offered to the procedures of the registered event kinds, lowest kind first: message 6 with
+length 0, and the event is the reader's own with the type (or F0, F7) as its status and
+whatever the last message left in the other bytes. The first procedure that answers non-zero
+is called again with length 7, the event now with its time, its kind as the status and four
+zero bytes, and reads the event's bytes from the file itself (`SeqIORead`), beginning with the
+length. A meta event taken this way stays in the stream as a string event of that kind; a
+sysex message does not. If the second call answers 0 the load fails. With no answer the event
+is passed over by its length (one byte for a meta event, a variable-length number for sysex)
+[suite `midikinds`].
+
+**Channel messages.**
+
+- The stream's patch, volume and pan: a program change, a volume (controller 7) or a pan (10)
+  becomes the stream's, with `SeqSetStreamParam`, while the stream has none, and leaves the
+  stream. Since the first two tracks share stream 0, one in the first track counts for the
+  second, and the second track's own then stays an event.
+- A note on gets the duration 65535. A note off (or note on with velocity 0) looks back
+  through the stream for notes of its key and channel that still have 65535: the last one that
+  began before this tick gets its duration; if there is none, one that began at this tick gets
+  the duration 0. A note that is never ended keeps 65535. The note off itself is not kept.
+- The writer and the reader work in one event that nothing clears. A message with two data
+  bytes sets the second one, and a duration of 1 for notes, 0 for the others. A program change
+  or channel pressure sets neither, so it keeps what the message before it left, from an
+  earlier file too: E2_CHAS's program change after a note off gets 0 and a duration of 1;
+  SYN_KIND's first program change gets 5A, the second data byte of the last event the writer
+  took when it saved the file just before.
+- Running status goes on over meta events and sysex messages. A byte that is no status and no
+  FF, F0 or F7 is taken as the first data byte of a message with the running status; with no
+  status yet it becomes an event with status 0. A real-time byte in a track is taken the same
+  way.
+- Events are appended in the order they are read.
+
+**What a load leaves alone.** A MIDI file load changes neither the engine's own frame rate and
+SMPTE offset nor the clock source (a Cakewalk load sets all three). The new sequence has 30
+fps and no offset, whatever the file says [probe, watch; suite `midireg`].
 
 ### The metronome's note
 
@@ -1902,7 +1973,9 @@ The `eventkinds` suite (1.01, 2.10, 3.00) and the probes behind it [probe]:
 - Saving a `.WRK` file: with any kind registered, chunk 22 follows VARS and lists all kinds. A
   stream with string events is written as chunk 18 (each event with only the bytes it needs, a
   string event as its time and kind followed by what its procedure writes with `SeqIOWrite`);
-  other streams stay chunk 2. A procedure returning 0 fails the save.
+  other streams stay chunk 2. A procedure returning 0 fails the save. For a string event whose
+  kind is not registered (an event with status 0 too) nothing is written, though the chunk's
+  count has it; a MIDI file leaves it out as well (suite `nokind`).
 - Saving a MIDI file: the procedure is called with length 0 (2.10: 0xFFFF) to ask whether it
   writes an event. If it returns non-zero, the engine writes the delta time and calls it again
   with length 7 to write the event's bytes. The running status goes on across it.
@@ -2588,27 +2661,6 @@ the suites change it [watch]. `state/access-101-functions.tsv` has the same by f
 
 ## Open
 
-- **MIDI files the engine did not write (1.01).** libseq's reader was built from the files the
-  engine writes. Hand-made files show that the DLL's reader differs from it on other files
-  [probe, 2026-11-29; no suite yet, libseq not changed yet]:
-  - Text events 01 to 07 in the first track become markers, the track name too. In later
-    tracks tempos, meters, key signatures and markers are passed over.
-  - Channel messages in the first track go into a stream of their own, made when the first
-    one comes; the engine then reads one track fewer. So a format 0 file, and a format 1 file
-    with one track, give one stream without a name, and the track's name is a marker.
-  - A patch, volume, pan or port in the first track waits for the first stream.
-  - A second track name replaces the first. A note that never ends gets the duration 65535.
-  - The division becomes the ppq only when `SeqSetPPQ` would take it (a multiple of 24 up to
-    480); otherwise the ppq stays 120 and the times are rescaled.
-  - The reader does not use the tracks' lengths: it reads a track until its End of Track and
-    expects a chunk there. A track without one fails (file error 2).
-  - Some meta events are read with a fixed size whatever their length says: the sequence
-    number (two bytes, and no length byte at all), the port (one byte), the tempo (three), the
-    meter (four), the key (two). A file that has them otherwise is read out of step.
-  - Format 2 and above fail with file error 6; a header chunk of another length with 5.
-  Not settled: the size rules for every meta event, when a port event counts, how a tempo is
-  rounded, real-time bytes in a track. Question C11 of `code-reading.md` proposes to read the
-  reader for these.
 - Sizes: all exports that are API are measured.
 - The zero words of 3.00's `SeqReceiveSysxBankEx`: no visible effect yet. (Those of 1.01's
   `SeqReceiveSysxBank` are a message to send first, which 1.01 never sends: Sysex banks.)
