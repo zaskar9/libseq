@@ -1,162 +1,162 @@
 # What each function changes in the data segment: TTSSEQ 1.01
 
-154 functions, 27486 calls, from the suites run under watch (`tools/ttsprobe/watch/survey.py`).
+154 functions, 47513 calls, from the suites run under watch (`tools/ttsprobe/watch/survey.py`).
 Offsets are hexadecimal; a span covers bytes at most 4 apart. "In a sequence" is relative to
 the sequence's place in the table of sequences.
 
 | Function | Calls | Calls without a change | Outside the sequences | In a sequence |
 |---|---|---|---|---|
-| `SEQADOPTSTREAM` | 1 | 0 | none | 0039-003e |
+| `SEQADOPTSTREAM` | 4 | 1 | none | 0035-003e |
 | `SEQCALLEVENTPROC` | 6 | 6 | none | none |
 | `SEQCLEARMETERMAP` | 1 | 0 | 02bc | none |
-| `SEQCLEARTEMPOMAP` | 1 | 0 | 02ae-02af 79cc-79ce | none |
-| `SEQCLONESTREAM` | 16 | 0 | bea8-beb1 bef0-bef9 | 0032-0042 |
-| `SEQCLOSE` | 85 | 0 | 02ae-02b0 02ba-02bc 0812-0814 7708 799c 79cc-79ce 79da-79df 79e5-79ea 7aa4-7aa6 7abb-7abe be3e-be3f | 0000-0001 002c-043e 0833 0839-083a |
-| `SEQCREATESEQ` | 495 | 0 | 02bc 79cc-79ce | 0000-0003 000e-0013 001c-0031 |
-| `SEQCREATESTREAM` | 87 | 0 | none | 0032-004e 0071-0072 |
-| `SEQCREATESYSXBANK` | 8 | 0 | none | 0435-043e |
-| `SEQDELETERANGE` | 26 | 26 | none | none |
-| `SEQDELEVT` | 4 | 4 | none | none |
+| `SEQCLEARTEMPOMAP` | 6 | 1 | 02ae-02af 79cc-79ce | none |
+| `SEQCLONESTREAM` | 19 | 1 | bea8-beb1 bef0-bef9 | 0032-0042 |
+| `SEQCLOSE` | 158 | 0 | 02ae-02b0 02ba-02bc 0812-0814 7708 799c 79cc-79ce 79da-79df 79e5-79ea 7aa4-7aa6 7abb-7ac2 7ad7-7ade 7af3-7af6 be3e-be3f | 0000-0001 002c-043e 0833 0839-083a |
+| `SEQCREATESEQ` | 843 | 1 | 02ae-02af 02bc 79cc-79ce | 0000-0007 000e-0031 |
+| `SEQCREATESTREAM` | 398 | 0 | none | 0032-004e 0059-005a 0061-0062 0069-0072 0079-007e 0085-0086 |
+| `SEQCREATESYSXBANK` | 14 | 0 | none | 0435-043e |
+| `SEQDELETERANGE` | 27 | 27 | none | none |
+| `SEQDELEVT` | 9 | 9 | none | none |
 | `SEQDELMARKER` | 1 | 0 | none | 0833 |
-| `SEQDELMETER` | 4 | 4 | none | none |
-| `SEQDELTEMPO` | 2 | 2 | none | none |
-| `SEQDESTROYSEQ` | 788 | 6 | none | 0000-0001 002c-0056 0435-043a 0833 0839-083a |
-| `SEQDESTROYSTREAM` | 73 | 0 | 6568-656c 79bc-79c2 79d6 | 0032-003e |
-| `SEQDESTROYSYSXBANK` | 1 | 0 | none | 043d-043e |
+| `SEQDELMETER` | 7 | 7 | none | none |
+| `SEQDELTEMPO` | 6 | 6 | none | none |
+| `SEQDESTROYSEQ` | 1203 | 7 | none | 0000-0001 002c-0056 0435-043a 0833 0839-083a |
+| `SEQDESTROYSTREAM` | 77 | 2 | 6568-656c 79bc-79c2 79d6-79d7 | 0032-003e |
+| `SEQDESTROYSYSXBANK` | 4 | 2 | none | 0439-043e |
 | `SEQDISPLACEEARLIER` | 9 | 9 | none | none |
 | `SEQDISPLACELATER` | 5 | 5 | none | none |
 | `SEQEMPTYSYSXBANK` | 1 | 1 | none | none |
-| `SEQENUMMETERS` | 168 | 168 | none | none |
-| `SEQENUMSTREAMS` | 88 | 88 | none | none |
-| `SEQENUMSYSXBANKS` | 9 | 9 | none | none |
-| `SEQENUMTEMPOS` | 113 | 113 | none | none |
-| `SEQEOS` | 2228 | 2161 | 0294 6568-656c 79bc-79c3 79d6-79d7 | none |
+| `SEQENUMMETERS` | 171 | 171 | none | none |
+| `SEQENUMSTREAMS` | 142 | 142 | none | none |
+| `SEQENUMSYSXBANKS` | 11 | 11 | none | none |
+| `SEQENUMTEMPOS` | 116 | 116 | none | none |
+| `SEQEOS` | 2228 | 2157 | 0294 6568-656c 79bc-79c3 79d6-79d7 | none |
 | `SEQEVTATTIMEGE` | 225 | 225 | none | none |
 | `SEQEVTATTIMEGT` | 225 | 225 | none | none |
-| `SEQEXPIRED` | 27 | 27 | none | none |
+| `SEQEXPIRED` | 655 | 648 | 79d6-79d7 | none |
 | `SEQFRAME2HMSF` | 150 | 150 | none | none |
 | `SEQFRAME2TICKRNDOPT` | 302 | 302 | none | none |
 | `SEQGETDUR` | 2 | 2 | none | none |
-| `SEQGETEND` | 1 | 0 | none | 0006-0007 |
-| `SEQGETEVT` | 2253 | 2192 | 6568-656c 799e 79bc-79c3 79d6 | none |
-| `SEQGETEVTCOPY` | 1 | 1 | none | none |
-| `SEQGETFILEERROR` | 184 | 184 | none | none |
-| `SEQGETFPS` | 27 | 27 | none | none |
-| `SEQGETFRAMEOFS` | 26 | 26 | none | none |
+| `SEQGETEND` | 5 | 0 | none | 0006-0007 |
+| `SEQGETEVT` | 2520 | 2424 | 0294 4592-4596 4698-46a4 47f8 4888-4892 4aa4-4ab2 4ad4-4ada 4ae2 4afa-4afe 6568-656c 657c-6582 658c 6591 76a0 76b0 7702 799e 79bc-79c3 79d6-79d7 | none |
+| `SEQGETEVTCOPY` | 7 | 7 | none | none |
+| `SEQGETFILEERROR` | 199 | 199 | none | none |
+| `SEQGETFPS` | 35 | 35 | none | none |
+| `SEQGETFRAMEOFS` | 34 | 34 | none | none |
 | `SEQGETMARKERNAME` | 72 | 72 | none | none |
 | `SEQGETMARKERTIME` | 165 | 165 | none | none |
-| `SEQGETMAXPPQ` | 1 | 1 | none | none |
-| `SEQGETMAXTEMPO` | 1 | 1 | none | none |
-| `SEQGETMETER` | 180 | 180 | none | none |
-| `SEQGETMETERATIX` | 1994 | 1994 | none | none |
-| `SEQGETMETERMAPLEN` | 157 | 157 | none | none |
-| `SEQGETMINTEMPO` | 1 | 1 | none | none |
-| `SEQGETNOW` | 136 | 129 | 6558-655b 6572 76d0-76dc 7702 79aa-79ac 79bc-79bf 79d6 79ec-79f2 | none |
-| `SEQGETPORTNAME` | 8 | 8 | none | none |
-| `SEQGETPPQ` | 8 | 8 | none | none |
-| `SEQGETSEQPARAM` | 870 | 870 | none | none |
-| `SEQGETSRCCLOCK` | 11 | 11 | none | none |
-| `SEQGETSTREAMALLPARAMS` | 25 | 25 | none | none |
-| `SEQGETSTREAMNAME` | 27 | 27 | none | none |
-| `SEQGETSTREAMPARAM` | 625 | 625 | none | none |
-| `SEQGETSYSXASCLEN` | 28 | 28 | none | none |
-| `SEQGETSYSXBANKLEN` | 33 | 33 | none | none |
-| `SEQGETSYSXBANKNAME` | 12 | 12 | none | none |
-| `SEQGETSYSXBANKPARAM` | 62 | 62 | none | none |
-| `SEQGETTEMPO` | 75 | 75 | none | none |
-| `SEQGETTEMPOATIX` | 1598 | 1598 | none | none |
-| `SEQGETTEMPOMAPLEN` | 121 | 121 | none | none |
-| `SEQGETTEMPORATIO` | 4 | 4 | none | none |
-| `SEQGETVERSION` | 2 | 2 | none | none |
-| `SEQHMSF2FRAME` | 92 | 92 | none | none |
+| `SEQGETMAXPPQ` | 2 | 2 | none | none |
+| `SEQGETMAXTEMPO` | 2 | 2 | none | none |
+| `SEQGETMETER` | 183 | 183 | none | none |
+| `SEQGETMETERATIX` | 2069 | 2069 | none | none |
+| `SEQGETMETERMAPLEN` | 195 | 195 | none | none |
+| `SEQGETMINTEMPO` | 2 | 2 | none | none |
+| `SEQGETNOW` | 2671 | 2646 | 49f0-49f2 6092-6094 6558-655b 6572 76d0-76dc 7702 799e 79aa-79ac 79bc-79bf 79d6 79ec-79f2 | none |
+| `SEQGETPORTNAME` | 9 | 9 | none | none |
+| `SEQGETPPQ` | 33 | 33 | none | none |
+| `SEQGETSEQPARAM` | 1172 | 1155 | 454a 4918-491a 6558-655a 6572 76d0-76dc 7702 799e 79bc-79be 79d6-79d7 79ec-79f2 | none |
+| `SEQGETSRCCLOCK` | 15 | 15 | none | none |
+| `SEQGETSTREAMALLPARAMS` | 32 | 32 | none | none |
+| `SEQGETSTREAMNAME` | 35 | 35 | none | none |
+| `SEQGETSTREAMPARAM` | 645 | 645 | none | none |
+| `SEQGETSYSXASCLEN` | 29 | 29 | none | none |
+| `SEQGETSYSXBANKLEN` | 40 | 40 | none | none |
+| `SEQGETSYSXBANKNAME` | 14 | 14 | none | none |
+| `SEQGETSYSXBANKPARAM` | 76 | 76 | none | none |
+| `SEQGETTEMPO` | 76 | 76 | none | none |
+| `SEQGETTEMPOATIX` | 1711 | 1711 | none | none |
+| `SEQGETTEMPOMAPLEN` | 158 | 158 | none | none |
+| `SEQGETTEMPORATIO` | 5 | 5 | none | none |
+| `SEQGETVERSION` | 3 | 3 | none | none |
+| `SEQHMSF2FRAME` | 109 | 109 | none | none |
 | `SEQHMSFSTR2HMSF` | 105 | 0 | 0822-0825 0d90-0d91 | none |
 | `SEQHMSFSTR2MBT` | 105 | 0 | 0824-0825 | none |
 | `SEQHUGEMEMCPY` | 1 | 1 | none | none |
-| `SEQIDLE` | 63 | 49 | 0298 26b6 2cc2 3ee0 3f28 79b0-79b3 79bc-79c3 | none |
-| `SEQINSERTRANGE` | 5 | 5 | none | none |
-| `SEQINSEVT` | 866 | 866 | none | none |
+| `SEQIDLE` | 366 | 295 | 01d8-01de 01ea-01ec 0294-029a 02a2 02b6 02be 02e9-02eb 0d9e 26b6 26bc-26c4 2ac3 2cc2-2cc4 2cca-2cce 2cd7-2cdd 3ee0 3f28 432e 4542 4554 6556 6566-656c 6578-657e 660b 7576-7578 79aa-79b3 79bc-79c4 | 0002 |
+| `SEQINSERTRANGE` | 8 | 6 | none | 0032 0085-0086 |
+| `SEQINSEVT` | 5831 | 3899 | 0294 4618 486c 48c8 48d0 48d8 48f0 48f8 492c 4954 495c 4964 497a-497c 4984-4988 498e-4990 4996-499c 49a2-49a8 49ae-49c8 49d2-49d4 49da-49dc 49e2-4a04 4acc 4ad6-4ad8 4af2-4af4 4afa-4afc 4b02-4b04 4b12-4b14 4b1a-4b1c 4b36-4b38 4b4a-4b4c 4b5a-4b5c 4b66-4b68 4b6e-4b70 4b7a-4b7c 4b82-4b84 4b96 4ba2-4ba4 4bb6-4bb8 4bc2-4bc4 4bca-4bcc 4bd6-4bd8 4be2-4be4 4bee-4bf0 4c02-4c04 4c16-4c18 4c1e-4c20 4c32-4c34 4c3a-4c3c 4c42-4c44 4c5e-4c60 4c66-4c68 4c6e-4c70 4c9e-4ca0 4ca6-4ca8 4cae-4cb0 4cb6-4cb8 4cbe-4cc0 4cc6-4cc8 4e82-4e88 4e8e-4ea4 4eaa-4eac 4eb2-4eb4 4f0a-4f14 4f1a-4f1c 4f2a-4f2c 4f36-4f38 4f3e-4f40 4f46-4f4c 4f52-4f54 4f5a-4f5c 4f62-4f64 4f6a-4f6c 4f82-4f84 4f8a-4f90 4f96-4f98 4f9e-4fa4 4faa-4fb0 4fbc-4fd4 4fda-4fdc 4fe2-4fe4 4fec-4ff4 4ffa-4ffc 5006-5008 500e-5010 501a-501c 5022-5024 5030 5036-5040 5046-504c 505e-5060 506a-506c 5076-5078 5082-5084 508e-5090 5096-5098 50a2-50a4 50ae-50b0 50ba-50bc 50ca-50cc 50d6-50d8 50de-50e0 50ea-50ec 50f2-50f4 50fa-5104 510a-5110 5116-5118 516e-5170 5182-5184 5196-5198 519e-51a0 51ba-51bc 51c2-51c4 51d6-51d8 51de-51e0 51e6-51e8 51ee-51f0 5212-5214 5226-5228 5242-5244 524a-524c 5256-5258 5262-5264 526e-5270 528e-5290 5332-5334 533a-533c 534a-534c 5352-535c 5362-5364 536c 5376-5378 537e-5380 5386-538c 5392-5394 539a-539c 53a2-53a4 53aa-53ac 53be-53c0 53ca-53d0 53de-53e0 53f6-53fc 5402-5404 540a-540c 5416-5418 541e-5420 5426-5430 543a-543c 5446-5448 544e-5450 545a-545c 5462-5464 546a-5470 547a-547c 5482-5484 548a-548c 5492-5494 549a-54a0 54aa-54b4 54bc 54c4 54d4-54d8 54e8 55e6-55e8 55ee-55fc 560e-5610 561a-5624 562a-562c 5632-5634 563a-563c 5646-5648 565a-565c 56aa-56ac 56b2-56b4 56ba-56bc 56ce-56d0 56da-56dc 56e6-56e8 56f2-56f4 5702-5704 5712-5714 571a-571c 5726-5728 573a-573c 574e-5750 5756-5758 575e-5760 576a-576c 5772-5774 577e-5780 579a-579c 57a2-57a4 57b2-57b4 57be-57c0 57c6-57c8 57d6-57d8 57de-57e0 57e6-57e8 57ee-57f0 57f6-5810 5826-5828 583a-583c 5852-5854 585a-585c 5862-5864 586a-586c 587a-587c 5882-5884 5892-5894 589a-589c 58a2-58a4 58b2-58b4 58ba-58bc 58c2-58c4 58ca-58cc 58d2-58d4 58da-58dc 58e2-58e4 58f2-58f4 58fa-58fc 5902-5904 5912-5914 59a6-59a8 59b2-59b4 59c6-59cc 59d6-59d8 59ee-59f0 5a00-5a04 5a0a-5a0c 5a18 5a2a-5a2c 5a38 5a40 5a52-5a54 5a66-5a68 5a6e-5a70 5a80-5a84 5a92-5a94 5a9c-5aa0 5ac2-5ac4 5ad6-5ad8 5ae2-5ae4 5aea-5aec 5af2-5af4 5b16-5b18 5b1e-5b20 5c8e-5c90 5c96-5c98 5ca6-5cb0 5cba-5cbc 5cc2-5cc4 5dfa-5dfc 5e02-5e04 5e0a-5e0c 5e12-5e14 5e1a-5e1c 5e32-5e34 5e3a-5e3c 5e42-5e44 5e4a-5e4c 5e52-5e54 5ef4 5efc 5f04 5f18 5f28 5f44 5f4c 5f54 5f5c 5f64 610e-6110 611e-6120 6126-6128 612e-6130 6142-6144 614a-6150 6166-6168 6182-6184 618a-618c 61a6-61a8 61ae-61b0 61c2-61c4 61ca-61cc 61d2-61d4 61da-61dc 61e2-61e4 61ea-61ec 61f2-61f4 61fa-61fc 6202-6204 6216-6218 621e-6220 6226-6228 6236-6238 623e-6240 624e-6250 6256 6262-6264 626a-626c 628a-628c 6292-6294 62ae-62b0 62b6-62b8 62c6-62c8 62ce-62d0 62e2-62e4 62ea-62ec 62f2-62f4 62fa-62fc 6312-6314 632e-6338 633e-6340 6346-6354 635a-635c 6484 648c 64b8 64c0 64d4 64dc 64f0 64f8 6500 6508 651c 6524 652c 6534 6568-656c 6581 76a0 76b0 7702-7703 799e-799f 79bc-79c3 79d6-79d7 | none |
 | `SEQINSMARKER` | 3 | 0 | none | 0833 |
-| `SEQINSMETER` | 415 | 415 | none | none |
-| `SEQINSTEMPO` | 303 | 303 | none | none |
-| `SEQLOADCAKEWALKFILE` | 336 | 0 | 01da 01f6-01f7 029c-029e 02ae-02af 02c2-02cf 02da-02e6 0814 4358-435c 4366-4375 437a-4381 4386-438f 4396-4397 43a4-43a7 43ac-43b0 655c-6567 79ae-79af 79bc-79c4 79cc-79ce 79d4-79ea 7abf 7adb 7af7 be68-be69 be74 be7a-be7b be96-be97 be9c-becd beda-bedd bee9-beea bef0-bf05 bf20-bf51 bf5e-bf61 bf80-bf89 bfa4-bfd5 c028-c059 c0ac-c0dd c130-c161 c1b4-c1e5 c238-c269 c2bc-c2ed c340-c371 c3c4-c3f5 c448-c479 c4cc-c4fd c550-c581 c5d4-c5e9 c654-c65f | 0000-0008 000e-0056 0435-043a 0833 0839-083a |
-| `SEQLOADMIDIFILE` | 49 | 1 | 4358-435c 4366-436c 4386-438d 4535-453c be40-be45 bea8-bebd bf2c-bf3d bfb0-bfb9 c032-c04d c0b8-c0e9 | 0000-0008 0014-0056 0833 0839-083a |
-| `SEQLOADSYSXBANK` | 1 | 0 | 435c 4366-4369 | none |
+| `SEQINSMETER` | 523 | 523 | none | none |
+| `SEQINSTEMPO` | 453 | 452 | 6568-656c | none |
+| `SEQLOADCAKEWALKFILE` | 465 | 0 | 01da 01f6-01f7 029c-029e 02ae-02b0 02c2-02cf 02da-02e6 0812-0814 4358-435c 4366-4375 437a-4381 4386-438f 4396-4397 43a4-43a7 43ac-43b0 655c-6567 79ae-79af 79bc-79c4 79cc-79ce 79d4-79ea 7abf 7adb 7af7 be68-be69 be74 be7a-be7b be96-be97 be9c-becd beda-bedd bee9-beea bef0-bf05 bf20-bf51 bf5e-bf61 bf80-bf89 bfa4-bfd5 c028-c059 c0ac-c0dd c130-c161 c1b4-c1e5 c238-c269 c2bc-c2ed c340-c371 c3c4-c3f5 c448-c479 c4cc-c4fd c550-c581 c5d4-c5e9 c654-c65f | 0000-0008 000e-0056 0435-043a 0833 0839-083a |
+| `SEQLOADMIDIFILE` | 54 | 3 | 4358-435c 4366-436c 4386-438d 4535-453c be40-be45 bea8-bebd bf2c-bf3d bfb0-bfb9 c032-c04d c0b8-c0e9 | 0000-0008 000e-0056 0833 0839-083a |
+| `SEQLOADSYSXBANK` | 5 | 0 | 01f6 435c 4366-4369 | none |
 | `SEQMARKERFORTIME` | 156 | 156 | none | none |
 | `SEQMBT2TICK` | 114 | 114 | none | none |
 | `SEQMBTSTR2MBT` | 132 | 0 | 0822-0825 0d96-0d98 | none |
-| `SEQMEASHASEVTS` | 275 | 275 | none | none |
-| `SEQMERGESTREAMS` | 12 | 0 | bea6-beb1 bef0-bef9 | 0032-003a |
-| `SEQMETERCOPY` | 13 | 13 | none | none |
+| `SEQMEASHASEVTS` | 276 | 276 | none | none |
+| `SEQMERGESTREAMS` | 42 | 2 | bea6-beb1 bef0-bef9 | 0032-005e 0065-0082 |
+| `SEQMETERCOPY` | 24 | 24 | none | none |
 | `SEQMETERIXBYTICK` | 15 | 15 | none | none |
-| `SEQMETERPASTE` | 109 | 109 | none | none |
+| `SEQMETERPASTE` | 110 | 110 | none | none |
 | `SEQMOVEEVT` | 3 | 3 | none | none |
 | `SEQNUMMARKERS` | 54 | 54 | none | none |
-| `SEQNXTEVT` | 2238 | 2193 | 6568-656c 79bc-79c3 79d6 | none |
-| `SEQOPEN` | 85 | 0 | 0056 01d4-01d7 01e4-01e6 02aa-02af 02d0-02d2 02e4-02e6 0362-0366 0814 14a0-14a1 655e-6567 757a 76df-76e3 7702-7708 777d-777f 779c-77ac 77bc-77ca 799c-799f 79ae-79da 79e0-79e3 79e8-79ea 7a22-7a3b be3c-be3f be48-be49 | 0000-0001 002c-0031 |
-| `SEQPLAYSTART` | 102 | 0 | 01d8 01e0 0294-0298 02a2 02ae-02bc 02e8-02eb 14a6-14b0 14b5-14bc 14c7-14ce 14d9-14e0 14eb-14f2 26b6 26bc-26d9 2ac2-2acd 2cc2-2cd2 2cd7-2cde 2ce9-2cf0 2cfb-2d02 2d0d-2d14 2d23-2d26 2d2b-2d2c 2d35-2d38 3ed8-3ede 413c-4141 419c-41a1 41fc-4201 425c-4261 42bc-42c2 453e-655b 6566-6574 7680 76d0-76dc 7702-7703 799e-799f 79aa-79b3 79bc-79c3 79cc-79ce 79d6-79de 79e4-79f3 | 0002-0004 001c |
-| `SEQPLAYSTOP` | 62 | 10 | 0296-0298 02a2 26b6 2cc2 4542 4554 6556 6566-6567 657d-657e 6585 658e 666d 667d 79aa-79b3 79bc-79c3 | none |
-| `SEQPUTEVT` | 5 | 5 | none | none |
+| `SEQNXTEVT` | 2461 | 2359 | 0294 4ae4-4af0 4b00-4b04 4bf2-4bf6 6568-656c 657c-657e 76a0 76b0 7702 799e 79bc-79c3 79d6-79d7 | none |
+| `SEQOPEN` | 161 | 2 | 0056 01d4-01d7 01e4-01e6 02aa-02b0 02d0-02d2 02e4-02e6 0362-0366 0812-0814 14a0-14a1 655e-6567 757a 76df-76e3 7702-7708 777d-777f 779c-77ac 77bc-77ca 799c-799f 79ae-79ea 7a22-7a3b be3c-be3f be48-be49 | 0000-0001 002c-0031 |
+| `SEQPLAYSTART` | 444 | 0 | 01d8 01e0 0294-0298 02a2 02ae-02be 02e8-02ec 0360 14a6-14b0 14b5-14bc 14c7-14ce 14d9-14e0 14eb-14f2 26b6 26bc-26d9 2ac2-2acd 2cc2-2cd2 2cd7-2cf0 2cfb-2d02 2d0d-2d14 2d23-2d26 2d2b-2d2c 2d35-2d38 3ed8-3ede 413c-4141 419c-41a1 41fc-4201 425c-4261 42bc-42c2 453e-655b 6566-6574 657c-657e 6583 658e 6593 7680 76a0 76b0 76c0 76d0-76dc 7702-7703 799e-799f 79aa-79b3 79bc-79c3 79cc-79ce 79d6-79de 79e4-79f3 | 0002-0004 001c |
+| `SEQPLAYSTOP` | 373 | 41 | 0296-0298 02a2 02b6 02be 26b6 2cc2 432e 4542 4554 6556 6566-6567 6577-657f 6585 658e-6592 659c 65ab 65cc 660b-660c 666d 667d 79aa-79b3 79bc-79c3 | none |
+| `SEQPUTEVT` | 6 | 6 | none | none |
 | `SEQRECALCMETERMAP` | 229 | 229 | none | none |
-| `SEQRECALCTEMPOMAP` | 181 | 181 | none | none |
-| `SEQRECCOUNT` | 28 | 28 | none | none |
-| `SEQRECEIVESYSXBANK` | 6 | 0 | 0294 4556-4594 6568-656c 657d 7680 76a0 76b0 7702 799e-79a9 79bd-79c3 79d6-79d7 | none |
-| `SEQRECORDCLEANUP` | 16 | 8 | 4352-4353 | 0032-003e |
-| `SEQRECORDEVENT` | 2 | 2 | none | none |
-| `SEQRECORDSTART` | 306 | 2 | 01d8 01e0 01ea-01ec 0294-029a 02b6 02be 02e8-02eb 035c 0d9e 26b6 26bc-26c5 2ac3 2cc2-2cd2 2cd7-2cde 3eda-3edb 432c-433e 4346-4357 4556-4578 45a6-45cc 6566-656c 660b 7680 76a0 76b0 7702 799e 79b0-79b3 79bc-79c3 79d6-79d8 | 0002 001c 0032-0432 |
-| `SEQRECORDSTOP` | 306 | 3 | 01ea-01ec 0298-029a 02b6 02be 0d9e 26b6 2cc2 432e 6566-6567 658e 660b 79b0-79b3 79bc-79c3 | none |
-| `SEQREGISTEREVENTKIND` | 47 | 0 | 7aa4-7aab 7ab7-7ac7 7ad3-7ae1 7aef-7afd 7b0b-7b17 7b27-7b2e | none |
+| `SEQRECALCTEMPOMAP` | 182 | 182 | none | none |
+| `SEQRECCOUNT` | 86 | 82 | 4774-4778 4890-4894 4a44-4a48 799e 79d6 | none |
+| `SEQRECEIVESYSXBANK` | 15 | 4 | 0294 4556-4594 6568-656c 657d 7680 76a0 76b0 7702 799e-79a9 79bd-79c3 79d6-79d7 | none |
+| `SEQRECORDCLEANUP` | 119 | 35 | 4352-4353 | 0032-0042 |
+| `SEQRECORDEVENT` | 3 | 2 | 433e | none |
+| `SEQRECORDSTART` | 404 | 4 | 01d8 01e0-01e3 01ea-01ec 0294-029a 02a0-02a2 02ae-02af 02b6 02be 02e8-02eb 035c 0d9e 14a6-14b0 14b5-14bc 26b6 26bc-26c5 2ac3 2cc2-2cd2 2cd7-2cde 3ed8-3edd 432c-433e 4346-4357 4366 436e-4372 453e-4542 4548-4b6c 6556-655b 6566-656c 6572-6573 657c-6583 658c 6591 660b 7680 76a0 76b0 76c0 76d1-76d9 7702-7703 799e-799f 79b0-79b3 79bc-79c3 79cc-79ce 79d6-79d8 79ec-79f3 bea6-bead | 0000-0003 0014-001c 002c-0432 |
+| `SEQRECORDSTOP` | 402 | 11 | 01ea-01ec 0296-029a 02a2 02b6 02be 0d9e 26b6 2cc2 432e 4542 6566-6567 6578-6581 658c-658e 660b 79b0-79b3 79bc-79c3 | none |
+| `SEQREGISTEREVENTKIND` | 51 | 0 | 7aa4-7aab 7ab7-7ac7 7ad3-7ae1 7aef-7afd 7b0b-7b17 7b27-7b2e | none |
 | `SEQRESCALETIME` | 5 | 5 | none | none |
-| `SEQREWIND` | 2 | 0 | none | 0002-0003 001c |
-| `SEQSAVECAKEWALKFILE` | 106 | 0 | 01f6-01f7 4358-435c 4366-4371 4376-4379 438e-438f 4396-4397 43a4-43a7 43ac-43b0 bea6-bec6 beda-bedd bee9-beea bef0-bf05 bf2c-bf3d bf44-bf4a bf5e-bf61 bf80-bf89 bfb0-bfb9 c034-c04d c07c-c085 c0b6-c0ed c10c-c115 | 0006-0008 |
-| `SEQSAVEMIDIFILE` | 51 | 0 | 4358-435c 4366-4371 4376-4379 43b8-43c9 bea6-beb1 bef0-bef9 c032-c049 c07c-c085 | none |
-| `SEQSAVESYSXBANK` | 1 | 0 | 4358-435c 4366-4369 | none |
-| `SEQSEEK` | 1050 | 1045 | 6568-656c 79bc-79c2 79d6 | none |
-| `SEQSELECTTEMPORATIO` | 1 | 0 | 02b0 0812 79dd-79df 79e5-79ea | 0010 |
-| `SEQSENDSYSXBANK` | 7 | 5 | 0294 6568-656c 79bd-79c3 79d6-79d7 | none |
-| `SEQSETDUR` | 2 | 0 | none | 000b |
-| `SEQSETFPS` | 41 | 25 | 02de-02e6 | none |
-| `SEQSETFRAMEOFS` | 11 | 2 | 02da-02dc | none |
+| `SEQREWIND` | 9 | 0 | none | 0002-0003 001c |
+| `SEQSAVECAKEWALKFILE` | 132 | 1 | 01f6-01f7 4358-435c 4362-4371 4376-4379 438e-438f 4396-4397 43a4-43a7 43ac-43b0 bea6-bec6 beda-bedd bee9-beea bef0-bf05 bf20-bf3d bf44-bf4a bf5e-bf61 bf80-bf89 bfb0-bfb9 c034-c04d c07c-c085 c0b6-c0ed c10c-c115 | 0006-0008 0439-043a |
+| `SEQSAVEMIDIFILE` | 56 | 1 | 01f6-01f7 4358-435c 4362-4371 4376-4379 43b8-43c9 bea6-beb5 bef0-bef9 c032-c049 c07c-c085 | none |
+| `SEQSAVESYSXBANK` | 3 | 1 | 01f6 4358-435c 4366-436b | none |
+| `SEQSEEK` | 6106 | 4197 | 0294 45f8 4600 4618 4878 48bc 48c4 48cc 48d4 48dc 48ec 48f4 4926-492a 4930 4950 4956-4958 4960 4978 497e-4980 4986-49ac 49b4-49bc 49c2-49c8 49ce-49d0 49d6-49dc 49e2-49f0 49f6-4a04 4a9c-4aa2 4ac8 4ad0 4ada-4adc 4aee-4af0 4af6-4af8 4afe-4b00 4b0e-4b10 4b16-4b18 4b1e-4b20 4b28-4b2c 4b32-4b34 4b3a-4b3c 4b4e-4b50 4b6a-4b6c 4b7e-4b80 4b92-4b94 4b9a-4b9c 4bba-4bbc 4bc6-4bc8 4bce-4bd4 4be6-4bec 4bf6 4c06-4c08 4c1a-4c1c 4c2a-4c2c 4c36-4c38 4c3e-4c40 4c46-4c48 4c52-4c54 4c6a-4c6c 4c72-4c74 4c9a-4c9c 4ca2-4ca4 4caa-4cac 4cb2-4cb4 4cba-4cbc 4cca-4ccc 4e8a-4e8c 4e92-4ea0 4ea6-4ea8 4eae-4eb0 4f0e-4f18 4f26-4f28 4f3a-4f3c 4f42-4f44 4f4e-4f50 4f56-4f58 4f5e-4f60 4f72-4f74 4f86-4f88 4f92-4f94 4f9a-4fa0 4faa-4fac 4fb8 4fbe-4fc8 4fd0-4fd8 4fde-4fe0 4fea-4ff8 4ffe-5004 500a-500c 5012-5014 501e-5020 5026-502c 5032-5034 503a-5040 504a-504c 5056-505c 5062-5068 506e-5070 507a-5080 5086-5088 5092-5098 509e-50a0 50a6-50ac 50b2-50b4 50be-50c0 50c6-50c8 50ce-50d4 50da-50dc 50e6-50e8 50f6-5100 5106-5108 5112-5114 5172-5174 517e-5180 5192-5194 519a-519c 51a2-51a4 51b6-51b8 51be-51c0 51d2-51d4 51da-51dc 51e2-51e4 51ea-51ec 51fa-51fc 520e-5210 5222-5224 522a-522c 5246-5248 5252-5254 525e-5260 526a-526c 527e-5280 5292-5294 5336-5338 533e-5340 5346-5348 534e-5364 536a-5374 537a-537c 5382-5398 539e-53a0 53a6-53a8 53ca-53cc 53d2-53d4 53e2-53e4 53ee-53f0 53fe-5400 5406-5408 540e-5410 541a-541c 5422-5424 542a-542c 5436-5438 543e-5440 5452-5454 545e-5460 5466-546c 5472-5478 547e-5480 5486-5488 548e-5490 5496-5498 54a2-54a8 54b6-54b8 54c0 54c8 54d0 54e4 54ec 55ea-55ec 55f2-55f4 5602-5608 5616-5618 561e-5628 562e-5630 5636-5638 5642-5644 5656-5658 565e-5660 5682-5684 569a-569c 56ae-56b0 56b6-56b8 56be-56c0 56ca-56cc 56d6-56d8 5706-5708 5716 5722-5724 572a-572c 574a-574c 5752-5754 5762-5764 576e-5770 577a-577c 5782-5784 579e-57a0 57c2-57c4 57d2-57d4 57e2-57e4 57ea-57ec 57f2-57f4 57fa-5810 5822-5824 5836-5838 5856-5858 585e-5860 5866-5868 586e-5870 5876-5878 587e-5880 588e-5890 5896-5898 589e-58a0 58a6-58a8 58b6-58b8 58be-58c0 58c6-58c8 58ce-58d0 58d6 58de-58e0 58e6-58e8 58ee-58f0 58f6-58f8 58fe-5900 5916-5918 5932-5934 59aa-59ac 59be-59c0 59ce-59d4 59de-59e0 59ea-59ec 59f2-59f4 59fe-5a00 5a06-5a08 5a0e-5a10 5a1c 5a2e-5a34 5a54-5a58 5a60 5a6a-5a6c 5a72-5a74 5a7e-5a80 5aa0 5aae-5ab8 5abe-5ac0 5ac6-5ac8 5ad2-5ad4 5ae6-5ae8 5aee-5af0 5af6 5b1a-5b1c 5c92-5c94 5c9a-5c9c 5ca2-5cac 5cb2-5cb4 5cbe-5cc0 5dfe-5e00 5e06-5e08 5e0e-5e10 5e16-5e18 5e36-5e38 5e3e-5e40 5e46-5e48 5e4e-5e50 5e56-5e58 5ef8 5f00 5f0c 5f40 5f48 5f58 5f60 6112-6114 612a-612c 6146-6148 615e-6164 6186-6188 618e-6190 61a2-61a4 61ce-61d0 61de-61e0 61e6-61e8 61ee-61f0 61f6-61f8 61fe-6200 6222-6224 622a-622c 6232-6234 623a-623c 6242-6244 624a-624c 6266-6268 628e-6290 62b2-62b4 62ca-62cc 62d2-62d4 62e6-62e8 62ee-62f0 62f6-62f8 62fe-6300 630e-6310 6316-6318 632a-632c 6332-633c 6342-6344 634a-6358 6488 649c-64a0 64bc 64c4 64d8 64ec 64f4 64fc 6504 650c 6520 6528 6530 6568-656c 657c-657f 76a0 76b0 7702-7703 799e-799f 79bc-79c3 79d6-79d7 | none |
+| `SEQSELECTTEMPORATIO` | 33 | 4 | 02b0 0812 6568-656c 79dd-79df 79e5-79ea | 0010 |
+| `SEQSENDSYSXBANK` | 13 | 7 | 0294 6568-656c 79bd-79c3 79d6-79d7 | none |
+| `SEQSETDUR` | 3 | 0 | none | 000a-000c |
+| `SEQSETFPS` | 109 | 64 | 02de-02e6 | none |
+| `SEQSETFRAMEOFS` | 31 | 4 | 02da-02dc | none |
 | `SEQSETMARKERNAME` | 1 | 1 | none | none |
 | `SEQSETMARKERTIME` | 4 | 4 | none | none |
 | `SEQSETMETER` | 7 | 0 | 02ba-02bc | none |
-| `SEQSETNOW` | 55 | 16 | 6568-656c 79bc-79c2 79d6 | 0002-0003 001c |
-| `SEQSETPLAYINGSEQ` | 90 | 0 | 01dc 02aa-02ac 02c2-02c6 02cc-02ce 655e-6567 79b4-79c6 79dd-79de 79e5-79ea | none |
-| `SEQSETPPQ` | 2 | 0 | none | 000e |
-| `SEQSETRECCOUNT` | 2 | 1 | 433e | none |
-| `SEQSETSEQPARAM` | 322 | 196 | 02b8 02c0-02cf 655c-6567 | 0014-0029 |
-| `SEQSETSRCCLOCK` | 35 | 4 | 01da 029c-029e 79ae-79af 79bd-79c4 79d4 79da-79e7 | none |
-| `SEQSETSTANDBYSEQ` | 60 | 59 | 01de | none |
-| `SEQSETSTREAMNAME` | 3 | 3 | none | none |
-| `SEQSETSTREAMPARAM` | 128 | 128 | none | none |
-| `SEQSETSYSXBANKNAME` | 1 | 1 | none | none |
-| `SEQSETSYSXBANKPARAM` | 24 | 24 | none | none |
-| `SEQSETTEMPO` | 8 | 1 | 02ae-02af 79cc-79ce | none |
-| `SEQSETTEMPORATIO` | 1 | 0 | none | 0012 |
+| `SEQSETNOW` | 205 | 18 | 6568-656c 79bc-79c3 79d6 | 0002-0004 001c |
+| `SEQSETPLAYINGSEQ` | 351 | 4 | 01dc 02aa-02ac 02c0-02c6 02cc-02ce 0814 513a-513c 5b36-5b38 655e-656c 7702 799e 79b4-79c6 79d6-79df 79e5-79ea | none |
+| `SEQSETPPQ` | 39 | 11 | none | 0002-0003 000e-000f 0014-0018 |
+| `SEQSETRECCOUNT` | 5 | 3 | 433e | none |
+| `SEQSETSEQPARAM` | 1341 | 353 | 0294 02b8 02c0-02cf 46d4-46d8 492c-4930 5116-5118 511e-5120 512e-5130 5136-5138 54de-54e0 655c-656c 657c 6581 76a0 7702 799e 79bc-79c3 79d6-79d7 | 0014-0029 |
+| `SEQSETSRCCLOCK` | 201 | 7 | 01da 029c-029e 0812 79ae-79af 79bc-79c4 79d4-79ea | none |
+| `SEQSETSTANDBYSEQ` | 193 | 185 | 01de | none |
+| `SEQSETSTREAMNAME` | 31 | 31 | none | none |
+| `SEQSETSTREAMPARAM` | 425 | 384 | 46ce-46d2 46ec 4810-4814 54da-54dc 6568-656c 7702 799e 79bc-79c2 79d6-79d7 | none |
+| `SEQSETSYSXBANKNAME` | 3 | 3 | none | none |
+| `SEQSETSYSXBANKPARAM` | 46 | 46 | none | none |
+| `SEQSETTEMPO` | 70 | 10 | 02ae-02af 79cc-79ce | none |
+| `SEQSETTEMPORATIO` | 27 | 0 | none | 0011-0013 |
 | `SEQSORTMARKERS` | 1 | 1 | none | none |
-| `SEQSTEPRECPARAMS` | 4 | 1 | 4332-4334 4342-4344 | none |
-| `SEQSTEPRECSETUP` | 2 | 0 | 01ec-01ee 02a0 432c-4331 4337-433d | 0032-003a |
-| `SEQSTEPRECTERM` | 2 | 0 | 01ec-01ee 02a0 4330-4331 | none |
+| `SEQSTEPRECPARAMS` | 5 | 1 | 4332-4334 4342-4344 | none |
+| `SEQSTEPRECSETUP` | 3 | 0 | 01ec-01ee 02a0 432c-4331 4337-433e | 0032-003a |
+| `SEQSTEPRECTERM` | 3 | 0 | 01ec-01ee 02a0 4330-4331 | none |
 | `SEQSTREAMDUR` | 50 | 50 | none | none |
-| `SEQSTREAMLEN` | 134 | 129 | 6568-656c 79bc-79c2 79d6 | none |
+| `SEQSTREAMLEN` | 231 | 225 | 6568-656c 79bc-79c3 79d6 | none |
 | `SEQSWAPMETERMAPS` | 1 | 0 | none | 002c-002d |
 | `SEQSWAPTEMPOMAPS` | 1 | 0 | none | 0030 |
-| `SEQSYSXASC2BIN` | 21 | 7 | none | 0435 043d |
+| `SEQSYSXASC2BIN` | 25 | 8 | none | 0435 043d |
 | `SEQSYSXBIN2ASC` | 53 | 53 | none | none |
-| `SEQTELL` | 2253 | 2190 | 6568-656c 7680 76a0 7702 79bc-79c3 79d6-79d7 | none |
-| `SEQTEMPOCOPY` | 8 | 8 | none | none |
+| `SEQTELL` | 2271 | 2205 | 0294 6568-656c 7680 76a0 7702 79bc-79c3 79d6-79d7 | none |
+| `SEQTEMPOCOPY` | 20 | 20 | none | none |
 | `SEQTEMPOIXBYTICK` | 75 | 75 | none | none |
-| `SEQTEMPOPASTE` | 91 | 91 | none | none |
+| `SEQTEMPOPASTE` | 92 | 92 | none | none |
 | `SEQTEMPORALSORT` | 38 | 38 | none | none |
 | `SEQTEMPORATIO2STR` | 11 | 11 | none | none |
 | `SEQTICK2FRAME` | 234 | 234 | none | none |
 | `SEQTICK2HMSFSTR` | 234 | 234 | none | none |
 | `SEQTICK2MBT` | 180 | 180 | none | none |
 | `SEQTICK2MBTSTR` | 360 | 360 | none | none |
-| `SEQTICK2MEAS` | 180 | 180 | none | none |
+| `SEQTICK2MEAS` | 181 | 181 | none | none |
 | `SEQTICKNEXTBEAT` | 180 | 180 | none | none |
 | `SEQTICKNEXTMEAS` | 180 | 180 | none | none |
 | `SEQTICKPREVBEAT` | 180 | 180 | none | none |
 | `SEQTICKPREVMEAS` | 180 | 180 | none | none |
-| `SEQTXMIDIMSG` | 66 | 38 | 657c-657e 6585 658c 659c 65ac 65bc 65cc-65ce 65dc 65ec 65fc 660c 661c 662c 663c 664c 665c 666c-666d 667d | none |
+| `SEQTXMIDIMSG` | 97 | 68 | 657c-657e 6585 658c 659c 65ac 65bc 65cc-65ce 65dc 65ec 65fc 660c 661c 662c 663c 664c 665c 666c-666d 667d | none |
 | `SEQUNREGISTEREVENTKIND` | 46 | 2 | 7aa4-7aa6 7abb-7ac2 7ad7-7ade 7af3-7afa 7b0f-7b16 7b2b-7b2e | none |
-| `SEQWHICHTEMPORATIO` | 2 | 2 | none | none |
+| `SEQWHICHTEMPORATIO` | 3 | 3 | none | none |

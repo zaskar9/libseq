@@ -761,8 +761,8 @@ single runs of `tools/ttsprobe/sweep/mtcexp.py`]:
   3.00 follows a jump of 2 frames (one code word skipped or repeated) and stops at 4 frames or
   more, a little later than the others (Now 3215 against 3180 for a jump at 13 s).
 - The details of 1.01, to the millisecond, are under "Timing" below: how the decoder counts the
-  code, when the lock output goes out, when the chase ends, Now at the start (a MIDI beat past
-  the code), the position while following, the flywheel and the stop after a jump. Code that
+  code, when the lock output goes out, when the chase ends, Now at the start (the first MIDI
+  beat at or after the target), the position while following, the flywheel and the stop after a jump. Code that
   jumps during the chase is locked to again: the lock output goes out once more, and the
   callback goes on with (4, ...). A start that gives up (the callback returns non-zero, with MIDI
   sync or time code) sends the stop output.
@@ -1351,10 +1351,16 @@ next section.
   frame would lie at or after the SMPTE offset; the start call returns after that run (code from
   10:00 at 20 phases; code from 17:00 with offset 20:00). Measuring from the latest quarter frame
   of the run, or from the lock's run, misses 2 to 16 of the 20 phases.
-- Now at the start: T = the code time of that run's first quarter frame in ticks, and Now =
-  (floor(T / beat) + 1) × beat with beat = ppq / 4; 0 for code at or before the offset. This
-  replaces the 0.25 to 0.37 s past `ChaseDelay` seen before: the lead is between 0 and one MIDI
-  beat, whatever the code's phase.
+- Now at the start is found at the lock, for the target: the frame that begins at the lock
+  plus `ChaseDelay` (50 frames at 25 fps). It is the first MIDI beat (ppq / 4 ticks) at or
+  after the target's tick, by the tempo map, with the target's time taken exactly; 0 for a
+  target at or before the offset. A target that falls on a MIDI beat starts there: code from
+  frame 6 at 100 bpm locks at frame 10, the target is frame 60, tick 480, and the start is 480.
+  A target a fraction of a tick past a beat (450.08 ticks at 97 bpm) starts at the next beat
+  [probe, suite `codebeat`]. The scripts of 2026-11-07 had (floor(T / beat) + 1) × beat. That
+  is the same for every target that is not on a beat, and no suite had one that was. The lead
+  is between 0 and one MIDI beat, whatever the code's phase. Labels that name odd frames (code
+  that begins at an odd frame) lock and start by the same rule (suite `codebeat`).
 - Following [watch: the clock's two accumulators, read after every run; `state/clock-101.md`,
   On time code; suite `codemove`]. The clock is the same clock as on the timer, and only its
   time comes from the code. The time that has run is the code's time since the SMPTE offset:
@@ -1493,9 +1499,22 @@ is in the same frames. A quarter frame lasts a 999th longer than at 30 frames a 
 the remainder carried, so the count keeps the pace of 29.97 [code, then suite `codedrop`].
 
 Not read, and left so when C10 was closed: how the start itself is made once the chase ends,
-how the start position is found for the target (libseq has the rule the scripts of 2026-11-07
-found: one MIDI beat past the target, rounded down), and the two handlers beyond the calls
+how the start position is found for the target (libseq has the rule of scripts: the first
+MIDI beat at or after the target, suite `codebeat`), and the two handlers beyond the calls
 into these routines.
+
+**Full Frame messages.** The input routine has a path for the time code Full Frame message
+(F0 7F, device 0 or 7F, 01 01, hours, minutes, seconds, frames): it would keep the four
+fields, and while a start waits, the next quarter frame would lock at that time at once,
+without waiting for two labels [code]. Nothing reaches this path. The driver hands over a
+sysex message only while `SeqReceiveSysxBank` has given it buffers. The engine then passes the
+bytes of a universal message (second byte 7E or 7F) to the input routine one by one, and the
+bytes of 80 and above among them, the F0 and the F7, arrive there as bytes of a port that
+does not exist. The routine never sees the message begin, and takes the rest as data bytes
+without a status [code]. After a Full Frame message came in during a receive, the four
+fields were still 0 [watch]. So a Full Frame message does nothing in 1.01, and libseq ignores
+it. No suite: there is nothing to see. (The word that says "a Full Frame message waits" is
+one of the words of `state/access-101.md` that nothing can set.)
 
 **What the suites show of this.** libseq's count, lock and chase are built to this
 description since 2026-11-28, and every suite recorded on the DLL passes: the earlier ones
@@ -1517,7 +1536,9 @@ label that is taken and the first that is not, two frames apart. `codedrop` is o
 frame code: over a minute's start, where the labels leave two numbers out, nothing is noted;
 with a pause after it the labels no longer fit, as at 25 fps; over a tenth minute nothing is
 left out. `codeslow` plays at 30 and 20 bpm, where a tick is longer than the timer's period:
-the chase ends, and lost code is noted, at a tick and not at a run.
+the chase ends, and lost code is noted, at a tick and not at a run. `codebeat` shows where
+the playback starts: targets before, on and a fraction past a MIDI beat, with labels that
+name even and odd frames.
 
 ### What is still open here
 
@@ -2515,6 +2536,28 @@ text is read from the DLL's data; the recording sees the box's title.
 
 libseq is one engine in one process, so it has one "task". For a handle it does not hold it
 answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It shows no box.
+
+## Which state each function reads and writes (1.01)
+
+`state/access-101.md` lists every word of the DLL's data segment that its code names by a
+fixed address: 284 words outside the sequences, and the fields of a sequence. For each it
+says from which exported functions the code that writes it and the code that reads it is
+reached [code], in which states of the state matrix it differs [watch], and which calls in
+the suites change it [watch]. `state/access-101-functions.tsv` has the same by function.
+
+- 114 words differ between states of the matrix, and 120 more are changed by calls in the
+  suites.
+- 50 words are varied by nothing. Each was read [code]. None is state that a function can
+  meet: 16 are halves that are never needed (the upper half of a 32-bit number that stays
+  below 65,536, or the offset half of a pointer); 13 are dead (written and never read, or read
+  with nothing that sets them); 13 are fixed entries or parts of tables; 8 live inside one
+  call or between the timer and the input routine.
+- What the upper halves mean for the suites: no suite has a take of 65,536 events, a file or
+  a MIDI file chunk of 65,536 bytes, or a take that starts at tick 65,536 or later. libseq
+  keeps these numbers in 32 or 64 bits.
+- Some dead words show what 1.01 prepared and never used: a mask of input channels that
+  nothing sets, error bits of the input that nothing reads, a count of held input notes that
+  nothing reads, and the Full Frame message of time code (How the engine follows time code).
 
 ## Open
 

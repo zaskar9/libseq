@@ -1616,6 +1616,66 @@ in 72, and in each of those the DLL crashes, waits for ever, or goes on with som
 was destroyed. The eleven sections took six steps and gave seven suites. Not one of them
 was what its one-line description had said.
 
+### 71. What "open" is, and an opening that fails (2026-11-29)
+
+Question C1 asked what the engine keeps as its open state, and which functions test it.
+Scripts had found a count, the closed ports, the timer and a tempo, each by accident. The
+code was read to see whether the list was complete. It was. The open state is a count of
+openings, a flag for the first opening, a flag that says the engine is up, the numbers of
+open output and input ports, the engine's own copy of the output count, and the timer's flag
+and gate. Only `SeqOpen`, `SeqClose` and the DLL's exit routine read the count. All short
+messages go out through one routine and all sysex through another, and each refuses a port
+that is not open. Nothing in libseq changed.
+
+The reading showed one thing no script had tried: an opening can fail. A device that cannot
+be opened brings up a message box, then the dialog "Select MIDI Devices". When that is given
+up, `SeqOpen` returns 0 and the opening is not counted. libseq could not refuse an opening.
+Now the platform's `opened` returns whether it worked, in C++, C and Swift, and
+`Engine::open` returns false without counting. Suite `openfail`.
+
+### 72. Every word of the data segment (2026-11-29)
+
+S1 was the last open question: which state does each function read, and which does it
+change? The fear behind it was the behaviour nobody had thought to ask about.
+
+Three things were joined. The code gave, for every routine, the fixed addresses it reads and
+writes, and the exported functions that lead to it. Only addresses and names were kept. The
+whole data segment was read in each of the 21 states of the matrix. And all suites ran under
+watch once more, 136 of them, to see which bytes each call changes.
+
+The result is `state/access-101.md`: 284 words outside the sequences, and the fields of a
+sequence. 114 words differ between states of the matrix, so every function is called with
+them at another value. 120 more are changed by calls in the suites. 50 are varied by
+nothing. Each of those was read. Sixteen are halves that are never needed, such as the upper
+half of an event count that stays below 65,536. Thirteen are dead: written and never read,
+or read with nothing that could set them. Thirteen are fixed entries or parts of tables.
+Eight live only inside one call, or only between the timer and the input routine. None is
+state that a function could meet and that no suite has varied.
+
+So the table found no hidden state. It found two other things, in the next chapter.
+
+### 73. A start on the beat, and a message that cannot arrive (2026-11-29)
+
+One of the words nothing varied belongs to time code. It says whether the frame of the label
+at the lock is odd. Every suite had code that begins at an even frame. A probe with code from
+frame 1 agreed with libseq. A probe from frame 51 did not: the DLL played a note that libseq
+left out.
+
+The odd frame was not the cause. With that label the target of the chase fell exactly on a
+MIDI beat, for the first time in any probe. The start position after a lock was known as
+"one MIDI beat past the target, rounded down". The DLL starts at the first MIDI beat at or
+after the target, and a target on a beat starts there. libseq started one beat late and
+skipped what lay between. The time of the target must be taken exactly for this, so libseq
+now computes it in whole numbers. Suite `codebeat`.
+
+The other word says "a Full Frame message has come". The input routine has a path for the
+time code Full Frame message: a start that waits would lock at its time with the next
+quarter frame. Probes sent the message and nothing happened. The code says why. The driver
+delivers sysex only during `SeqReceiveSysxBank`. The engine then feeds the bytes of a
+universal message to the input routine one by one, and the F0 arrives as a byte of a port
+that does not exist. The routine never sees the message begin. The path is there, and
+nothing can reach it. libseq ignores the message, as it did.
+
 ## In this folder
 
 | File | Content |
@@ -1623,7 +1683,7 @@ was what its one-line description had said.
 | `installation-media.md` | Step 1: the files on the installation disk, the API by group, the `.WRK` format |
 | `alternatives.md` | Step 2: the questions left after step 1 and how running the program answered them |
 | `code-reading.md` | Step 21: the protocol for watching the DLL run and for reading its code, and the log of the questions asked that way |
-| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch. Step 26: the clock's state there, byte by byte. Step 30: the metronome's words |
+| `state/` | Step 24: what each function changes in the DLL's data segment, from the suites run under watch. Step 26: the clock's state there, byte by byte. Step 30: the metronome's words. Chapter 72: who reads and writes which word (`access-101.md`, full lists in `access-101.tsv`) |
 | `ttsseq-api.md` | Everything known about the engine's interface and behaviour, with the source of each statement |
 | `api-catalogue.md` | Every export of the three versions with its ordinal and argument size |
 | `signatures.md` | Call layouts and result types, as the oracle scripts use them |

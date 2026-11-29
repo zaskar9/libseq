@@ -182,8 +182,8 @@ day, and the working listings were deleted. C2 and C6 were approved after it, re
 on the same day, and their working listings were deleted too. C5, C7 and C3 were approved for
 reading on the same evening, read and closed that night, and their working listings were
 deleted. C4 and C8 were approved after those, read and closed on 2026-11-28 as well, and their
-working tools and listings were deleted. C1 was read and closed on 2026-11-29. Still open: the
-state survey S1.
+working tools and listings were deleted. C1 was read and closed on 2026-11-29, and the state
+survey S1 on the same day. No question is open.
 
 ### Level 1 first (no watching or reading needed yet)
 
@@ -229,18 +229,51 @@ This addresses the real problem, the behaviours we did not know to ask about. It
 question, but it touches all 158 functions, so it is wider than any other entry. C1 and C2 are
 parts of it. C4 also touches every function, but only where it returns.
 
-Status: open (approved 2026-11-27). The half "which states it changes" has a first table from
-the snapshots, `state/changes-101.md`. Of the 154 functions the suites call, 90 changed nothing in
-the data segment in any call. Of the states behind the bytes, three groups are named
-(`state/clock-101.md`): the clock's, the metronome's and the take's. The others are not yet.
-The half "which states it tests" has the state matrix as its first answer: the DLL's answers
-are in `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in
-which libseq differs. On 2026-11-29 those are 72 of 4,389, and in all 72 the difference is
-on purpose: the DLL crashes there, waits for ever, or goes on with something destroyed. None
-is open. In all other sections libseq answers as the DLL does. The six states
-that this paragraph used to name as missing are built. That says nothing about states nobody
-has named: a punch-in in progress, a take that waits for sync, a step recording with events
-taken, a second program. Access records would show the states nobody has thought of.
+Status: closed 2026-11-29. The result is `state/access-101.md`, with the full lists in
+`state/access-101.tsv`. It has one row for each word. `state/access-101-functions.tsv` has one
+row for each function, as the question asked.
+
+How it was done:
+
+- Level 3, for every routine but the C runtime's: the fixed addresses of the data segment
+  that its instructions read, test or write, and the exported functions from which calls
+  lead to it. A tool collected these; only addresses, sizes and function names were kept.
+  This is wider than the reading approved at first (paths that never run), and narrower in
+  kind: no algorithm was read for it.
+- Level 2: the whole data segment, read in each of the 21 states of the state matrix at the
+  place where the matrix makes its calls; and all 136 suites run under watch
+  (`state/changes-101.md` is the table of that run).
+- Level 3 again, for the 50 words that neither the matrix nor a suite varies: the places that
+  write and read each, to say what it is. For two words of the time code this led into the
+  input routine's path for Full Frame messages and into the routine that takes messages from
+  the driver.
+
+What was found:
+
+- 284 words outside the sequences. 114 differ between states of the matrix. 120 more are
+  changed by calls in the suites. Of the other 50, none is state that a function can meet:
+  halves that are never needed, dead words, fixed entries and parts of tables, and words that
+  live inside one call or between the timer and the input routine.
+- The fields of a sequence that the code names: all varied, but for the offset halves of
+  pointers and the upper half of the number of markers.
+- The start position after a time code lock is the first MIDI beat at or after the target
+  [probe]. libseq started a beat late when the target fell on a beat. Suite `codebeat`.
+- A time code Full Frame message cannot reach the path the engine has for it [code, watch;
+  no suite, since nothing can be seen]. `ttsseq-api.md`, How the engine follows time code.
+
+What the table does not say is in its last section: words reached only through a pointer or
+an index, memory outside the data segment, what happens inside a call, and the C runtime.
+
+The words that only the suites vary (120) are the candidates for further states of the
+matrix. That is not needed to close S1: each has a suite that changes it.
+
+No listing was kept. The working tools stay on the machine until the developer has read the
+table, in case it must be made again, and are deleted then.
+
+The state matrix: the DLL's answers are in `tests/data/ttsseq/101/matrix`, and
+`tests/runner/matrix101.txt` lists the sections in which libseq differs. On 2026-11-29 those
+are 72 of 4,389, and in all 72 the difference is on purpose: the DLL crashes there, waits
+for ever, or goes on with something destroyed.
 
 ## Later versions
 
