@@ -1508,10 +1508,113 @@ probe answered "? @load" and went on. So in the state `waitclock`, recorded two 
 the load had never been made, and both the DLL's output and libseq's said so in the same
 words. The renderer expands it now, and the section was recorded again.
 
-Of the 1,463 new sections libseq differs in 47. In 36 the DLL crashes or waits for ever.
-Eleven are open and listed: a message 2 that the event procedure gets when a string event
-is copied, which nobody knew of; four calls during a count-in or the auto-shuttle; where the
-timer's runs lie after a load; a bank created during a save.
+Of the 1,463 new sections libseq differed in 47. In 36 the DLL crashes or waits for ever.
+Eleven were open and listed (chapters 66 to 70 close them): a message 2 that the event
+procedure gets when a string event is copied, which nobody knew of; four calls during a
+count-in or the auto-shuttle; where the timer's runs lie after a load; a bank created during
+a save.
+
+### 66. A message nobody had seen (2026-11-29)
+
+The first of the eleven open sections was in the state "rings". `SeqGetEvtCopy` called the
+event procedure with a message 2. Message 1 plays a string event, 3 frees it, 4 and 5 load
+and save it. Message 2 had never come up in any trace or suite.
+
+A program keeps its own data behind a string event, so a copy of the event needs a copy of
+that data. Message 2 tells the procedure that a copy was made and hands it the copy. The DLL
+sends it from four functions: `SeqGetEvtCopy`, `SeqCloneStream`, `SeqInsertRange` and
+`SeqMergeStreams`, for every string event of a kind registered without flag 2, in the order
+of the new stream. The procedure may answer 0, and then the copy is refused. What each
+function does then is different, and none of it is tidy: a refused insert frees the copies
+made before it twice when the destination had events, and the destination is gone without
+its own string events freed. libseq does the same, since a program written for the DLL
+counts on what it frees. Suite `eventcopy`.
+
+### 67. A bank needs a number (2026-11-29)
+
+The section in the state "savecb" said: a sysex bank created inside the save callback is not
+reported as progress. It looked like a matter of when the banks are counted. It was a matter
+of which banks are saved at all.
+
+A save writes a bank only when its number is from 0 to 255. `SeqCreateSysxBank` gives a new
+bank the number -1, and the program sets a number later. A bank without one is left out of
+the file, with no word to the callback, though the percentages count it. libseq had written
+every bank, with -1 cut to 255. The corpus could not show this: every bank in a file has a
+number, or it would not be in the file.
+
+The probes that followed found a second bank chunk. The old one holds a number below 64 on
+port 0. Anything else goes into chunk 20, with a wider number and length and the port in
+four bits. 1.01 writes it and reads it back. Suite `banksave`, 13 saved files compared byte
+by byte.
+
+### 68. The load that left the timer alone (2026-11-29)
+
+1.01 starts its timer again at every Cakewalk load. Two sections disagreed: a load from a
+count-in's callback, where libseq's clicks came 1 ms late, and a load during a playback with
+a string event waiting, where Now was 5 ticks off. One cause was suspected for both.
+
+It was one cause. The DLL starts the timer again only while the transport does not run. Loads
+at an odd millisecond in seven states showed it in the time of the next playback's first
+note. The test is not `SeqExpired`: a take that `SeqPlayStop` has stopped is not expired, and
+there the load does start the timer. The byte that counts the timer's starts settled the
+two states that no playback can show, a start that waits for MIDI Start or for time code.
+Suite `loadtimer`.
+
+### 69. Counting in, counting down (2026-11-29)
+
+Three sections were calls from the callback of a count-in: `SeqSetNow`, `SeqPlayStop`, and
+auto-stop turned on.
+
+The first and the third were quick. `SeqSetNow` moves Now and the count-in goes on; the take
+begins at the new Now with the streams where the start had put them. The auto-stop is read
+when the take plays, not when it is started. On the way a small thing fell out: past its
+auto-stop time a playback does not follow the tempo map (suite `stoptempo`).
+
+`SeqPlayStop` was not quick. The DLL sends the stop output and then counts in to the end as
+if nothing had happened. After that the position runs, the metronome clicks, and nothing
+plays, for as long as one waits. The functions see a stopped take; only `SeqPlayStart` gets
+out. libseq got a second word for it: `playing()` is what the functions see, `running()` is
+what the timer does.
+
+That reproduced every probe made from a freshly loaded DLL. The suite, thirty sections in
+one process, did not agree: after a take that had ended at its stop time, the stopped
+count-in ended one timer run sooner in the DLL. After another kind of section it ended one
+run later. Nothing visible from outside said why, so the data segment was read at every
+millisecond. A word at 01E2 counts the count-in's ticks down. Each step of the position takes
+its length off, and the step that was pending when the count-in began takes its whole
+length, however little of it was left. The stop adds what had gone by of that step, so
+those ticks count twice. Five values were seen, 0, +1, -1, -2 and -3, and one rule gives all
+five. The beats left that the callback gets are that countdown in whole beats, which is
+simpler than the rule libseq had and gives the same numbers.
+
+The watch found one more thing that no suite had caught. A start begins with a tick in
+place. A timer start right after it does not add a second tick at once, as libseq did. It
+only shows when a start, a stop and `SeqSetPlayingSeq` come within one millisecond, which a
+suite of many sections does by itself. Suite `countcalls`.
+
+### 70. Parameters that are read while it plays (2026-11-29)
+
+The last two sections were in the auto-shuttle. Setting the stop time to 1 made the DLL play
+the note at tick 0 over and over. `SeqSetPPQ` left Now where libseq did not expect it.
+
+libseq noted the auto-stop and shuttle parameters at the start of a playback. The DLL reads
+them at every step. Twenty-six probes set them during playbacks and started playbacks with
+odd settings. At a step at or past the stop time the playback wraps or stops, by the flags
+as they are then. The wrap is the engine's own `SeqRewind`, which goes to the rewind time,
+or to 0 when Now is there already. That explains the stop time of 1: from the rewind time
+the next step is past the stop again, Now is the rewind time, and the rewind goes to 0.
+There the note at tick 0 plays, and the next step wraps once more.
+
+Three things in libseq were wrong apart from the reading. It wrapped at the end of the song
+when auto-stop was off; the DLL never wraps without auto-stop. It did not loop when the
+start lay past the stop time. And `SeqSetPPQ` did not rescale the rewind time and the stop
+time, which was the second section. Two more suites show that none of this happens on MIDI
+clock or on time code. Suites `shuttlelive`, `autoclock`, `autocode`.
+
+With that the state matrix has no open section. Of 4,389 calls in 21 states libseq differs
+in 72, and in each of those the DLL crashes, waits for ever, or goes on with something that
+was destroyed. The eleven sections took six steps and gave seven suites. Not one of them
+was what its one-line description had said.
 
 ## In this folder
 

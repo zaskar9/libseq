@@ -98,7 +98,18 @@ below apply to it. What level 2 finds is marked `[watch]` in `ttsseq-api.md`, wh
   crashed in three of those too, where a file callback destroys the sequence being loaded or
   saved, and was fixed. One state was wrong as a whole in libseq, the count-in, which led to
   the finding that the count-in is the metronome (`ttsseq-api.md`, The count-in). Eleven
-  sections are open.
+  sections were open. They were closed on the same day, each with a rule and a suite (story,
+  chapters 66 to 70): a message the event procedure gets when a string event is copied; which
+  sysex banks a save writes; when a load starts the timer; three calls from a count-in's
+  callback; and the auto-stop and auto-shuttle parameters, which the DLL reads while it plays.
+- **The count-in's countdown** (2026-11-29). A `SeqPlayStop` from a count-in's callback gave
+  count-ins that ended one timer run sooner or later than libseq's, depending on what had
+  played before. Probes from outside could not say why. The data segment was read at every
+  millisecond of the count-in, and before and after the stop (`peek`, and `snap` and `diff`
+  inside the callback): a word counts the count-in's ticks down, and the stop changes it by
+  what has gone by of the pending step (`state/clock-101.md`; `ttsseq-api.md`, The count-in).
+  The same watch showed that a timer start after a start that no run has followed counts no
+  second tick at once.
 - **The clock on time code** (2026-11-28). The matrix left ten calls open in each of the two
   states on time code. T and U were read after every run of playbacks on time code (`peek`
   between waits of 10 ms): the code sets the time that has run, and the ticks are counted as
@@ -223,9 +234,9 @@ the data segment in any call. Of the states behind the bytes, three groups are n
 (`state/clock-101.md`): the clock's, the metronome's and the take's. The others are not yet.
 The half "which states it tests" has the state matrix as its first answer: the DLL's answers
 are in `tests/data/ttsseq/101/matrix`, and `tests/runner/matrix101.txt` lists the sections in
-which libseq differs. On 2026-11-29 those are 83 of 4,389. In 72 the difference is on purpose:
-the DLL crashes there, waits for ever, or goes on with something destroyed. Eleven are open
-(`ttsseq-api.md`, Open). In all other sections libseq answers as the DLL does. The six states
+which libseq differs. On 2026-11-29 those are 72 of 4,389, and in all 72 the difference is
+on purpose: the DLL crashes there, waits for ever, or goes on with something destroyed. None
+is open. In all other sections libseq answers as the DLL does. The six states
 that this paragraph used to name as missing are built. That says nothing about states nobody
 has named: a punch-in in progress, a take that waits for sync, a step recording with events
 taken, a second program. Access records would show the states nobody has thought of.
