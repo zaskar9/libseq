@@ -151,6 +151,44 @@ On opening its port each engine sends Local Control Off (CC 122 = 0) on all 16 c
   patch, volume and pan, and a recording with its count-in run as usual and send nothing; the
   recording takes nothing, since the input is closed too. What was set while closed is not sent
   when the ports open.
+- **What the open state is, and who reads it** [code, read for question C1 of
+  `code-reading.md`]. The engine keeps six things for it. Every place in the code that names
+  one of them was found with a tool, and the bytes of the code were searched for their
+  addresses as a second check, so the list is complete:
+  - The count. Only `SeqOpen`, `SeqClose` and the routine Windows calls when the DLL is
+    unloaded read it. `SeqOpen` opens when the count is exactly 0 and then adds 1; `SeqClose`
+    takes 1 off and shuts down when the result is exactly 0. No other function looks at it.
+  - The flag for the first `SeqOpen` call (below). Only `SeqOpen` reads it.
+  - The number of output ports that are open, 0 while closed. Three places read it.
+    `SeqGetPortName` gives an empty name when it is 0. Every short message of the engine
+    goes out through one routine, and every sysex message through another; each refuses a
+    port that is not below this number and returns 0. So while the ports are closed nothing
+    can go out, whichever function asks, and no function has to know. That is why the calls
+    "work on as if" (above).
+  - The number of input ports that are open. The routines behind `SeqReceiveSysxBank` read
+    it: with none, no buffer is handed to the driver, and the call answers -4 (suite `closed`).
+  - A copy of the number of output ports for the engine's own use, at least 1, set at every
+    opening and kept through a close. The routine that keeps the table of notes on reads it:
+    a port not below it gets nothing and is not remembered. This is the "port that is not
+    there" of Playback.
+  - Whether the timer runs, and a gate in front of the timer's work. The routines that
+    start and stop the timer read the first. The timer's handler reads the gate: with the
+    gate closed a run takes the input and leaves the clock alone. The opening opens the
+    gate and the close closes it. Three internal routines close it while they work and open
+    it again; they are reached from `SeqPlayStart`, `SeqPlayStop`, `SeqRecordStart`,
+    `SeqRecordStop`, `SeqIdle`, `SeqSetPlayingSeq`, `SeqSetSrcClock` and the Cakewalk load.
+    In virtual time a call takes no time, so no script can see a run fall into such a
+    moment.
+- **An opening can fail** [code; then tried on the DLL by hand]. The opening reads the port
+  assignment from `TTSSEQ.INI` and opens each device. When one cannot be opened, the engine
+  shows a message box ("Twelve Tone Systems Sequencer Engine"), closes what it had opened and
+  shows its device dialog ("Select MIDI Devices"); with no output port assigned at all it
+  shows the dialog at once. When the dialog is given up, `SeqOpen` returns 0 and the count
+  stays 0, so the next `SeqOpen` tries again. Tried with an INI that names a device that
+  does not exist: box, dialog, Escape, and `SeqOpen` returned 0 twice; after two `SeqClose`
+  calls the next `SeqOpen` returned 1 without opening anything, as the count says. There is
+  no suite for it yet: libseq's platform has no way to refuse an opening, and its `SeqOpen`
+  always returns 1.
 - Before the first `SeqOpen` the engine answers calls, but it is not set up. The first
   `SeqOpen` call ever clears the table of sequences, whatever the count: sequences created before
   it are gone (their handles are given out again), with nothing freed. The thru settings, the
