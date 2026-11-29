@@ -29,6 +29,7 @@ ok   files: midi: 118 messages in the same order; files: 136 identical
 ok   hmsfclamp: midi: 16 messages in the same order
 ok   idlerings: midi: 39 messages, times within 0.0 ms
 ok   lifecycle: midi: 16 messages in the same order
+ok   loadtimer: midi: 313 messages, times within 0.0 ms
 ok   mapgrow: midi: 216 messages, times within 0.0 ms
 ok   markers: midi: 22 messages in the same order
 ok   memfiles: midi: 19 messages in the same order; files: 1 identical
@@ -126,4 +127,4 @@ ok   timecode: midi: 20 messages in the same order
 ok   transport: midi: 110 messages, times within 0.0 ms
 ok   varsblock: midi: 16 messages in the same order; files: 4 identical
 ok   waiting: midi: 48 messages in the same order
-128 of 128 suites agree
+129 of 129 suites agree

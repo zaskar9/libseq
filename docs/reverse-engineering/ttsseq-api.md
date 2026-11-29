@@ -903,11 +903,23 @@ calls and code). Ticks below are at 120 ppq; a MIDI clock (`clk`) is ppq / 24 ti
     note.
   - A second `SeqOpen`, and the `SeqClose` that takes it back, leave all three [watch].
 - When the timer starts (the opening of the ports, `SeqSetPlayingSeq` with any handle, every
-  Cakewalk load that succeeds) the next run counts a tick at once, whatever the tempo is by
-  then, and counts on from that moment: "from one tick before". A playback start after it
+  Cakewalk load that succeeds while the transport does not run) the next run counts a tick at
+  once, whatever the tempo is by then, and counts on from that moment: "from one tick before". A playback start after it
   counts from there (a start right after a load with closed ports, suite `openclose`). A MIDI
   file load does not start the timer [watch: the byte that counts the timer's starts; suite
   `clockreg`]. Seen in the MIDI Clocks of the sync output and in every count-in.
+- A Cakewalk load while the transport runs leaves the timer alone [probe, suite `loadtimer`].
+  The second song was loaded at an odd millisecond in each state, and the first note of the
+  next playback shows where the timer's runs lie. During a playback, a take, a count-in and a
+  playback that has reached its end and waits for `SeqIdle`, the runs stay where they were and
+  no tick is counted. With nothing running, and with a take that `SeqPlayStop` or
+  `SeqRecordStop` has stopped, the load starts the timer again. So the test is whether the
+  transport runs, not `SeqExpired`. A start that still waits for MIDI Start or for time code
+  counts as running: a load from its callback leaves the timer alone [watch: the byte that
+  counts the timer's starts goes up at a load while stopped and stays at a load during a
+  playback and at one from either wait; no suite shows the two waits, since the only call
+  that goes back to the internal clock afterwards starts the timer itself]. libseq had started
+  the timer at every load.
 - E starts at 0 at the first `SeqOpen` and carries over `SeqClose` and the next `SeqOpen` (a
   hundred close and open cycles at every millisecond phase; suite `countins`). Starting again at
   every `SeqOpen` puts the second cycle's first click 10 ms early.
@@ -2379,9 +2391,6 @@ answers 0 or does nothing, and where 1.01 tests it answers as 1.01 does. It show
 - Found by the state matrix on 2026-11-29 in its seven new states, and not in libseq yet
   [probe]. Each is one call in one state; none has a suite or a rule so far
   (`tests/runner/matrix101.txt` lists the sections as OPEN):
-  - A Cakewalk load restarts the timer. Called 1 ms into a count-in, it leaves the DLL's timer
-    runs where they were; libseq's move by 1 ms. Called in a playback in which a string event
-    waits for `SeqIdle`, it leaves Now 5 ticks apart. Probably one cause.
   - `SeqSetPPQ` during a playback in the auto-shuttle: Now differs afterwards.
   - The stop time (parameter 27) set to 1 during a playback in the auto-shuttle: the DLL plays
     on, libseq ends the playback.

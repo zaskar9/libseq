@@ -799,6 +799,17 @@ void Engine::restartTimer() {
     }
 }
 
+void Engine::restartTimerForLoad() {
+    // 1.01 starts its timer again at every Cakewalk load, but not while the transport runs: a
+    // load during a playback, a take or a count-in leaves the timer's runs where they are and
+    // counts no tick (suite loadtimer). A take that SeqPlayStop or SeqRecordStop has stopped
+    // does not run. A start that waits for its sync does: a load from its callback leaves the
+    // timer alone too (watched: the DLL's count of timer starts stays).
+    if (!player_->playing() && !player_->waiting()) {
+        restartTimer();
+    }
+}
+
 int Engine::syncPort() const noexcept {
     const int ports = platform_ != nullptr ? platform_->outputPorts() : 0;
     return options_.syncOutputPort >= 1 && options_.syncOutputPort <= ports ? options_.syncOutputPort - 1 : 0;

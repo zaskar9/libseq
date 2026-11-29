@@ -773,6 +773,7 @@ private:
     unsigned flywheel_ = 5;    // FlywheelAmount, tenths of a second
     /// The timer starts again (SeqSetPlayingSeq, a load).
     void restartTimer();
+    void restartTimerForLoad();
     /// The input that came in since the last run, taken at this run.
     void takeInput();
     void takeChannelInput();

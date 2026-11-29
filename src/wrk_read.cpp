@@ -400,7 +400,7 @@ private:
 } // namespace
 
 SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const FileProc& callback) {
-    restartTimer(); // 1.01 starts its timer again around every load
+    restartTimerForLoad();
     std::vector<std::uint8_t> data;
     try {
         data = bytes::readFileBytes(path.string());
@@ -412,7 +412,7 @@ SeqHandle Engine::loadCakewalkFile(const std::filesystem::path& path, const File
 }
 
 SeqHandle Engine::loadCakewalkMemory(const std::span<const std::uint8_t> bytes, const FileProc& callback) {
-    restartTimer();
+    restartTimerForLoad();
     return loadCakewalk({bytes.begin(), bytes.end()}, callback);
 }
 
