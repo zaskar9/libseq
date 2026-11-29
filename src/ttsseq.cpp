@@ -1340,8 +1340,8 @@ uint16_t SeqSetMarkerName(const HSEQ seq, const uint32_t index, const char* name
     if (s == nullptr || index >= s->markers.size()) {
         return 0;
     }
-    s->markers[index].name = str(name);
-    return 1;
+    // an empty name is set and answers 0; one of more than 127 characters becomes empty
+    return s->markers[index].setName(str(name)) ? 1 : 0;
 }
 
 uint16_t SeqGetMarkerName(const HSEQ seq, const uint32_t index, char* buffer, const uint16_t size) {
@@ -1380,7 +1380,7 @@ uint16_t SeqInsMarker(const HSEQ seq, const char* name, const uint32_t time, con
         return 0;
     }
     libseq::Marker m;
-    m.name = str(name);
+    m.setName(str(name));
     s->setMarkerTime(m, time, smpteLock != 0);
     s->insertMarker(std::move(m));
     return 1;

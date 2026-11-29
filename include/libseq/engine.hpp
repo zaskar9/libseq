@@ -174,6 +174,13 @@ private:
 /// A marker. A locked marker keeps a frame instead of a tick, so its tick follows the tempo map and
 /// the frame rate (Sequence::markerTime).
 struct Marker {
+    /// SeqSetMarkerName, and the name SeqInsMarker gives: a name of more than 127 characters
+    /// becomes an empty one. False for an empty name, which is set all the same.
+    bool setName(std::string text) {
+        const bool given = !text.empty();
+        name = text.size() > 127 ? std::string{} : std::move(text);
+        return given;
+    }
     std::string name;
     Tick time = 0;           // unlocked
     std::uint32_t frame = 0; // locked
