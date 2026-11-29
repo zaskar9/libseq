@@ -4,6 +4,7 @@ Catalogue of the Twelve Tone sequencer engine, versions 1.01, 2.10 and 3.00. Eve
 comes from one of these sources, named in brackets:
 
 - [exp] the DLL's export table;
+- [file] the DLL file's header and the text strings in its data;
 - [sweep] Wine's tracer measuring how many argument words a function removes from the stack when
   `ttsprobe` calls it (the size is the callee's own, whatever the caller pushed);
 - [trace] what the demo, Cakewalk Apprentice 1.04 or Cakewalk Professional 2.00 pass and get back (`traces/`);
@@ -12,8 +13,7 @@ comes from one of these sources, named in brackets:
   while the probe calls it;
 - [watch] the DLL watched while a probe script runs: its data before and after a call, the data
   a call reads and writes, the code it executes (`code-reading.md`, level 2; `state/`);
-- [code] the DLL's code read for a logged question (`code-reading.md`, level 3). Nothing carries
-  this mark yet.
+- [code] the DLL's code read for a logged question (`code-reading.md`, level 3).
 
 `api-catalogue.md` lists every export with its ordinal and size per version. Sizes are in 16-bit
 words; a far pointer or a 32-bit value is two words, written high word first (as the tracer
@@ -25,6 +25,40 @@ The module description in the NE header of all three DLLs (the first entry of th
 names table, next to the exports) reads "Twelve Tone Systems Seqencer Engine", with the typo
 [exp]. So `TTSSEQ` is Twelve Tone Systems plus SEQ for sequencer, and the library is named
 `libseq` after the part that is not the company.
+
+## The tools that built it
+
+What the files say about how they were built, from their headers and text strings [file]:
+
+| DLL | Linker version in the NE header | C runtime messages in the data |
+|---|---|---|
+| 1.01 (1992) | 5.10 | `R6000`, `R6003`, `R6009`, `M6101` and following |
+| 2.10 (1993) | 5.50 (`installation-media.md`) | not looked at again |
+| 3.00 | 5.50 | the same and `R6018` |
+
+The messages are those of Microsoft's C runtime. 1.01 and 3.00 expect Windows 3.10. The header
+names the linker, not the compiler, so the compiler is an inference:
+
+- LINK 5.10 came with Microsoft C 6.0 (1990). Its successor, Microsoft C/C++ 7.0 (April 1992),
+  came with LINK 5.31. So 1.01 was most likely built with Microsoft C 6.0. A newer compiler
+  with the older linker cannot be ruled out. The program of Cakewalk Apprentice 1.04 has the
+  same linker version.
+- LINK 5.50 lies between C/C++ 7.0 and Visual C++ 1.5 (LINK 5.60), which fits Visual C++ 1.0
+  (1993). The engine moved to newer tools between 1.01 and 2.10.
+- One thing from the code agrees [code]: the engine's internal routines get their arguments in
+  registers. That is the `_fastcall` convention, which was new in C 6.0.
+
+Why it matters here: Microsoft C 6.0 compiled C only and had no inline functions. Microsoft
+announced inlining for C with version 7.0. Where 1.01's code repeats the same instructions in
+many functions, the source had a macro or a plain expression, not an inline function (Handles
+the engine does not hold).
+
+References: a bug report of August 1990 names "Microsoft C 6.0 with its linker 5.10"
+(<https://www.tuhs.org/Usenet/comp.lang.c/1990-August/033666.html>); the tools of C/C++ 7.0
+(<https://www.edm2.com/index.php/Microsoft_C/C%2B%2B>); the linker banner of Visual C++ 1.5
+(<https://gunkies.org/wiki/Visual_C%2B%2B_1.5>); an announcement of C/C++ 7.0 from March 1992,
+which lists "full inlining capabilities for C and C++" among what is new
+(<https://discmaster.textfiles.com/view/28952/ProfitPress-MegaCDROM2.B6I/MAGAZINE/MISC/NEWS0392.ZIP/MSC70WIN.TXT>).
 
 ## How the versions differ
 
@@ -2196,8 +2230,12 @@ stores such a handle untested (`SeqSetPlayingSeq`, suite `playingseq`). Question
 code: how does a handle become an address, and which functions test it first? [code, then the
 suites `nohandle` and `ninthseq`]
 
-**There is no lookup routine.** Every function does the arithmetic itself, with the same few
-instructions each time:
+**The compiled code has no lookup routine.** Every function does the arithmetic itself, with
+the same few instructions each time. The source will have had it once, as a macro or as plain
+indexing into an array of structures, and the compiler put it wherever it was used. An inline
+function would compile to the same, but the compiler that most likely built 1.01 had none (The
+tools that built it). The tests listed further down are not part of it: each stands in the
+function that makes it. This is what the repeated instructions do:
 
 - A sequence handle is a number from 1 to 8. The sequences lie in the data segment, in 8 places
   of 2107 bytes. A function multiplies the handle by 2107 and adds the fixed address of the
@@ -2208,8 +2246,9 @@ instructions each time:
   global memory of its own. The function takes the pointer from the table and follows it.
   `SeqDestroyStream` frees the block and sets the entry to null.
 - A sysex bank handle is built the same way, with a second table of 256 far pointers.
-- Handle 0 is not an empty place. Multiplied, it points at the 2107 bytes before the first
-  place, where the engine keeps other variables. A function that takes sequence 0 without a
+- Handle 0 is not an empty place. The first place is handle 1, and the compiler folded the
+  "minus one" into the fixed address. So handle 0, multiplied, points at the 2107 bytes before
+  the first place, where the engine keeps other variables. A function that takes sequence 0 without a
   test reads those as if they were a sequence.
 
 **What marks a place as taken.** The first word of a place is the Windows task that created

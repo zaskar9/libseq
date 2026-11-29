@@ -1436,16 +1436,19 @@ high word. For the others the log says plainly that the finding is from the code
 Question C8 asked what the engine does with a handle it does not hold. The scripts knew two
 answers, a crash and garbage, and neither says anything about the cases that happen to work.
 
-The log named "the handle lookup that the functions share" as what may be read. There is no
-such routine. Every function turns its handle into an address itself: multiply the sequence
-number by the size of a place, add the address of a field; for a stream, take a far pointer
-from the place's table and follow it. The same few instructions stand in about 350 places.
-So the reading became a search. A tool found each of those places in every exported function
+The log named "the handle lookup that the functions share" as what may be read. The compiled
+code has no such routine. Every function turns its handle into an address itself: multiply
+the sequence number by the size of a place, add the address of a field; for a stream, take a
+far pointer from the place's table and follow it. The same few instructions stand in about
+350 places. The source will have had it once, as a macro or as plain indexing into an array,
+and the compiler put it wherever it was used. An inline function would look the same, but
+1.01's header names the linker that came with Microsoft C 6.0, and that compiler had no
+inline functions (`ttsseq-api.md`, The tools that built it). So the reading became a search. A tool found each of those places in every exported function
 and showed what comes around it, and only that was read.
 
 The answer is short. No function tests a sequence handle. Of all the stream functions one
 tests whether the stream is there, `SeqDestroyStream`. The sysex bank functions are the
-careful ones: ten of fourteen test. Whoever wrote the banks wrote differently.
+careful ones: ten of fourteen test.
 
 Three things came with it.
 
