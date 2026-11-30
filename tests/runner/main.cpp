@@ -1,6 +1,7 @@
 // ttsrun: runs a ttsprobe script (as rendered for one TTSSEQ version) against libseq.
 //
 //   ttsrun --songs DIR [--out OUT [--files FILES]] [--midi MIDI] SCRIPT [EXPECTED]
+//   ttsrun --departs LIST DLLDIR DEPDIR SUITE   (checks a suite's listed departures from the DLL)
 //
 // prints what the probe would print, or with EXPECTED compares it with the DLL's output (exit
 // status 1 on a difference, with the first differing line shown).
@@ -508,6 +509,111 @@ int runMatrix(Setup setup, const fs::path& file, const fs::path& exceptions) {
     return bad;
 }
 
+/// The departures of a patch release: `depDir` holds what libseq is to give for a suite where
+/// that is not what the DLL gave (`dllDir`), and `list` names, as "SUITE SECTION # why", the
+/// sections in which the two differ ("SUITE midi" for the MIDI output). A section is what
+/// follows a line "== TITLE" up to the next; SECTION is the beginning of its title. A saved
+/// file belongs to the sections that name it. Every section that differs must be listed, and
+/// every listed section must differ. Returns how many are not as listed.
+int checkDepartures(const fs::path& list, const fs::path& dllDir, const fs::path& depDir, const std::string& suite) {
+    const auto read = [](const fs::path& p) {
+        std::ifstream in(p, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    struct Section {
+        std::string title;
+        std::string text;
+    };
+    const auto split = [&](const fs::path& p) {
+        std::vector<Section> out{{"", ""}};
+        for (const std::string& l : lines(read(p))) {
+            if (l.starts_with("== ")) {
+                out.push_back({l.substr(3), ""});
+            }
+            out.back().text += l + '\n';
+        }
+        return out;
+    };
+    std::vector<std::string> listed;
+    std::ifstream x(list);
+    for (std::string l; std::getline(x, l);) {
+        l = l.substr(0, l.find('#'));
+        while (!l.empty() && l.back() == ' ') {
+            l.pop_back();
+        }
+        if (l.starts_with(suite + ' ')) {
+            listed.push_back(l.substr(suite.size() + 1));
+        }
+    }
+    const std::vector<Section> dll = split(dllDir / (suite + ".out"));
+    const std::vector<Section> dep = split(depDir / (suite + ".out"));
+    int wrong = 0;
+    if (dll.size() != dep.size()) {
+        std::cout << suite << ": " << dll.size() << " sections in the DLL's output, " << dep.size()
+                  << " in the departure's\n";
+        return 1;
+    }
+    // the saved files that differ, or are in one folder only
+    std::vector<std::string> files;
+    for (const fs::path& dir : {dllDir / suite, depDir / suite}) {
+        if (fs::is_directory(dir)) {
+            for (const auto& f : fs::directory_iterator(dir)) {
+                const std::string name = f.path().filename().string();
+                if (read(dllDir / suite / name) != read(depDir / suite / name) &&
+                    std::find(files.begin(), files.end(), name) == files.end()) {
+                    files.push_back(name);
+                }
+            }
+        }
+    }
+    std::vector<bool> used(listed.size(), false);
+    std::size_t differing = 0;
+    for (std::size_t i = 0; i < dll.size(); ++i) {
+        bool differs = dll[i].text != dep[i].text;
+        for (const std::string& f : files) {
+            differs = differs || dep[i].text.find(f) != std::string::npos || dll[i].text.find(f) != std::string::npos;
+        }
+        bool isListed = false;
+        for (std::size_t k = 0; k < listed.size(); ++k) {
+            if (listed[k] != "midi" && dll[i].title.starts_with(listed[k])) {
+                isListed = true;
+                used[k] = true;
+            }
+        }
+        if (differs) {
+            ++differing;
+        }
+        if (differs != isListed) {
+            std::cout << (differs ? "differs from the DLL and is not listed: " : "listed, but as the DLL's: ")
+                      << dll[i].title << '\n';
+            ++wrong;
+        }
+    }
+    const bool midiDiffers =
+        read(dllDir / (suite + ".midi")) !=
+        read(fs::exists(depDir / (suite + ".midi")) ? depDir / (suite + ".midi") : dllDir / (suite + ".midi"));
+    const auto midi = std::find(listed.begin(), listed.end(), "midi");
+    if (midi != listed.end()) {
+        used[static_cast<std::size_t>(midi - listed.begin())] = true;
+    }
+    if (midiDiffers != (midi != listed.end())) {
+        std::cout << (midiDiffers ? "the MIDI output differs from the DLL's and is not listed\n"
+                                  : "the MIDI output is listed, but is the DLL's\n");
+        ++wrong;
+    }
+    for (std::size_t k = 0; k < listed.size(); ++k) {
+        if (!used[k]) {
+            std::cout << "listed, but there is no such section: " << listed[k] << '\n';
+            ++wrong;
+        }
+    }
+    if (wrong == 0) {
+        std::cout << suite << ": " << differing << " of " << dll.size()
+                  << " sections differ from the DLL, all listed\n";
+    }
+    return wrong;
+}
+
 int main(int argc, char** argv) {
     Setup setup;
     fs::path files;
@@ -532,6 +638,8 @@ int main(int argc, char** argv) {
             matrix = argv[++i];
         } else if (a == "--except" && i + 1 < argc) {
             exceptions = argv[++i];
+        } else if (a == "--departs" && i + 4 < argc) {
+            return checkDepartures(argv[i + 1], argv[i + 2], argv[i + 3], argv[i + 4]) == 0 ? 0 : 1;
         } else {
             args.push_back(a);
         }
