@@ -18,6 +18,7 @@ one engine version, and each later release starts from the one before:
 | Release | Engine | Shipped with |
 |---|---|---|
 | 1.1.0 | `TTSSEQ.DLL` 1.01 | Cakewalk Professional for Windows demo (1992) |
+| 1.1.1 | 1.1.0, corrected | (branch `release/1.1`: the MIDI reader reads other programs' files rightly) |
 | 2.10.0 | `TTSSEQ.DLL` 2.10 | Cakewalk Apprentice for Windows 1.04 (1993) |
 | 3.0.0 | `TTSSEQ30.DLL` 3.00 | Cakewalk Professional for Windows 2.00 |
 
@@ -64,7 +65,9 @@ statement about the engine can be traced to what is behind it.
 The tests are the oracle suites of `tests/data/ttsseq/101`: `ttsrun` runs each suite's script against
 the library's C interface and compares what it prints, line by line, with what `TTSSEQ.DLL` 1.01 printed for the
 same script, and the MIDI it sends, message by message at the same millisecond. `tests/runner/suites101.txt`
-lists the suites; release 1.1.0 passes all 148 of them. The state matrix
+lists the suites; release 1.1.0 passes all 148 of them. Release 1.1.1 passes 145 of them and, for the
+three suites of the MIDI reader, the expectations in `tests/data/departures`, which differ from the
+DLL's recordings only in the sections listed there. The state matrix
 (`tests/data/ttsseq/101/matrix`) is tested the same way, with its exceptions in `tests/runner/matrix101.txt`.
 `build/tests/runner/ttsrun --songs tests/data/songs SCRIPT [EXPECTED]` runs one script by hand.
 
@@ -86,6 +89,9 @@ that make up its interface, 157 are functions of `ttsseq.h`; the last, the devic
 A first release 1.1.0 of 2026-11-10 was withdrawn on 2026-11-27: it passed every suite it had,
 but the suites had asked each function in one state only, and 1.01 behaves in ways they did not
 show (`docs/reverse-engineering/README.md`, step 20). It was released again on 2026-11-29.
+
+This branch, `release/1.1`, is release 1.1.1: 1.1.0 with two corrections to the reading of MIDI
+files, where 1.01 reads valid files of other programs wrongly (`CHANGELOG.md`).
 
 Next is release 2.10.0, built on top of it, one commit per change from 1.01 to 2.10. An earlier
 exploration (versions 0.1.0 to 0.8.1) is kept on the branch `archive/0.x`.

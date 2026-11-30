@@ -5,6 +5,58 @@ Each release implements one version of Twelve Tone's sequencer engine (`README.m
 what the DLL itself got wrong; it is made on a branch `release/X.Y`, and its entry here lists
 each correction with what the DLL does instead.
 
+## 1.1.1 (2026-11-30): the MIDI reader, corrected
+
+Release 1.1.0 with two corrections to the reading of Standard MIDI Files. Both are things
+TTSSEQ.DLL 1.01 gets wrong for valid files of other programs; the engine's own files never have
+them. Everything else is 1.1.0. The branch is `release/1.1`; `main` stays as the DLL has it.
+
+### Corrections
+
+1. **A meta event ends where its length says.** The length is read as a variable-length
+   number, as the MIDI file standard has it, and the reader goes on after that many bytes
+   whatever the event is. Of the events it knows it takes the bytes it knows: the first byte
+   of a port event (FF 21), the first three of a tempo (FF 51), the first two of a meter
+   (FF 58), the first of a key (FF 59). One that is too short for that is passed over. A
+   sequence number (FF 00) is passed over by its length.
+
+   *The DLL* reads one byte as the length, so a text of more than 127 bytes puts it out of
+   step. It reads no length for FF 00 and takes the two bytes after the type, so a file with a
+   sequence number (`FF 00 02 ssss`, or `FF 00 00`) is out of step from there: stray events,
+   or a load that fails. For port, End of Track, tempo, meter and key it reads the length
+   byte and then the size the standard gives, whatever the length said.
+
+2. **Every track the header counts is read.** When the first track has channel messages, or
+   an event that an event procedure took, it is stream 0, and the tracks after it are streams
+   1, 2 and so on.
+
+   *The DLL* then reads one track fewer than the header counts: the file's last track is lost.
+   (It compares the header's count with its stream number, which is one ahead in that case.)
+
+### Not corrected
+
+A name of more than 127 characters still makes a marker without a name, as `SeqSetMarkerName`
+has it: the text is now read in step, and that is all. And as in 1.01: every text in the first
+track is a marker; a division in SMPTE frames is read as a number of ticks; sysex messages are
+passed over unless an event procedure takes them; a track is read to its End of Track whatever
+its chunk's length says; the reader's event is not cleared between messages, so a program
+change keeps unused bytes of the message before it. Files that are not valid MIDI files get
+the errors they got, with these exceptions that follow from correction 1: `FF 00` without a
+length is no longer read in step, and an End of Track or a port event with a wrong length no
+longer puts the reader out of step.
+
+### How it is tested
+
+The DLL's recordings in `tests/data/ttsseq/101` are as they were made. For the three suites of
+the MIDI reader (`midisizes`, `midiother`, `midikinds`), `tests/data/departures` holds what
+libseq 1.1.1 gives, and `departures.txt` lists the sections in which that differs from the DLL,
+each with its reason: 25 of 108 sections, and the MIDI output of one suite. A test per suite
+(`departure_SUITE`) fails if the two differ anywhere else, or do not differ where listed. A C++
+test (`tests/cpp/midi_reader.cpp`) checks each correction on its own: a file with the event
+the DLL stumbles over must load exactly as the same file without it.
+
+All other 145 suites and the state matrix pass as in 1.1.0.
+
 ## 1.1.0 (2026-11-29): TTSSEQ.DLL 1.01
 
 The engine of the Cakewalk Professional for Windows demo (1992), rebuilt from what the DLL does.
