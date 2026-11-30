@@ -1,0 +1,42 @@
+# Where libseq 1.1.1 does not do what TTSSEQ.DLL 1.01 did (CHANGELOG.md).
+#
+# Each line is "SUITE SECTION # why": a section of a suite, by the beginning of its title, in
+# which this folder's expectation differs from the DLL's recording in tests/data/ttsseq/101.
+# "SUITE midi" is the suite's MIDI output. The test departure_SUITE fails when the two differ
+# in a section that is not here, or do not differ in one that is. The titles are the suite's,
+# written for the DLL: they say what the DLL does.
+#
+# Correction 1: a meta event's length is a variable-length number and is honoured.
+# Correction 2: every track the header counts is read.
+
+# 2: the first track leaves an event in stream 0. The DLL then reads one track fewer.
+midikinds an unknown meta event in the first track # 2: the second track is read too, as stream 1, and its events are offered
+midiother CCHAN: # 2: the second track is stream 1 (it has only a name); the first stream keeps channel 4
+midiother CCHAN2: # 2: the second track is stream 1, with its own channel
+midiother CNOTE: # 2: the second track is read, as stream 1
+midiother CN3: # 2: the third track is read, as stream 2
+midiother CNAMNOTE: # 2: the second track is read, as stream 1
+midiother F0TWO: # 2: the second track is read, as stream 1
+# (not a correction) the reader's event is not cleared between messages, in the DLL or here
+midiother CP3: # only the unused bytes of its program change: what the message before left there, and CN3 before it now reads one track more
+
+# 1: valid files that the DLL reads out of step
+midisizes SN2: # 1: the sequence number is passed over; the file loads as BASE
+midisizes SN0: # 1: the same
+midisizes SNFIRST: # 1: the same
+midisizes TSN2: # 1: the same
+midisizes T21L2: # 1: the first byte is the port, the second is passed over
+midisizes E51L4: # 1: three bytes are the tempo, the fourth is passed over
+midisizes E51L2: # 1: too short for a tempo: passed over, and the next event is read in step
+midisizes E58L2: # 1: the two bytes are the meter, and the next event is read in step
+midisizes E58L5: # 1: two bytes are the meter, three are passed over
+midisizes E59L1: # 1: the byte is the key, and the next event is read in step
+midisizes E59L3: # 1: one byte is the key, two are passed over
+midisizes TXTBIG: # 1: the length is 132, and the file is read in step. The marker has no name, as before: a name of more than 127 characters is empty
+# 1: files that are not valid, and now come out otherwise
+midisizes SNRAW: # 1: FF 00 without a length is not a MIDI file's sequence number. Its first byte is now its length, the file is out of step and gives out (error 2)
+midisizes T21Z: # 1: a port event of no bytes is passed over; the file loads as BASE
+midisizes T21R: # 1: the byte after a length of 0 is no longer the port: it is the next event's time
+midisizes E2F1: # 1: the End of Track's byte is passed over, and the file loads
+midisizes C2F: # only the handle: the suite does not destroy E2F1's sequence, which the DLL did not make
+midisizes midi # 1: the DLL sent a stream's patch where it had read stray events into the stream first. Read in step, the stream has no channel yet when its patch comes, as in BASE

@@ -46,6 +46,11 @@ if(LIBSEQ_BUILD_TESTS)
     target_link_libraries(shared_engine PRIVATE libseq)
     target_compile_options(shared_engine PRIVATE ${LIBSEQ_WARNINGS})
     add_test(NAME shared_engine COMMAND shared_engine ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/songs/corpus)
+    # the MIDI reader's corrections of 1.1.1, each on its own
+    add_executable(midi_reader tests/cpp/midi_reader.cpp)
+    target_link_libraries(midi_reader PRIVATE libseq)
+    target_compile_options(midi_reader PRIVATE ${LIBSEQ_WARNINGS})
+    add_test(NAME midi_reader COMMAND midi_reader)
 endif()
 
 install(TARGETS libseq EXPORT libseqTargets)

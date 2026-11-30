@@ -1786,6 +1786,8 @@ The reader was first built from the files the engine itself writes (each MIDI fi
 was far from all, and the reader was then read [code, question C11]. Every statement here was
 put to the DLL with hand-made files (`tools/ttsprobe/oracles/mkmidi.py`; suites `midiother`,
 `midisizes`, `midikinds`), and libseq's reader follows it step by step (`src/smf_read.cpp`).
+libseq 1.1.1 departs from it in two points, the length of a meta event and the number of
+tracks that are read (`CHANGELOG.md`); what follows is what the DLL does.
 
 **The file.**
 

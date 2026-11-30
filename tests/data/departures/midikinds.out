@@ -1,0 +1,210 @@
+load TTSSEQ.DLL -> ok
+SEQOPEN(0000,0000) -> 0001
+SEQREGISTEREVENTKIND("A",cb4,d:00000000) -> 0001
+SEQREGISTEREVENTKIND("B",cb4,d:00000000) -> 0002
+== both procedures answer 0: every event is offered to both and passed over
+SEQLOADMIDIFILE("C:\PROBE\ORC\KTRACK.MID",0000) ...
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  00 00 00 61 3c 64 ff ff
+} -> 0
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  00 00 00 61 3c 64 ff ff
+} -> 0
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 f0 3c 40 01 00
+} -> 0
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 f0 3c 40 01 00
+} -> 0
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 05 3c 40 01 00
+} -> 0
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 05 3c 40 01 00
+} -> 0
+SEQLOADMIDIFILE(...) -> 0001
+SEQGETFILEERROR() -> 0000
+SEQSTREAMLEN(0100) -> 00000002
+SEQSEEK(0100,0000,d:00000000) -> 00000000
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  00 00 00 90 3c 64 3c 00
+SEQSEEK(0100,0000,d:00000001) -> 00000001
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  5a 00 00 e0 00 50 00 00
+SEQSEEK(0100,0000,d:00000002) -> 00000002
+SEQGETEVT(0100,@0) -> 0000
+dump 0+0:
+  5a 00 00 e0 00 50 00 00
+SEQSEEK(0100,0000,d:00000003) -> 00000002
+SEQGETEVT(0100,@0) -> 0000
+dump 0+0:
+  5a 00 00 e0 00 50 00 00
+SEQDESTROYSEQ(0001) -> 0001
+== the procedures answer 1 and read: kind A takes each
+SEQLOADMIDIFILE("C:\PROBE\ORC\KTRACK.MID",0000) ...
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  00 00 00 61 3c 64 ff ff
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  1e 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 41 42 43 44 45 46 ee
+} -> 1
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 f0 3c 40 01 00
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  46 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 51 52 53 54 55 f7 ee
+} -> 1
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  46 00 00 05 a1 a2 a3 00
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  50 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 61 62 63 64 65 66 ee
+} -> 1
+SEQLOADMIDIFILE(...) -> 0001
+SEQGETFILEERROR() -> 0000
+SEQSTREAMLEN(0100) -> 00000004
+SEQSEEK(0100,0000,d:00000000) -> 00000000
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  00 00 00 90 3c 64 3c 00
+SEQSEEK(0100,0000,d:00000001) -> 00000001
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  1e 00 00 01 a1 a2 a3 00
+SEQSEEK(0100,0000,d:00000002) -> 00000002
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  50 00 00 01 a1 a2 a3 00
+SEQSEEK(0100,0000,d:00000003) -> 00000003
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  5a 00 00 e0 00 50 00 00
+SEQDESTROYSEQ(0001) -> 0001
+callback cb4(0003,----,----,0000)
+callback cb4(0003,----,----,0000)
+== an unknown meta event in the first track: taken, it is an event of stream 0, and the second track is not read
+SEQLOADMIDIFILE("C:\PROBE\ORC\KFIRST.MID",0000) ...
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  5a 00 00 60 00 50 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  00 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 31 32 33 34 35 36 ee
+} -> 1
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  00 00 00 61 3c 64 ff ff
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  1e 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 41 42 43 44 45 46 ee
+} -> 1
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  3c 00 00 f0 3c 40 01 00
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  46 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 51 52 53 54 55 f7 ee
+} -> 1
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  46 00 00 05 a1 a2 a3 00
+  SEQIOREAD(0000,@1,%w3) -> 0000
+  dump 1+0:
+  ee ee ee ee ee ee ee ee
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  50 00 00 01 00 00 00 00
+  SEQIOREAD(0000,@1,%w3) -> 0007
+  dump 1+0:
+  06 61 62 63 64 65 66 ee
+} -> 1
+SEQLOADMIDIFILE(...) -> 0001
+SEQGETFILEERROR() -> 0000
+SEQSTREAMLEN(0100) -> 00000001
+SEQSEEK(0100,0000,d:00000000) -> 00000000
+SEQGETEVT(0100,@0) -> 0001
+dump 0+0:
+  00 00 00 01 a1 a2 a3 00
+SEQSEEK(0100,0000,d:00000001) -> 00000001
+SEQGETEVT(0100,@0) -> 0000
+dump 0+0:
+  00 00 00 01 a1 a2 a3 00
+SEQSEEK(0100,0000,d:00000002) -> 00000001
+SEQGETEVT(0100,@0) -> 0000
+dump 0+0:
+  00 00 00 01 a1 a2 a3 00
+SEQSEEK(0100,0000,d:00000003) -> 00000001
+SEQGETEVT(0100,@0) -> 0000
+dump 0+0:
+  00 00 00 01 a1 a2 a3 00
+SEQDESTROYSEQ(0001) -> 0001
+callback cb4(0003,----,----,0000)
+callback cb4(0003,----,----,0000)
+callback cb4(0003,----,----,0000)
+== a procedure that answers 1 to the question and 0 to the reading: the load fails
+SEQLOADMIDIFILE("C:\PROBE\ORC\KTRACK.MID",0000) ...
+callback cb4(0006,----,----,0000) {
+  dump w1+0:
+  00 00 00 61 3c 64 ff ff
+} -> 1
+callback cb4(0006,----,----,0007) {
+  dump w1+0:
+  1e 00 00 01 00 00 00 00
+} -> 0
+SEQLOADMIDIFILE(...) -> 0000
+SEQGETFILEERROR() -> 0002
+SEQCLOSE() -> 0001

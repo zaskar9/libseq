@@ -1,21 +1,26 @@
 // libseq: reading a Standard MIDI File into a new sequence (SeqLoadMidiFile, TTSSEQ 1.01).
 //
 // 1.01's reader was read (question C11 of docs/reverse-engineering/code-reading.md), and this
-// follows it step by step, also where a file the engine did not write comes out oddly:
+// follows it step by step, also where a file the engine did not write comes out oddly. Two
+// things it got wrong for valid files are corrected since 1.1.1 (CHANGELOG.md), and marked
+// "1.1.1" below:
 //  - A sequence is made first, as SeqCreateSeq makes it. The header chunk must be "MThd" with a
 //    length of 6 (file error 5), the format 0 or 1 (6). Everything that cannot be read is error
 //    2, and then there is no sequence.
 //  - The division becomes the ppq when SeqSetPPQ takes it (a multiple of 24, at most 480, as a
 //    signed number). Otherwise the ppq stays 120 and every time is multiplied by the ppq and
 //    divided by the division.
-//  - The reader counts streams, from -1. While the count is below the header's number of tracks
-//    less one, it reads a chunk; one that is not "MTrk" is passed over by its length. A track is
-//    read to its End of Track, whatever its length says, and the next chunk is expected there.
+//  - The reader reads a chunk for each track the header counts; one that is not "MTrk" is
+//    passed over by its length and not counted. A track is read to its End of Track, whatever
+//    its length says, and the next chunk is expected there.
 //    The first track goes into stream 0, and so does the second, unless the first left events
-//    there: then the count goes on by two and one track fewer is read.
-//  - Meta events have a one-byte length. The reader knows these: 00 (two bytes, no length), 01
-//    to 07 (text), 21 (port: one byte), 2F (end: no bytes), 51 (tempo: three), 58 (meter:
-//    four), 59 (key: two). Their sizes are fixed whatever the length byte says.
+//    there: then the second gets stream 1. 1.1.1: every track the header counts is read. (1.01
+//    reads one fewer when the first left events.)
+//  - 1.1.1: a meta event's length is a variable-length number, and the event ends where its
+//    length says. The reader knows these: 00 (passed over), 01 to 07 (text), 21 (port: its
+//    first byte), 2F (end), 51 (tempo: its first three bytes), 58 (meter: its first two), 59
+//    (key: its first). One that is too short for that is passed over. (1.01 reads one byte as
+//    the length, none for 00, and then the sizes the standard gives, whatever the length says.)
 //  - In the first track every text is a marker (07 a locked one, at the frame of its tick), and
 //    tempo, meter and key go into the maps. In a later track 03 names the stream, and so does
 //    01 at tick 0 while the stream has no name; tempo and meter are passed over.
@@ -153,9 +158,12 @@ bool Engine::midiTrack(const MidiLoad& load, const int index) {
     int channel = 16; // 16: no message yet; 17: on more than one channel
     std::uint8_t running = 0;
     std::uint32_t time = 0;
-    const auto skipByLength = [this] {
-        const std::uint8_t n = midiByte();
-        io_.pos += n;
+    // (1.1.1) a meta event's length, and the place where the event ends
+    std::size_t end = 0;
+    const auto length = [this, &end] {
+        const std::uint32_t n = midiNumber();
+        end = io_.pos + n;
+        return n;
     };
     const auto append = [this, st] {
         st->cursor = st->events().size();
@@ -187,68 +195,71 @@ bool Engine::midiTrack(const MidiLoad& load, const int index) {
         } else if (b == 0xff) {
             const std::uint8_t type = midiByte();
             const bool text = type >= 1 && type <= 7;
-            if (type == 0x00) {
-                midiByte();
-                midiByte();
-            } else if (text && first) {
+            if (text && first) {
                 // (the marker's time is the file's, not rescaled)
-                const std::string name = midiText(midiByte());
+                const std::string name = midiText(length());
                 Marker m;
                 m.setName(name);
                 s.setMarkerTime(m, time, type == 7);
                 s.insertMarker(std::move(m));
             } else if (text && (type == 3 || (type == 1 && time == 0 && !st->named()))) {
-                const std::string name = midiText(midiByte());
+                const std::string name = midiText(length());
                 if (name.empty()) {
                     st->clearName();
                 } else {
                     st->setName(name);
                 }
             } else if (type == 0x21) {
-                midiByte();
-                const std::uint8_t port = midiByte();
-                if (time == 0) {
-                    st->setParam(sp::kPort, port);
+                if (length() >= 1) {
+                    const std::uint8_t port = midiByte();
+                    if (time == 0) {
+                        st->setParam(sp::kPort, port);
+                    }
                 }
             } else if (type == 0x2f) {
-                midiByte();
+                length();
+                io_.pos = end;
                 setStreamParam(st->handle(), sp::kMuted, 0);
                 if (channel >= 0 && channel <= 15) {
                     setStreamParam(st->handle(), sp::kChannel, channel);
                 }
                 return true;
             } else if (type == 0x51 && first) {
-                midiByte();
-                std::uint32_t us = std::uint32_t{midiByte()} << 16U;
-                us |= std::uint32_t{midiByte()} << 8U;
-                us |= midiByte();
-                if (us != 0) { // (1.01 divides by it)
-                    // whole beats per minute: 603015 us gives 99.00
-                    const auto bpm = static_cast<std::uint16_t>(60'000'000U / us);
-                    s.tempoMap.insert(midiTime(load, time), static_cast<std::uint16_t>(bpm * 100U));
+                if (length() >= 3) {
+                    std::uint32_t us = std::uint32_t{midiByte()} << 16U;
+                    us |= std::uint32_t{midiByte()} << 8U;
+                    us |= midiByte();
+                    if (us != 0) { // (1.01 divides by it)
+                        // whole beats per minute: 603015 us gives 99.00
+                        const auto bpm = static_cast<std::uint16_t>(60'000'000U / us);
+                        s.tempoMap.insert(midiTime(load, time), static_cast<std::uint16_t>(bpm * 100U));
+                    }
                 }
             } else if (type == 0x58 && first) {
-                midiByte();
-                const std::uint8_t numerator = midiByte();
-                const std::uint8_t power = midiByte();
-                midiByte();
-                midiByte();
-                const Tick at = midiTime(load, time);
-                const MeterEntry& e = s.meterMap.entries()[s.meterMap.indexAtTick(at)];
-                insertMeter(at, e.key, static_cast<std::uint16_t>((power << 8U) | numerator));
+                if (length() >= 2) {
+                    const std::uint8_t numerator = midiByte();
+                    const std::uint8_t power = midiByte();
+                    const Tick at = midiTime(load, time);
+                    const MeterEntry& e = s.meterMap.entries()[s.meterMap.indexAtTick(at)];
+                    insertMeter(at, e.key, static_cast<std::uint16_t>((power << 8U) | numerator));
+                }
             } else if (type == 0x59 && first) {
-                midiByte();
-                const auto key = static_cast<std::int8_t>(midiByte());
-                midiByte();
-                const Tick at = midiTime(load, time);
-                const MeterEntry& e = s.meterMap.entries()[s.meterMap.indexAtTick(at)];
-                insertMeter(at, key, e.meter());
-            } else if (const bool unasked = type == 0x51 || type == 0x54 || type == 0x58 || type == 0x7f;
+                if (length() >= 1) {
+                    const auto key = static_cast<std::int8_t>(midiByte());
+                    const Tick at = midiTime(load, time);
+                    const MeterEntry& e = s.meterMap.entries()[s.meterMap.indexAtTick(at)];
+                    insertMeter(at, key, e.meter());
+                }
+            } else if (const bool unasked =
+                           type == 0x00 || type == 0x51 || type == 0x54 || type == 0x58 || type == 0x7f;
                        !unasked && midiOffer(type, midiTime(load, time))) {
+                // (the procedure read the event, its length too)
                 append();
+                continue;
             } else {
-                skipByLength();
+                length();
             }
+            io_.pos = end;
             continue;
         }
         // a channel message, or a byte taken for the first data byte of one
@@ -395,8 +406,10 @@ SeqHandle Engine::loadMidi(const SeqHandle h, std::vector<std::uint8_t> data) {
             load.seq->ppq = load.division;
         }
         load.ppq = load.seq->ppq;
+        // (1.1.1: the tracks are counted as they are read. 1.01 compares the header's number
+        // with the stream's, which is one ahead when the first track left events.)
         int index = -1;
-        while (tracks - 1 > index) {
+        for (int read = 0; read < tracks;) {
             if (!chunk(tag, length)) {
                 fileError_ = 2;
                 return;
@@ -416,6 +429,7 @@ SeqHandle Engine::loadMidi(const SeqHandle h, std::vector<std::uint8_t> data) {
                 }
             }
             ++index;
+            ++read;
         }
     }();
     io_ = OpenFile{};
