@@ -269,8 +269,8 @@ an index, memory outside the data segment, what happens inside a call, and the C
 The words that only the suites vary (120) are the candidates for further states of the
 matrix. That is not needed to close S1: each has a suite that changes it.
 
-No listing was kept. The working tools stay on the machine until the developer has read the
-table, in case it must be made again, and are deleted then.
+No listing was kept. The working tools stayed on the machine until release 1.1.0, in case the
+table had to be made again, and were deleted on 2026-11-30, after it.
 
 The state matrix: the DLL's answers are in `tests/data/ttsseq/101/matrix`, and
 `tests/runner/matrix101.txt` lists the sections in which libseq differs. On 2026-11-29 those
